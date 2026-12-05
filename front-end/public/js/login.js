@@ -110,7 +110,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
         if (perfilResult.success && perfilResult.data) {
           const tipo = perfilResult.data.tipo_utilizador;
-          const isEmpresa = tipo === 'empresa' || (tipo === 'vendedor' && perfilResult.data.tipo_vendedor === 'empresa');
+          const tipoVendedor = perfilResult.data.tipo_vendedor || perfilResult.data.perfil_vendedor?.tipo_vendedor;
+          const isEmpresa = tipo === 'empresa' || (tipo === 'vendedor' && tipoVendedor === 'empresa');
           localStorage.setItem('usuario', JSON.stringify(perfilResult.data));
           
           if (isEmpresa) {

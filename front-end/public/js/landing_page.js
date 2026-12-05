@@ -75,8 +75,9 @@ function atualizarNavbarAuth() {
     try {
       const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
       const tipoRaw = userData.tipo_utilizador || 'comprador';
+      const tipoVendedor = userData.tipo_vendedor || userData.perfil_vendedor?.tipo_vendedor;
       const tipo =
-        tipoRaw === 'vendedor' && userData.tipo_vendedor === 'empresa'
+        tipoRaw === 'vendedor' && tipoVendedor === 'empresa'
           ? 'empresa'
           : tipoRaw;
       const panelMap = {

@@ -108,6 +108,28 @@ async function apiCall(method, endpoint, data = null) {
   }
 }
 
+async function postComToleranciaSchema(endpoint, payload) {
+  try {
+    return await apiCall('POST', endpoint, payload);
+  } catch (error) {
+    if (error.status === 422 && Array.isArray(error.data?.detail)) {
+      const camposExtras = error.data.detail
+        .filter(item => item?.type === 'extra_forbidden' && Array.isArray(item.loc))
+        .map(item => item.loc[item.loc.length - 1])
+        .filter(Boolean);
+
+      if (camposExtras.length > 0) {
+        const payloadLimpo = { ...payload };
+        camposExtras.forEach(campo => {
+          delete payloadLimpo[campo];
+        });
+        return await apiCall('POST', endpoint, payloadLimpo);
+      }
+    }
+    throw error;
+  }
+}
+
 async function registarComprador(dados) {
   try {
     const payload = {
@@ -125,8 +147,11 @@ async function registarComprador(dados) {
       endereco_completo: dados.endereco_completo || null,
       nif: dados.nif || null,
     };
+    if (dados.foto_perfil) {
+      payload.foto_perfil = dados.foto_perfil;
+    }
 
-    const response = await apiCall('POST', '/auth/registar-comprador', payload);
+    const response = await postComToleranciaSchema('/auth/registar-comprador', payload);
 
     return {
       success: true,
@@ -154,16 +179,46 @@ async function registarVendedor(dados) {
       municipio: dados.municipio || null,
       bairro: dados.bairro || null,
       endereco_completo: dados.endereco_completo || null,
-      nif: dados.nif || null,
       numero_bi: dados.numero_bi,
-      data_emissao: dados.data_emissao,
-      data_validade: dados.data_validade,
       nome_loja: dados.nome_loja || dados.nome_utilizador,
       descricao_loja: dados.descricao_loja || null,
       tipo_loja: dados.tipo_loja || 'produtos'
     };
+    if (dados.whatsapp) {
+      payload.whatsapp = normalizarTelefone(dados.whatsapp);
+    }
+    if (dados.nif) {
+      payload.nif = dados.nif;
+    }
+    if (dados.data_emissao) {
+      payload.data_emissao = dados.data_emissao;
+    }
+    if (dados.data_validade) {
+      payload.data_validade = dados.data_validade;
+    }
+    if (dados.latitude !== undefined && dados.latitude !== null) {
+      payload.latitude = dados.latitude;
+    }
+    if (dados.longitude !== undefined && dados.longitude !== null) {
+      payload.longitude = dados.longitude;
+    }
+    if (dados.foto_perfil) {
+      payload.foto_perfil = dados.foto_perfil;
+    }
+    if (dados.foto_rosto) {
+      payload.foto_rosto = dados.foto_rosto;
+    }
+    if (dados.codigo_sms) {
+      payload.codigo_sms = dados.codigo_sms;
+    }
+    if (dados.codigo_email) {
+      payload.codigo_email = dados.codigo_email;
+    }
+    if (dados.aceitou_termos !== undefined) {
+      payload.aceitou_termos = Boolean(dados.aceitou_termos);
+    }
 
-    const response = await apiCall('POST', '/auth/registar-vendedor', payload);
+    const response = await postComToleranciaSchema('/auth/registar-vendedor', payload);
 
     return {
       success: true,
@@ -196,7 +251,7 @@ async function registarEmpresa(dados) {
       representante_nif: dados.representante_nif || null,
       representante_telefone: dados.representante_telefone ? normalizarTelefone(dados.representante_telefone) : null,
       representante_email: dados.representante_email || null,
-      descricao: dados.descricao || null,
+      descricao: valorOuNull(dados.descricao),
       iban: dados.iban || null,
       titular_conta: dados.titular_conta || null,
       numero_express: dados.numero_express || null,
@@ -207,8 +262,11 @@ async function registarEmpresa(dados) {
       nome_utilizador: dados.nome_utilizador || null,
       tipo_loja: dados.tipo_loja || 'ambos'
     };
+    if (dados.foto_perfil) {
+      payload.foto_perfil = dados.foto_perfil;
+    }
 
-    const response = await apiCall('POST', '/auth/registar-empresa', payload);
+    const response = await postComToleranciaSchema('/auth/registar-empresa', payload);
 
     return {
       success: true,
@@ -219,6 +277,10 @@ async function registarEmpresa(dados) {
   } catch (error) {
     return respostaErro(error);
   }
+}
+
+function valorOuNull(val) {
+  return val || null;
 }
 
 

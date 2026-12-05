@@ -1,242 +1,789 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cadastro de Vendedor | ByClick Marketplace</title>
+  <title>ByClick — Cadastro de Vendedor</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../../css/cadastros.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
-<link rel="stylesheet" href="../../css/byclick-system.css">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 34px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); mix-blend-mode: multiply; display: block;
+    }
+    @media (max-width: 640px) {
+      .byclick-logo { height: 28px; }
+    }
+    .step { display: none; }
+    .step.active { display: flex; flex-direction: column; }
+    .input-error { border-color: #BA1A1A !important; }
+    .error-message { color: #BA1A1A; font-size: 12px; line-height: 16px; margin-top: 2px; }
+    .categoria-card input:checked ~ div .categoria-dot {
+      border-color: #A13303;
+      background-color: #A13303;
+      box-shadow: inset 0 0 0 2px #FFFFFF;
+    }
+  </style>
 </head>
-<body>
-  <div class="container">
-    <!-- Painel lateral com o contexto do cadastro de vendedor. -->
-    <div class="left seller-image">
-      <div class="overlay">
-        <h1>Cadastro de Vendedor</h1>
-        <p>Valide a sua identidade e comece a vender.</p>
-      </div>
-    </div>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-screen flex flex-col justify-between p-4 sm:p-gutter-lg md:p-gutter-xl">
 
-    <!-- Conteudo principal do formulario de vendedor. -->
-    <div class="right">
-      <a class="auth-brand" href="../../" aria-label="ByClick"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></a>
-      <a class="back-link" href="../">Voltar para escolher outro cadastro</a>
+    <!-- Top Minimal Auth Bar -->
+    <header class="max-w-[1280px] w-full mx-auto flex items-center justify-between gap-4">
+      <a href="../" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span>Escolher outro perfil</span>
+      </a>
+      <a href="../../" class="flex items-center shrink-0" aria-label="ByClick Início">
+        <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
+      </a>
+    </header>
 
-      <div class="top-title">
-        <h2>Vendedor</h2>
-        <p>Preencha os dados pessoais e documentos necessários.</p>
-      </div>
-
-      <!-- Formulario em etapas: dados, BI, rosto, perfil e senha. -->
-      <div class="form-box active">
-        <div class="steps-indicator">
+    <!-- Unified 4-Step Seller Registration Flow -->
+    <main class="flex-1 flex items-center justify-center py-6 sm:py-gutter-xl">
+      <div class="form-box active w-full">
+        <div class="steps-indicator sr-only" aria-hidden="true">
           <div class="dot active"></div>
           <div class="dot"></div>
           <div class="dot"></div>
           <div class="dot"></div>
-          <div class="dot"></div>
         </div>
 
-        <!-- Etapa 1: dados pessoais, endereco e documentos do vendedor. -->
-        <div class="step active" id="vstep1">
-          <h3 class="step-title">Dados do vendedor</h3>
-
-          <div class="grid">
-            <div class="input-group">
-              <label>Nome Completo</label>
-              <input type="text" id="vendNomeCompleto">
+        <!-- ==================== PASSO 1: DADOS PESSOAIS, CONTACTO E LOCALIZAÇÃO ==================== -->
+        <div class="step active w-full max-w-[760px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep1">
+          <!-- Step Indicator -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                Vendedor • Passo 1 de 4
+              </span>
+              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">25%</span>
             </div>
-
-            <div class="input-group">
-              <label>Nome de Utilizador</label>
-              <input type="text" id="vendNomeUtilizador">
-            </div>
-
-            <div class="input-group full">
-              <label>Email</label>
-              <input type="email" id="vendEmail">
-            </div>
-
-            <div class="input-group">
-              <label>Genero</label>
-              <select id="vendGenero">
-                <option>Masculino</option>
-                <option>Feminino</option>
-              </select>
-            </div>
-
-            <div class="input-group">
-              <label>Data de Nascimento</label>
-              <input type="date" id="vendDataNascimento">
-            </div>
-
-            <div class="input-group full">
-              <label>Numero de Telefone</label>
-              <input type="tel" id="vendTelefone">
-            </div>
-
-            <div class="input-group">
-              <label>Provincia</label>
-              <select id="vendProvincia">
-                <option value="">A carregar províncias...</option>
-              </select>
-            </div>
-
-            <div class="input-group">
-              <label>Municipio</label>
-              <select id="vendMunicipio" disabled>
-                <option value="">Selecione uma província primeiro</option>
-              </select>
-            </div>
-
-            <div class="input-group">
-              <label>Bairro</label>
-              <input type="text" id="vendBairro">
-            </div>
-
-            <div class="input-group">
-              <label>Rua</label>
-              <input type="text" id="vendRua">
-            </div>
-
-            <div class="input-group full">
-              <label>Localização no Mapa (Opcional)</label>
-              <div id="vendedorMap" style="height: 250px; border-radius: 8px; border: 1px solid #ccc; margin-bottom: 10px; z-index: 1;"></div>
-              <button type="button" class="btn back-btn" onclick="obterMinhaLocalizacaoVendedor()" style="margin-top: 5px; width: fit-content;">Usar Minha Localização Atual</button>
-              <input type="hidden" id="vendLatitude">
-              <input type="hidden" id="vendLongitude">
-              <p style="font-size: 12px; color: #666; margin-top: 5px;">Arraste o marcador ou clique no botão acima para definir a localização exata da sua loja.</p>
-            </div>
-
-            <div class="input-group">
-              <label>Numero do BI</label>
-              <input type="text" id="vendBi">
-            </div>
-
-            <div class="input-group">
-              <label>NIF</label>
-              <input type="text" id="vendNif">
-            </div>
-
-            <div class="input-group">
-              <label>Data de Emissao</label>
-              <input type="date" id="vendDataEmissao">
-            </div>
-
-            <div class="input-group">
-              <label>Data de Validade</label>
-              <input type="date" id="vendDataValidade">
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+              <div class="w-1/4 h-full bg-light-primary rounded-full"></div>
             </div>
           </div>
 
-          <div class="buttons">
-            <button class="btn next-btn" onclick="nextStep('vstep1','vstep2')">Seguinte</button>
-          </div>
-        </div>
-
-        <!-- Etapa 2: imagem do Bilhete de Identidade para validacao. -->
-        <div class="step" id="vstep2">
-          <h3 class="step-title">Foto do BI</h3>
-
-          <div class="profile-upload">
-            <div class="document-preview">
-              <img id="biPreview" src="https://cdn-icons-png.flaticon.com/512/295/295128.png">
-            </div>
-
-            <label for="biInput" class="upload-label">Carregar Foto do BI</label>
-            <input type="file" id="biInput" class="hidden-input" accept="image/*">
-          </div>
-
-          <div class="buttons">
-            <button class="btn back-btn" onclick="prevStep('vstep2','vstep1')">Voltar</button>
-            <button class="btn next-btn" onclick="nextStep('vstep2','vstep3')">Seguinte</button>
-          </div>
-        </div>
-
-        <!-- Etapa 3: captura da foto do rosto usando a camera do navegador. -->
-        <div class="step" id="vstep3">
-          <h3 class="step-title">Foto do rosto</h3>
-
-          <div class="camera-box">
-            <video id="faceCamera" class="camera-video" autoplay playsinline></video>
-            <canvas id="faceCanvas" class="hidden-input"></canvas>
-
-            <div class="profile-preview">
-              <img id="facePreview" src="https://cdn-icons-png.flaticon.com/512/149/149071.png">
-            </div>
-
-            <input type="hidden" id="facePhotoData" name="facePhotoData">
-
-            <p class="camera-message" id="cameraMessage">
-              Clique em iniciar camera e permita o acesso para tirar a foto do rosto.
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
+              Dados pessoais, contacto e localização
+            </h1>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Informe seus dados de identificação e onde você atua para publicar ofertas na ByClick.
             </p>
-
-            <div class="camera-actions">
-              <button class="btn next-btn" type="button" onclick="startFaceCamera()">Iniciar camera</button>
-              <button class="btn back-btn" type="button" onclick="captureFacePhoto()">Capturar foto</button>
-              <button class="btn back-btn" type="button" onclick="retakeFacePhoto()">Refazer foto</button>
-            </div>
           </div>
 
-          <div class="buttons">
-            <button class="btn back-btn" onclick="prevStep('vstep3','vstep2')">Voltar</button>
-            <button class="btn next-btn" onclick="nextStep('vstep3','vstep4')">Seguinte</button>
+          <div class="flex flex-col gap-gutter-lg">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+              <!-- Nome completo -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendNomeCompleto" class="font-label text-label-md text-light-on-surface">Nome completo</label>
+                <input type="text" id="vendNomeCompleto" required placeholder="Ex: Mateus Domingos Silva" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </div>
+
+              <!-- Nome de utilizador -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendNomeUtilizador" class="font-label text-label-md text-light-on-surface">Nome de utilizador</label>
+                <input type="text" id="vendNomeUtilizador" required placeholder="Ex: mateussilva" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </div>
+
+              <!-- Email -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendEmail" class="font-label text-label-md text-light-on-surface">Email</label>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">mail</span>
+                  <input type="email" id="vendEmail" required placeholder="mateus@exemplo.ao" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </div>
+
+              <!-- Número do BI -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendBi" class="font-label text-label-md text-light-on-surface">Número do BI</label>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">badge</span>
+                  <input type="text" id="vendBi" required placeholder="Ex: 004829103LA042" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </div>
+
+              <!-- Número de telefone -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendTelefone" class="font-label text-label-md text-light-on-surface">Número de telefone</label>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">call</span>
+                  <input type="tel" id="vendTelefone" inputmode="numeric" required placeholder="Ex: 928 144 032" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </div>
+
+              <!-- WhatsApp -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendWhatsapp" class="font-label text-label-md text-light-on-surface">WhatsApp</label>
+                <div class="relative flex items-center">
+                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">chat</span>
+                  <input type="tel" id="vendWhatsapp" inputmode="numeric" required placeholder="Ex: 928 144 032" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </div>
+
+              <!-- Género -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendGenero" class="font-label text-label-md text-light-on-surface">Gênero</label>
+                <select id="vendGenero" required class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  <option value="">Selecione</option>
+                  <option value="Feminino">Feminino</option>
+                  <option value="Masculino">Masculino</option>
+                  <option value="Outro">Outro</option>
+                  <option value="Prefiro não informar">Prefiro não informar</option>
+                </select>
+              </div>
+
+              <!-- Data de nascimento -->
+              <div class="input-group flex flex-col gap-gutter-xs">
+                <label for="vendDataNascimento" class="font-label text-label-md text-light-on-surface">Data de nascimento</label>
+                <input type="date" id="vendDataNascimento" required class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              </div>
+            </div>
+
+            <!-- Address Section -->
+            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-md">
+              <span class="font-headline text-title-md text-light-on-surface">Endereço para geolocalização</span>
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div class="input-group flex flex-col gap-gutter-xs">
+                  <label for="vendProvincia" class="font-label text-label-md text-light-on-surface">Província</label>
+                  <select id="vendProvincia" required class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                    <option value="">A carregar províncias...</option>
+                  </select>
+                </div>
+
+                <div class="input-group flex flex-col gap-gutter-xs">
+                  <label for="vendMunicipio" class="font-label text-label-md text-light-on-surface">Município</label>
+                  <select id="vendMunicipio" disabled required class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary disabled:bg-light-surface-container disabled:text-light-on-surface-variant">
+                    <option value="">Selecione uma província primeiro</option>
+                  </select>
+                </div>
+
+                <div class="input-group flex flex-col gap-gutter-xs">
+                  <label for="vendBairro" class="font-label text-label-md text-light-on-surface">Bairro</label>
+                  <input type="text" id="vendBairro" required placeholder="Ex: Morro Bento" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+
+                <div class="input-group flex flex-col gap-gutter-xs">
+                  <label for="vendRua" class="font-label text-label-md text-light-on-surface">Rua</label>
+                  <input type="text" id="vendRua" required placeholder="Ex: Avenida 21 de Janeiro, nº 18" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-md">
+              <button type="button" onclick="nextStep('vstep1','vstep2')" class="btn next-btn w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+                <span>Seguinte</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Etapa 4: foto publica do perfil de vendedor. -->
-        <div class="step" id="vstep4">
-          <h3 class="step-title">Foto de perfil</h3>
-
-          <div class="profile-upload">
-            <div class="profile-preview">
-              <img id="sellerProfilePreview" src="https://cdn-icons-png.flaticon.com/512/847/847969.png">
+        <!-- ==================== PASSO 2: PERFIL DE ATUAÇÃO E FOTOGRAFIA ==================== -->
+        <div class="step w-full max-w-[680px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep2">
+          <!-- Step Indicator -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                Vendedor • Passo 2 de 4
+              </span>
+              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">50%</span>
             </div>
-
-            <label for="sellerProfileInput" class="upload-label">Foto de Perfil</label>
-            <input type="file" id="sellerProfileInput" class="hidden-input" accept="image/*">
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+              <div class="w-2/4 h-full bg-light-primary rounded-full"></div>
+            </div>
           </div>
 
-          <div class="buttons">
-            <button class="btn back-btn" onclick="prevStep('vstep4','vstep3')">Voltar</button>
-            <button class="btn next-btn" onclick="nextStep('vstep4','vstep5')">Seguinte</button>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
+              Perfil de atuação e fotografia
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Escolha sua categoria principal, apresente o que você oferece e adicione sua foto de perfil.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-lg">
+            <!-- Categoria principal -->
+            <div class="input-group flex flex-col gap-gutter-sm">
+              <span class="font-label text-label-md text-light-on-surface">Categoria principal em que pretende atuar</span>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+                <label class="categoria-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
+                  <input type="radio" name="vendCategoria" value="produtos" checked class="sr-only">
+                  <div class="flex items-center justify-between">
+                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">inventory_2</span>
+                    <span class="categoria-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
+                  </div>
+                  <span class="font-headline text-title-md text-light-on-surface">Produtos</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Venda ou aluguel de itens e equipamentos.</span>
+                </label>
+
+                <label class="categoria-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
+                  <input type="radio" name="vendCategoria" value="servicos" class="sr-only">
+                  <div class="flex items-center justify-between">
+                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">handyman</span>
+                    <span class="categoria-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
+                  </div>
+                  <span class="font-headline text-title-md text-light-on-surface">Serviços</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Prestação de serviços segundo suas competências.</span>
+                </label>
+
+                <label class="categoria-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
+                  <input type="radio" name="vendCategoria" value="imoveis" class="sr-only">
+                  <div class="flex items-center justify-between">
+                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">home_work</span>
+                    <span class="categoria-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
+                  </div>
+                  <span class="font-headline text-title-md text-light-on-surface">Imóveis</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Venda ou aluguel de residência particular.</span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Descrição do perfil -->
+            <div class="input-group flex flex-col gap-gutter-xs">
+              <label for="vendDescricao" class="font-label text-label-md text-light-on-surface">Descrição do perfil</label>
+              <textarea id="vendDescricao" rows="3" required placeholder="Conte brevemente sua experiência, os produtos que disponibiliza, serviços que realiza, fale-nos um pouco sobre você" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+            </div>
+
+            <!-- Fotografia de perfil -->
+            <div class="input-group flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-on-surface">Fotografia de perfil</span>
+              <label for="sellerProfileInput" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg cursor-pointer hover:border-light-primary hover:bg-light-primary-container/50 transition-colors duration-state-change text-center sm:text-left">
+                <div class="w-20 h-20 shrink-0 rounded-full border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden">
+                  <span id="sellerAvatarIcon" class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">account_circle</span>
+                  <img id="sellerProfilePreview" src="" alt="Pré-visualização da fotografia de perfil" class="hidden w-full h-full object-cover">
+                </div>
+                <div class="flex flex-col items-center sm:items-start gap-gutter-xs">
+                  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">
+                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">upload</span>
+                    <span>Escolher fotografia de perfil</span>
+                  </span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">
+                    JPG ou PNG até 5 MB. Aparecerá no seu perfil público de vendedor.
+                  </span>
+                </div>
+                <input id="sellerProfileInput" type="file" accept="image/*" class="sr-only">
+              </label>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-gutter-md">
+              <button type="button" onclick="prevStep('vstep2','vstep1')" class="btn back-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                <span>Voltar atrás</span>
+              </button>
+
+              <button type="button" onclick="nextStep('vstep2','vstep3')" class="btn next-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+                <span>Seguinte</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
           </div>
         </div>
 
-        <!-- Etapa 5: senha usada para acessar a conta. -->
-        <div class="step" id="vstep5">
-          <h3 class="step-title">Senha de acesso</h3>
-
-          <div class="grid">
-            <div class="input-group full">
-              <label>Senha</label>
-              <input type="password" id="vendSenha">
+        <!-- ==================== PASSO 3: SEGURANÇA E VERIFICAÇÃO ==================== -->
+        <div class="step w-full max-w-[680px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep3">
+          <!-- Step Indicator -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                Vendedor • Passo 3 de 4
+              </span>
+              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">75%</span>
             </div>
-
-            <div class="input-group full">
-              <label>Confirmar Senha</label>
-              <input type="password" id="vendConfirmarSenha">
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+              <div class="w-3/4 h-full bg-light-primary rounded-full"></div>
             </div>
           </div>
 
-          <div class="buttons">
-            <button class="btn back-btn" onclick="prevStep('vstep5','vstep4')">Voltar</button>
-            <button class="btn submit-btn">Enviar Cadastro</button>
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
+              Segurança e verificação
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Confirme seu telefone, e-mail e identidade para garantir a confiança dos compradores.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-lg">
+            <!-- Verificação do telefone -->
+            <div class="input-group rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">sms</span>
+                  <div class="flex flex-col">
+                    <span class="font-headline text-title-md text-light-on-surface">Verificação do telefone</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant">
+                      Verifique o número <span id="vendTelefoneDisplay" class="font-medium text-light-on-surface">informado</span> e digite o código enviado
+                    </span>
+                  </div>
+                </div>
+                <button type="button" id="btnEnviarSms" class="send-code-btn self-start sm:self-auto shrink-0 px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-label text-label-md text-light-primary hover:bg-light-primary-container transition-colors" data-tipo="sms" data-status-target="sms-status">
+                  Enviar código SMS
+                </button>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-gutter-md">
+                <input type="text" id="vendSmsCodigo" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos" class="w-full sm:w-48 rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <span id="sms-status" class="font-body text-body-sm text-light-on-surface-variant">Aguardando envio</span>
+              </div>
+            </div>
+
+            <!-- Verificação do e-mail -->
+            <div class="input-group rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-center gap-gutter-sm">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">mark_email_read</span>
+                  <div class="flex flex-col">
+                    <span class="font-headline text-title-md text-light-on-surface">Verificação do e-mail</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant break-all">
+                      Confirmação do endereço eletrónico <span id="vendEmailDisplay" class="font-medium text-light-on-surface">informado</span>
+                    </span>
+                  </div>
+                </div>
+                <button type="button" id="btnEnviarEmail" class="send-code-btn self-start sm:self-auto shrink-0 px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-label text-label-md text-light-primary hover:bg-light-primary-container transition-colors" data-tipo="email" data-status-target="email-status">
+                  Enviar código
+                </button>
+              </div>
+              <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-gutter-md">
+                <input type="text" id="vendEmailCodigo" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos" class="w-full sm:w-48 rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <span id="email-status" class="font-body text-body-sm text-light-on-surface-variant">Aguardando envio</span>
+              </div>
+            </div>
+
+            <!-- Verificação de identidade -->
+            <div class="input-group flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface">Verificação de identidade (fotografia do rosto visível)</span>
+                <span class="inline-flex items-center gap-1 shrink-0 font-label text-label-sm text-light-tertiary">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">verified_user</span>
+                  <span>Obrigatório</span>
+                </span>
+              </div>
+              <label for="facePhotoInput" id="faceVerifyDropzone" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg cursor-pointer hover:border-light-primary hover:bg-light-primary-container/50 transition-colors duration-state-change text-center sm:text-left">
+                <div class="w-20 h-20 shrink-0 rounded-md border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden">
+                  <span id="facePlaceholderIcon" class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">face</span>
+                  <img id="facePreview" src="" alt="Pré-visualização da fotografia do rosto" class="hidden w-full h-full object-cover">
+                </div>
+                <div class="flex flex-col items-center sm:items-start gap-gutter-xs">
+                  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">
+                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">photo_camera</span>
+                    <span>Enviar fotografia do rosto</span>
+                  </span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                    Tire ou envie uma foto nítida com o rosto totalmente visível, boa iluminação e sem óculos escuros ou boné.
+                  </span>
+                </div>
+                <input id="facePhotoInput" type="file" accept="image/*" capture="user" class="sr-only">
+                <input type="hidden" id="facePhotoData" name="facePhotoData">
+              </label>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-gutter-md">
+              <button type="button" onclick="prevStep('vstep3','vstep2')" class="btn back-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                <span>Voltar atrás</span>
+              </button>
+
+              <button type="button" id="btnVstep3Seguinte" onclick="nextStep('vstep3','vstep4')" class="btn next-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed">
+                <span>Seguinte</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== PASSO 4: SENHA E ACEITAÇÃO DOS TERMOS ==================== -->
+        <div class="step w-full max-w-[520px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep4">
+          <!-- Step Indicator -->
+          <div class="flex flex-col gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                Vendedor • Passo 4 de 4
+              </span>
+              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">100%</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
+              <div class="w-full h-full bg-light-primary rounded-full"></div>
+            </div>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
+              Senha e aceitação dos termos
+            </h2>
+            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+              Defina sua senha de acesso e confirme os termos para finalizar seu cadastro de Vendedor.
+            </p>
+          </div>
+
+          <div class="flex flex-col gap-gutter-md">
+            <!-- Senha -->
+            <div class="input-group flex flex-col gap-gutter-xs">
+              <label for="vendSenha" class="font-label text-label-md text-light-on-surface">Senha</label>
+              <div class="relative flex items-center">
+                <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">lock</span>
+                <input id="vendSenha" type="password" required placeholder="Mínimo 8 caracteres" autocomplete="new-password" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" data-target="vendSenha" aria-label="Mostrar senha" class="toggle-eye absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Confirmar senha -->
+            <div class="input-group flex flex-col gap-gutter-xs">
+              <label for="vendConfirmarSenha" class="font-label text-label-md text-light-on-surface">Confirmar senha</label>
+              <div class="relative flex items-center">
+                <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">lock_reset</span>
+                <input id="vendConfirmarSenha" type="password" required placeholder="Repita a senha" autocomplete="new-password" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <button type="button" data-target="vendConfirmarSenha" aria-label="Mostrar confirmação de senha" class="toggle-eye absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:text-light-on-surface">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Termos e Política de Privacidade -->
+            <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
+              <div class="input-group flex flex-col gap-1">
+                <label class="flex items-start gap-gutter-sm cursor-pointer">
+                  <input id="vendTermosPlataforma" type="checkbox" required class="mt-0.5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                    Li e concordo com os <strong class="font-label text-light-on-surface">Termos da plataforma</strong> ByClick para publicação de produtos, serviços e imóveis.
+                  </span>
+                </label>
+              </div>
+
+              <div class="input-group flex flex-col gap-1">
+                <label class="flex items-start gap-gutter-sm cursor-pointer">
+                  <input id="vendPoliticaPrivacidade" type="checkbox" required class="mt-0.5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                    Aceito a <strong class="font-label text-light-on-surface">Política de Privacidade</strong> e declaro ter conhecimento sobre o tratamento dos meus dados pessoais.
+                  </span>
+                </label>
+              </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-gutter-md">
+              <button type="button" onclick="prevStep('vstep4','vstep3')" class="btn back-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                <span>Voltar atrás</span>
+              </button>
+
+              <button type="button" class="btn submit-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed">
+                <span>Enviar</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
-    </div>
+    </main>
+
+    <!-- Subtle Auth Footer -->
+    <footer class="max-w-[1280px] w-full mx-auto text-center pt-4">
+      <p class="font-body text-body-sm text-light-on-surface-variant">© 2026 ByClick — O mercado mais próximo de si.</p>
+    </footer>
   </div>
 
   <!-- Scripts essenciais para validacao e submissao -->
   <script src="../../js/toast.js"></script>
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="../../js/api.js"></script>
   <script src="../../js/cadastros.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', function () {
+      // Alternar visibilidade das senhas (Passo 4)
+      document.querySelectorAll('.toggle-eye').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const input = document.getElementById(btn.dataset.target);
+          const icon = btn.querySelector('.material-symbols-outlined');
+          if (!input || !icon) return;
+          const isPassword = input.type === 'password';
+          input.type = isPassword ? 'text' : 'password';
+          icon.textContent = isPassword ? 'visibility_off' : 'visibility';
+          btn.setAttribute('aria-label', isPassword ? 'Ocultar senha' : 'Mostrar senha');
+        });
+      });
+
+      // Resetar estado de verificação caso o telefone ou e-mail sejam alterados no Passo 1
+      const vendTelInput = document.getElementById('vendTelefone');
+      const vendEmailInput = document.getElementById('vendEmail');
+      if (vendTelInput) {
+        vendTelInput.addEventListener('input', function () {
+          const smsCode = document.getElementById('vendSmsCodigo');
+          const smsStatus = document.getElementById('sms-status');
+          if (smsCode) smsCode.value = '';
+          if (smsStatus) {
+            smsStatus.textContent = 'Aguardando envio';
+            smsStatus.classList.remove('text-success', 'text-light-error');
+            smsStatus.classList.add('text-light-on-surface-variant');
+          }
+        });
+      }
+      if (vendEmailInput) {
+        vendEmailInput.addEventListener('input', function () {
+          const emailCode = document.getElementById('vendEmailCodigo');
+          const emailStatus = document.getElementById('email-status');
+          if (emailCode) emailCode.value = '';
+          if (emailStatus) {
+            emailStatus.textContent = 'Aguardando envio';
+            emailStatus.classList.remove('text-success', 'text-light-error');
+            emailStatus.classList.add('text-light-on-surface-variant');
+          }
+        });
+      }
+
+      // Enviar códigos de verificação reais (SMS / E-mail) para os contactos informados no Passo 1
+      document.querySelectorAll('.send-code-btn').forEach(function (btn) {
+        let timerInterval = null;
+        btn.addEventListener('click', async function () {
+          const tipo = btn.dataset.tipo;
+          const statusEl = document.getElementById(btn.dataset.statusTarget);
+          const destino = tipo === 'sms'
+            ? (document.getElementById('vendTelefone')?.value || '').trim()
+            : (document.getElementById('vendEmail')?.value || '').trim();
+
+          if (tipo === 'sms' && (typeof validarTelefone !== 'function' || !validarTelefone(destino))) {
+            if (typeof mostrarToast === 'function') {
+              mostrarToast('Informe um número de telefone válido no Passo 1 para receber o SMS.', 'error');
+            }
+            return;
+          }
+
+          if (tipo === 'email' && (typeof validarEmail !== 'function' || !validarEmail(destino))) {
+            if (typeof mostrarToast === 'function') {
+              mostrarToast('Informe um e-mail válido no Passo 1 para receber o código.', 'error');
+            }
+            return;
+          }
+
+          const textoPadrao = tipo === 'sms' ? 'Enviar código SMS' : 'Enviar código';
+          btn.disabled = true;
+          btn.textContent = 'A enviar...';
+
+          try {
+            const resp = await fetch(`${API_BASE_URL}/auth/enviar-codigo-registo`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ tipo, destino })
+            });
+            const json = await resp.json().catch(() => ({}));
+
+            if (!resp.ok) {
+              const erroMsg = json.detail || 'Não foi possível enviar o código de verificação.';
+              if (statusEl) {
+                statusEl.textContent = erroMsg;
+                statusEl.classList.remove('text-light-on-surface-variant', 'text-success');
+                statusEl.classList.add('text-light-error');
+              }
+              if (typeof mostrarToast === 'function') {
+                mostrarToast(erroMsg, 'error', 5000);
+              }
+              btn.disabled = false;
+              btn.textContent = textoPadrao;
+              return;
+            }
+
+            if (statusEl) {
+              statusEl.textContent = tipo === 'sms'
+                ? 'Código enviado por SMS! Verifique as suas mensagens.'
+                : 'Código enviado por e-mail! Verifique a sua caixa de entrada.';
+              statusEl.classList.remove('text-light-on-surface-variant', 'text-light-error');
+              statusEl.classList.add('text-success');
+            }
+
+            if (typeof mostrarToast === 'function') {
+              mostrarToast(json.mensagem || 'Código de verificação enviado.', 'success', 4500);
+            }
+
+            if (timerInterval) clearInterval(timerInterval);
+            let segundos = 30;
+            btn.textContent = `Reenviar (${segundos}s)`;
+            timerInterval = setInterval(function () {
+              segundos -= 1;
+              if (segundos <= 0) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.disabled = false;
+                btn.textContent = 'Reenviar código';
+              } else {
+                btn.textContent = `Reenviar (${segundos}s)`;
+              }
+            }, 1000);
+          } catch (err) {
+            if (statusEl) {
+              statusEl.textContent = 'Erro de ligação ao enviar o código.';
+              statusEl.classList.remove('text-light-on-surface-variant', 'text-success');
+              statusEl.classList.add('text-light-error');
+            }
+            if (typeof mostrarToast === 'function') {
+              mostrarToast('Erro ao contactar o servidor para enviar o código.', 'error');
+            }
+            btn.disabled = false;
+            btn.textContent = textoPadrao;
+          }
+        });
+      });
+    });
+  </script>
 </body>
 </html>

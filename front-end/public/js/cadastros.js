@@ -44,9 +44,88 @@ function showForm(id, button, type) {
  * Avanca para a proxima etapa do formulario ativo.
  * Tambem atualiza os indicadores e encerra a camera quando necessario.
  */
-function nextStep(current, next) {
+function atualizarResumoContatoVendedor() {
+  const emailEl = document.getElementById('vendEmail');
+  const telEl = document.getElementById('vendTelefone');
+  const emailDisplay = document.getElementById('vendEmailDisplay');
+  const telDisplay = document.getElementById('vendTelefoneDisplay');
+
+  if (emailDisplay && emailEl && emailEl.value.trim()) {
+    emailDisplay.textContent = emailEl.value.trim();
+  }
+  if (telDisplay && telEl && telEl.value.trim()) {
+    telDisplay.textContent = telEl.value.trim();
+  }
+}
+
+async function verificarCodigosPreRegistoVendedor() {
+  const telefone = valorPorId('vendTelefone');
+  const codigoSms = valorPorId('vendSmsCodigo');
+  const email = valorPorId('vendEmail');
+  const codigoEmail = valorPorId('vendEmailCodigo');
+
+  try {
+    const resp = await fetch(`${API_BASE_URL}/auth/verificar-codigo-registo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        telefone,
+        codigo_sms: codigoSms,
+        email,
+        codigo_email: codigoEmail
+      })
+    });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) {
+      return {
+        ok: false,
+        campo: data.campo || null,
+        detail: data.detail || 'Os códigos informados não correspondem aos códigos enviados.'
+      };
+    }
+    return { ok: true };
+  } catch (error) {
+    return {
+      ok: false,
+      campo: null,
+      detail: 'Erro ao validar os códigos de verificação com o servidor.'
+    };
+  }
+}
+
+async function nextStep(current, next) {
   if (!validarEtapa(current)) {
     return;
+  }
+
+  if (current === 'vstep3') {
+    const btn = document.getElementById('btnVstep3Seguinte');
+    const htmlOriginal = btn ? btn.innerHTML : '';
+    if (btn) {
+      btn.disabled = true;
+      btn.textContent = 'A verificar...';
+    }
+
+    const verificacao = await verificarCodigosPreRegistoVendedor();
+
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = htmlOriginal;
+    }
+
+    if (!verificacao.ok) {
+      if (verificacao.campo === 'sms') {
+        const smsInput = document.getElementById('vendSmsCodigo');
+        if (smsInput) mostrarErroInput(smsInput, verificacao.detail);
+      } else if (verificacao.campo === 'email') {
+        const emailInput = document.getElementById('vendEmailCodigo');
+        if (emailInput) mostrarErroInput(emailInput, verificacao.detail);
+      }
+      if (typeof mostrarToast === 'function') {
+        mostrarToast(verificacao.detail, 'error');
+      }
+      return;
+    }
   }
 
   const currentStep = document.getElementById(current);
@@ -57,6 +136,10 @@ function nextStep(current, next) {
     nextStepElement.classList.add('active');
     updateStepDots(nextStepElement);
     stopFaceCameraWhenLeaving(current, next);
+    if (next === 'vstep3') {
+      atualizarResumoContatoVendedor();
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
@@ -97,7 +180,9 @@ function validarEtapa(stepId) {
   const step = document.getElementById(stepId);
   if (!step) return false;
 
-  const inputs = step.querySelectorAll('input:not([type="hidden"]):not([type="file"]), select, textarea');
+  const inputs = step.querySelectorAll(
+    'input:not([type="hidden"]):not([type="file"]):not([type="radio"]):not([type="checkbox"]), select, textarea'
+  );
   let camposVazios = false;
 
   inputs.forEach(input => {
@@ -176,7 +261,41 @@ function validarEtapa(stepId) {
         valido = false;
       }
     }
+
+    // Validacao extra para codigos de verificacao (6 digitos)
+    if ((input.id === 'vendSmsCodigo' || input.id === 'vendEmailCodigo') && input.value.trim() !== '') {
+      if (!/^\d{6}$/.test(input.value.trim())) {
+        mostrarErroInput(input, 'Digite o código de 6 dígitos');
+        valido = false;
+      }
+    }
   });
+
+  if (stepId === 'vstep2') {
+    const legacyBi = document.getElementById('biInput');
+    if (legacyBi && legacyBi.files.length === 0) {
+      mostrarToast('Foto do BI é obrigatória', 'error');
+      valido = false;
+    }
+
+    const categoriaRadios = step.querySelectorAll('input[name="vendCategoria"]');
+    if (categoriaRadios.length > 0 && !step.querySelector('input[name="vendCategoria"]:checked')) {
+      mostrarToast('Selecione a categoria principal em que pretende atuar', 'error');
+      valido = false;
+    }
+  }
+
+  if (stepId === 'vstep3') {
+    const photoData = document.getElementById('facePhotoData');
+    if (photoData && !photoData.value) {
+      const dropzone = document.getElementById('faceVerifyDropzone');
+      if (dropzone) {
+        mostrarErroInput(dropzone, 'Fotografia do rosto é obrigatória');
+      }
+      mostrarToast('Envie a fotografia do rosto antes de continuar', 'error');
+      valido = false;
+    }
+  }
 
   if (camposVazios) {
     mostrarToast('Preencha todos os campos', 'error');
@@ -184,23 +303,6 @@ function validarEtapa(stepId) {
     mostrarToast('Corrija os erros destacados', 'error');
   }
 
-  // Validar campos de ficheiros nas etapas específicas
-  if (stepId === 'vstep2') {
-    const photo = document.getElementById('biInput');
-    if (photo && photo.files.length === 0) { 
-      mostrarToast('Foto do BI é obrigatória', 'error'); 
-      valido = false; 
-    }
-  }
-  
-  if (stepId === 'vstep3') {
-    const photoData = document.getElementById('facePhotoData');
-    if (photoData && !photoData.value) { 
-      mostrarToast('Tire a foto do rosto antes de continuar', 'error'); 
-      valido = false; 
-    }
-  }
-  
   return valido;
 }
 
@@ -217,6 +319,7 @@ function prevStep(current, prev) {
     prevStepElement.classList.add('active');
     updateStepDots(prevStepElement);
     stopFaceCameraWhenLeaving(current, prev);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 }
 
@@ -354,29 +457,59 @@ function stopFaceCameraWhenLeaving(current, next) {
 }
 
 // Previews de imagem usados nos cadastros de comprador, vendedor e empresa.
-loadPreview('profileInput', 'previewImage');
+loadPreview('profileInput', 'previewImage', { placeholderId: 'avatarPlaceholderIcon', maxBytes: 5 * 1024 * 1024 });
 loadPreview('biInput', 'biPreview');
-loadPreview('sellerProfileInput', 'sellerProfilePreview');
+loadPreview('sellerProfileInput', 'sellerProfilePreview', { placeholderId: 'sellerAvatarIcon', maxBytes: 5 * 1024 * 1024 });
+loadPreview('facePhotoInput', 'facePreview', {
+  placeholderId: 'facePlaceholderIcon',
+  hiddenInputId: 'facePhotoData',
+  dropzoneId: 'faceVerifyDropzone',
+  maxBytes: 5 * 1024 * 1024
+});
 loadPreview('companyLogoInput', 'companyLogoPreview');
 
 // Le o arquivo escolhido pelo usuario e mostra a imagem no elemento de preview.
-function loadPreview(inputId, imageId) {
+function loadPreview(inputId, imageId, options = {}) {
   const input = document.getElementById(inputId);
   const image = document.getElementById(imageId);
 
   if (input && image) {
     input.addEventListener('change', function () {
-      const file = this.files[0];
+      const file = this.files && this.files[0];
 
-      if (file) {
-        const reader = new FileReader();
+      if (!file) return;
 
-        reader.onload = function (e) {
-          image.src = e.target.result;
-        };
-
-        reader.readAsDataURL(file);
+      if (options.maxBytes && file.size > options.maxBytes) {
+        if (typeof mostrarToast === 'function') {
+          mostrarToast('A imagem deve ter no máximo 5 MB', 'error');
+        }
+        this.value = '';
+        return;
       }
+
+      const reader = new FileReader();
+
+      reader.onload = function (e) {
+        image.src = e.target.result;
+        image.classList.remove('hidden');
+
+        if (options.placeholderId) {
+          const placeholder = document.getElementById(options.placeholderId);
+          if (placeholder) placeholder.classList.add('hidden');
+        }
+
+        if (options.hiddenInputId) {
+          const hiddenInput = document.getElementById(options.hiddenInputId);
+          if (hiddenInput) hiddenInput.value = e.target.result;
+        }
+
+        if (options.dropzoneId) {
+          const dropzone = document.getElementById(options.dropzoneId);
+          if (dropzone) limparErroInput(dropzone);
+        }
+      };
+
+      reader.readAsDataURL(file);
     });
   }
 }
@@ -475,6 +608,10 @@ function tipoLojaPorCategoria(categoria) {
     return 'servicos';
   }
 
+  if (valor.includes('imov')) {
+    return 'imobiliaria';
+  }
+
   if (valor.includes('outros')) {
     return 'ambos';
   }
@@ -527,29 +664,52 @@ function coletarDadosComprador() {
 }
 
 function coletarDadosVendedor() {
-  return {
+  const categoriaSelecionada = document.querySelector('input[name="vendCategoria"]:checked')?.value || 'produtos';
+  const termosEl = document.getElementById('vendTermosPlataforma');
+  const privacidadeEl = document.getElementById('vendPoliticaPrivacidade');
+
+  const dados = {
     nome_completo: valorPorId('vendNomeCompleto'),
     nome_utilizador: valorPorId('vendNomeUtilizador'),
     email: valorPorId('vendEmail'),
     numero_telefone: valorPorId('vendTelefone'),
+    whatsapp: valorPorId('vendWhatsapp') || null,
     genero: normalizarGenero(valorPorId('vendGenero')),
     data_nascimento: valorPorId('vendDataNascimento') || null,
     provincia: valorPorId('vendProvincia') || null,
     municipio: valorPorId('vendMunicipio') || null,
     bairro: valorPorId('vendBairro') || null,
     endereco_completo: valorPorId('vendRua') || null,
-    latitude: parseFloat(valorPorId('vendLatitude')) || null,
-    longitude: parseFloat(valorPorId('vendLongitude')) || null,
     numero_bi: valorPorId('vendBi'),
-    nif: valorPorId('vendNif') || null,
-    data_emissao: valorPorId('vendDataEmissao'),
-    data_validade: valorPorId('vendDataValidade'),
-    nome_loja: valorPorId('vendNomeUtilizador'), // Fallback to username for now
+    nome_loja: valorPorId('vendNomeUtilizador'),
+    descricao_loja: valorPorId('vendDescricao') || null,
+    tipo_loja: tipoLojaPorCategoria(categoriaSelecionada),
+    foto_perfil: getBase64FromImage('sellerProfilePreview'),
+    foto_rosto: valorPorId('facePhotoData') || getBase64FromImage('facePreview'),
+    codigo_sms: valorPorId('vendSmsCodigo') || null,
+    codigo_email: valorPorId('vendEmailCodigo') || null,
+    aceitou_termos: termosEl && privacidadeEl ? (termosEl.checked && privacidadeEl.checked) : true,
     senha: valorPorId('vendSenha'),
-    confirmar_senha: valorPorId('vendConfirmarSenha'),
-    tipo_loja: 'produtos',
-    foto_perfil: getBase64FromImage('sellerProfilePreview')
+    confirmar_senha: valorPorId('vendConfirmarSenha')
   };
+
+  if (document.getElementById('vendLatitude')) {
+    dados.latitude = parseFloat(valorPorId('vendLatitude')) || null;
+  }
+  if (document.getElementById('vendLongitude')) {
+    dados.longitude = parseFloat(valorPorId('vendLongitude')) || null;
+  }
+  if (document.getElementById('vendNif')) {
+    dados.nif = valorPorId('vendNif') || null;
+  }
+  if (document.getElementById('vendDataEmissao')) {
+    dados.data_emissao = valorPorId('vendDataEmissao') || null;
+  }
+  if (document.getElementById('vendDataValidade')) {
+    dados.data_validade = valorPorId('vendDataValidade') || null;
+  }
+
+  return dados;
 }
 
 function valorPorId(id) {
@@ -644,16 +804,47 @@ function validarFormularioVendedor() {
   const dados = coletarDadosVendedor();
   const erros = validarFormularioCadastro(dados);
 
+  const whatsappEl = document.getElementById('vendWhatsapp');
+  if (whatsappEl) {
+    if (estaVazio(dados.whatsapp)) {
+      erros.push('Número do WhatsApp é obrigatório');
+    } else if (!validarTelefone(dados.whatsapp)) {
+      erros.push('Número do WhatsApp inválido');
+    }
+  }
+
   if (estaVazio(dados.numero_bi)) {
-    erros.push('Numero do BI e obrigatorio');
+    erros.push('Número do BI é obrigatório');
   }
 
-  if (!dados.data_emissao) {
-    erros.push('Data de emissao do BI e obrigatoria');
+  const descricaoEl = document.getElementById('vendDescricao');
+  if (descricaoEl && estaVazio(dados.descricao_loja)) {
+    erros.push('Descrição do perfil é obrigatória');
   }
 
-  if (!dados.data_validade) {
-    erros.push('Data de validade do BI e obrigatoria');
+  if (document.getElementById('vendDataEmissao') && !dados.data_emissao) {
+    erros.push('Data de emissão do BI é obrigatória');
+  }
+
+  if (document.getElementById('vendDataValidade') && !dados.data_validade) {
+    erros.push('Data de validade do BI é obrigatória');
+  }
+
+  const termosEl = document.getElementById('vendTermosPlataforma');
+  const privacidadeEl = document.getElementById('vendPoliticaPrivacidade');
+  if (termosEl) {
+    limparErroInput(termosEl);
+    if (!termosEl.checked) {
+      mostrarErroInput(termosEl, 'Aceite os Termos da plataforma');
+      erros.push('Aceite os Termos da plataforma para continuar');
+    }
+  }
+  if (privacidadeEl) {
+    limparErroInput(privacidadeEl);
+    if (!privacidadeEl.checked) {
+      mostrarErroInput(privacidadeEl, 'Aceite a Política de Privacidade');
+      erros.push('Aceite a Política de Privacidade para continuar');
+    }
   }
 
   return erros;
@@ -743,7 +934,7 @@ async function submeterCadastro(event, botao, config) {
     return;
   }
 
-  const textoOriginal = botao.textContent;
+  const htmlOriginal = botao.innerHTML;
   botao.disabled = true;
   botao.textContent = 'Registando...';
   mostrarLoading(true);
@@ -763,7 +954,7 @@ async function submeterCadastro(event, botao, config) {
   } finally {
     mostrarLoading(false);
     botao.disabled = false;
-    botao.textContent = textoOriginal;
+    botao.innerHTML = htmlOriginal;
   }
 }
 

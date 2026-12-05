@@ -1,0 +1,271 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Criar conta</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col justify-between p-gutter-lg md:p-gutter-xl" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Minimal Auth Bar -->
+    <header class="max-w-[1280px] w-full mx-auto flex items-center justify-between">
+      <a href="../byclick-landing/ByClickLanding.html" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span data-design-text-token="label-md">Voltar ao início</span>
+      </a>
+      <a href="../byclick-landing/ByClickLanding.html" class="flex items-center shrink-0" aria-label="ByClick Início">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrA4na0OQ1034zeR0V4JqFMgqB0n_qBnNykLloES3c8m3Qm6i2Ei5GMoM2VXNu-kZvnK1ndE2pXDsmYEYe0zv8ns_dHH4qdmWgCtwdDz72WHUj_kQprwZTLh2IYOkTOt56y5UFoGqIlaiF5vAWqfDwbSOARXQusQnPBQ8zh28dDYXKJbyyix4s6hd4qVszxiGvxf6A6_r14nzAeMVzbBTR9cpILCddn_2uRNhVCigY1R00YlPTKMoYyMyoLa" alt="ByClick" class="h-14 w-auto object-contain">
+      </a>
+    </header>
+
+    <!-- Centered Entity Selection Hub (no form fields yet) -->
+    <main class="flex-1 flex items-center justify-center py-gutter-xl">
+      <div class="w-full max-w-[960px] flex flex-col gap-gutter-xl">
+
+        <div class="flex flex-col gap-gutter-xs text-center">
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance" data-design-text-token="headline-lg">
+            Como você quer usar a By<span class="text-brand-terracotta">Click</span>?
+          </h1>
+          <p class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose mx-auto" data-design-text-token="body-lg">
+            Escolha o tipo de cadastro ideal para o seu objetivo e siga para a próxima etapa.
+          </p>
+        </div>
+
+        <!-- 3 Clickable Entity Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+
+          <!-- Comprador -->
+          <a href="../byclick-vitrine/ByClickVitrine.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <div>
+              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrAHTvKTKwLmcokAmxda71PSBXZrQLyrlLsxxKTBac__fss3r8FetvxKPx5Dj1C4IsGRol7fc_P9Da9Nikw6XERKGV124QzeYcCVa5ypN-48C3Of5BSbelN6k3ujP-2CNCKO6HulkuwxZ0R6-1287xINOqQq5e1PMRGUg8TysNBwCy73Z5VYZSCeIf9oKV_j1EbUgOWS_NprsW2SS26F0kjQsuYCGFgPfBrZuuMUFbEAC1-_9vpf9YFbCw" alt="Comprador explorando produtos, serviços e imóveis na ByClick" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">shopping_bag</span>
+                  Comprador
+                </span>
+              </div>
+              <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors" data-design-text-token="title-lg">Comprador</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  Para quem deseja comprar produtos, contratar serviços locais e comprar ou alugar imóveis perto de si.
+                </p>
+              </div>
+            </div>
+            <div class="mx-gutter-lg pb-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between text-light-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Cadastrar como Comprador</span>
+              <span class="material-symbols-outlined text-title-lg group-hover:translate-x-0.5 transition-transform" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <!-- Vendedor -->
+          <a href="../byclick-vitrine/ByClickVitrine.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <div>
+              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD_oVfEHLy9EBWZ2ZoTyX7ywsZO0KRuJVOiBMnyIQvw76hgoYuGi4R_ip1CMt4BkvbyBPUH67e4DtnCPYh0zmVZcgqbmgQKl2HQ_kO-Se4PT3aGAYJmwzvAvlrR7EbW2x9lplLQBJB8x4KQ28djaW7FwTkeiR_F3VIQ6Jn6t34GzadcJszG9P1Fv04clzL2G1hYIza0GZH7cEJ-q6X3hJSYJdpyOzbEkWwDt4HJ8FQvxisWV-qYzBkD" alt="Vendedor particular oferecendo produtos, serviços ou residência" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">person_pin</span>
+                  Vendedor
+                </span>
+              </div>
+              <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors" data-design-text-token="title-lg">Vendedor</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  Para particulares sem empresa que querem alugar produtos, prestar serviços por competência ou vender/alugar sua residência.
+                </p>
+              </div>
+            </div>
+            <div class="mx-gutter-lg pb-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between text-light-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Cadastrar como Vendedor</span>
+              <span class="material-symbols-outlined text-title-lg group-hover:translate-x-0.5 transition-transform" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+          <!-- Empresa -->
+          <a href="../byclick-vitrine/ByClickVitrine.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary">
+            <div>
+              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDzYkbG7SKw1umXRqFTkInPHvX8LKQeAy150FG8iAfAXZfJmxSQNy9kS1LmQFN2Oc8jdcYGmcPvtvDhP3TjfYwsNI024JojegO6NXww1HlOOwGvfrV8jp8wTj_k8gdvE_XqVrZsBh-a3m0YcCi5PpGSP6MmsFiYQnFHKEJ0Ys3qOvVCGoVm40KuW09PBg8ZQPqTAQERIj_6pDVZ5UhFrKuJY19t4TpDOIEDWYTHfwudrlyM71Oz" alt="Empresa com grande catálogo de produtos, equipe de serviços e imóveis" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">apartment</span>
+                  Empresa
+                </span>
+              </div>
+              <div class="p-gutter-lg flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors" data-design-text-token="title-lg">Empresa</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty" data-design-text-token="body-md">
+                  Para organizações legalizadas com amplo catálogo de produtos, equipes de serviços e portfólio imobiliário para venda ou aluguel.
+                </p>
+              </div>
+            </div>
+            <div class="mx-gutter-lg pb-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between text-light-primary">
+              <span class="font-label text-label-lg" data-design-text-token="label-lg">Cadastrar Empresa</span>
+              <span class="material-symbols-outlined text-title-lg group-hover:translate-x-0.5 transition-transform" aria-hidden="true">arrow_forward</span>
+            </div>
+          </a>
+
+        </div>
+
+        <p class="text-center font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+          Já tem uma conta?
+          <a href="../byclick-login/ByClickLogin.html" class="font-label text-label-lg text-light-primary hover:underline" data-design-text-token="label-lg">Iniciar sessão</a>
+        </p>
+      </div>
+    </main>
+
+    
+  </div>
+
+
+</body></html>

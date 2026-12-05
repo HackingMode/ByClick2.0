@@ -4,6 +4,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import nodemailer from 'nodemailer';
 import {
   store,
   JWT_SECRET,
@@ -114,6 +115,176 @@ function donoByLoja(vendedorId: number) {
 
 function gerarOtp(): string {
   return String(crypto.randomInt(100000, 999999));
+}
+
+function hashOtp(codigo: string): string {
+  return crypto.createHash('sha256').update(String(codigo).trim()).digest('hex');
+}
+
+function compararOtpHash(codigoInformado: string, hashArmazenado: string): boolean {
+  const hashInformado = hashOtp(codigoInformado);
+  const a = Buffer.from(hashInformado, 'hex');
+  const b = Buffer.from(hashArmazenado, 'hex');
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
+
+async function enviarEmailOtpReal(destinatario: string, codigo: string): Promise<void> {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = process.env.SMTP_PASS?.trim();
+
+  if (!host || !user || !pass) {
+    throw new Error('SMTP_NAO_CONFIGURADO');
+  }
+
+  const port = Number(process.env.SMTP_PORT || 587);
+  const secure = process.env.SMTP_SECURE === 'true' || port === 465;
+  const from = process.env.SMTP_FROM?.trim() || user;
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure,
+    auth: { user, pass },
+    connectionTimeout: 10000,
+    greetingTimeout: 10000,
+    socketTimeout: 10000,
+  });
+
+  await transporter.sendMail({
+    from,
+    to: destinatario,
+    subject: 'ByClick — Código de verificação',
+    text: `O seu código de verificação ByClick é: ${codigo}\n\nEste código é válido por 15 minutos. Não o partilhe com ninguém.`,
+    html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
+      <h2 style="color:#A13303;margin:0 0 12px;">Verificação de segurança ByClick</h2>
+      <p style="color:#141B29;font-size:14px;line-height:1.5;">Use o código de 6 dígitos abaixo para confirmar o seu endereço de e-mail:</p>
+      <div style="margin:20px 0;padding:16px;background:#F8F9FB;border-radius:8px;text-align:center;font-size:28px;font-weight:700;letter-spacing:6px;color:#141B29;">${codigo}</div>
+      <p style="color:#4B5565;font-size:12px;">Este código expira em 15 minutos.</p>
+    </div>`,
+  });
+}
+
+async function enviarSmsOtpReal(telefoneNormalizado: string, codigo: string): Promise<void> {
+  const twilioSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const twilioToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const twilioFrom = process.env.TWILIO_FROM?.trim();
+  const smsApiUrl = process.env.SMS_API_URL?.trim();
+  const smsApiKey = process.env.SMS_API_KEY?.trim();
+
+  const mensagem = `ByClick: O seu código de verificação é ${codigo}. Válido por 15 minutos.`;
+  const destinoE164 = `+${telefoneNormalizado}`;
+
+  if (twilioSid && twilioToken && twilioFrom) {
+    const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
+    const body = new URLSearchParams({
+      To: destinoE164,
+      From: twilioFrom,
+      Body: mensagem,
+    });
+    const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${auth}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      throw new Error(`SMS_PROVIDER_ERROR:${errTxt}`);
+    }
+    return;
+  }
+
+  if (smsApiUrl) {
+    const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+    if (smsApiKey) {
+      headers.Authorization = `Bearer ${smsApiKey}`;
+    }
+    const resp = await fetch(smsApiUrl, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ to: destinoE164, telefone: telefoneNormalizado, message: mensagem, codigo }),
+    });
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      throw new Error(`SMS_PROVIDER_ERROR:${errTxt}`);
+    }
+    return;
+  }
+
+  throw new Error('SMS_NAO_CONFIGURADO');
+}
+
+function validarParCodigosPreRegisto(
+  telefoneNormalizado: string,
+  codigoSms: string,
+  emailNormalizado: string,
+  codigoEmail: string
+): { ok: true; smsEntry: (typeof store.codigosPreRegisto)[number]; emailEntry: (typeof store.codigosPreRegisto)[number] } | { ok: false; status: number; campo: 'sms' | 'email'; detail: string } {
+  const agora = Date.now();
+  const smsEntry = [...store.codigosPreRegisto]
+    .reverse()
+    .find((c) => c.tipo === 'sms' && c.destino === telefoneNormalizado && !c.usado);
+
+  if (!smsEntry || smsEntry.expira_em <= agora) {
+    return {
+      ok: false,
+      status: 400,
+      campo: 'sms',
+      detail: 'Solicite o envio do código SMS para o seu telefone e tente novamente.',
+    };
+  }
+  if (smsEntry.tentativas >= 5) {
+    return {
+      ok: false,
+      status: 429,
+      campo: 'sms',
+      detail: 'Demasiadas tentativas no código SMS. Solicite um novo código.',
+    };
+  }
+  if (!/^\d{6}$/.test(codigoSms) || !compararOtpHash(codigoSms, smsEntry.codigo_hash)) {
+    smsEntry.tentativas += 1;
+    return {
+      ok: false,
+      status: 400,
+      campo: 'sms',
+      detail: 'O código SMS digitado não corresponde ao código enviado.',
+    };
+  }
+
+  const emailEntry = [...store.codigosPreRegisto]
+    .reverse()
+    .find((c) => c.tipo === 'email' && c.destino === emailNormalizado && !c.usado);
+
+  if (!emailEntry || emailEntry.expira_em <= agora) {
+    return {
+      ok: false,
+      status: 400,
+      campo: 'email',
+      detail: 'Solicite o envio do código para o seu e-mail e tente novamente.',
+    };
+  }
+  if (emailEntry.tentativas >= 5) {
+    return {
+      ok: false,
+      status: 429,
+      campo: 'email',
+      detail: 'Demasiadas tentativas no código de e-mail. Solicite um novo código.',
+    };
+  }
+  if (!/^\d{6}$/.test(codigoEmail) || !compararOtpHash(codigoEmail, emailEntry.codigo_hash)) {
+    emailEntry.tentativas += 1;
+    return {
+      ok: false,
+      status: 400,
+      campo: 'email',
+      detail: 'O código de e-mail digitado não corresponde ao código enviado.',
+    };
+  }
+
+  return { ok: true, smsEntry, emailEntry };
 }
 
 // ─────────────────────────── HEALTH ───────────────────────────
@@ -287,6 +458,14 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
   } catch {
     return res.status(422).json({ detail: 'Número de telefone inválido' });
   }
+  let whatsappNorm: string | null = null;
+  if (d.whatsapp) {
+    try {
+      whatsappNorm = normalizarTelefoneAngola(d.whatsapp);
+    } catch {
+      return res.status(422).json({ detail: 'Número do WhatsApp inválido' });
+    }
+  }
   const email = String(d.email).trim().toLowerCase();
   const uniqueErr = validateUniqueUser(email, d.nome_utilizador, telNorm);
   if (uniqueErr) return res.status(400).json({ detail: uniqueErr });
@@ -295,6 +474,29 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
   if (store.perfisVendedor.some((v) => v.nome_loja.toLowerCase() === nomeLoja.toLowerCase())) {
     return res.status(400).json({ detail: 'Este nome de loja ja existe' });
   }
+
+  const validacaoCodigos = validarParCodigosPreRegisto(
+    telNorm,
+    String(d.codigo_sms || '').trim(),
+    email,
+    String(d.codigo_email || '').trim()
+  );
+  if (!validacaoCodigos.ok) {
+    return res.status(validacaoCodigos.status).json({
+      detail: validacaoCodigos.detail,
+      campo: validacaoCodigos.campo,
+    });
+  }
+
+  const tipoLojaBruto = String(d.tipo_loja || 'produtos').toLowerCase();
+  const tipoLojaNorm =
+    tipoLojaBruto === 'imoveis' || tipoLojaBruto === 'imobiliaria'
+      ? ('imobiliaria' as const)
+      : tipoLojaBruto === 'servicos'
+        ? ('servicos' as const)
+        : tipoLojaBruto === 'ambos'
+          ? ('ambos' as const)
+          : ('produtos' as const);
 
   const id = store.genId('utilizador');
   const now = new Date().toISOString();
@@ -311,10 +513,13 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
     tipo_utilizador: 'vendedor',
     ativo: true,
     email_verificado: true,
-    telefone_verificado: false,
+    telefone_verificado: true,
     criado_em: now,
   };
   store.utilizadores.push(user);
+
+  validacaoCodigos.smsEntry.usado = true;
+  validacaoCodigos.emailEntry.usado = true;
 
   if (d.provincia || d.municipio) {
     store.enderecos.push({
@@ -331,13 +536,19 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
     });
   }
 
+  const fotoRostoUrl = d.foto_rosto ? saveBase64Image(d.foto_rosto, `vendedor/${id}`, 'rosto') : null;
+
   store.perfisVendedor.push({
     id: store.genId('vendedor'),
     utilizador_id: id,
     nome_loja: nomeLoja,
     descricao_loja: d.descricao_loja || null,
     tipo_vendedor: 'individual',
-    tipo_loja: d.tipo_loja || 'produtos',
+    tipo_loja: tipoLojaNorm,
+    whatsapp: whatsappNorm,
+    numero_bi: d.numero_bi || null,
+    foto_rosto_url: fotoRostoUrl,
+    aceitou_termos: d.aceitou_termos !== false,
     verificado: false,
     ativo: true,
     avaliacao_media: 0,
@@ -485,6 +696,118 @@ app.post('/api/v1/auth/login', (req, res) => {
     access_token: createToken(payload, '24h'),
     refresh_token: createToken(payload, '7d'),
     token_type: 'bearer',
+  });
+});
+
+app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
+  const { tipo, destino } = req.body || {};
+  const canal = tipo === 'email' ? 'email' : tipo === 'sms' ? 'sms' : null;
+  if (!canal) {
+    return res.status(422).json({ detail: 'Tipo de verificação inválido (use sms ou email).' });
+  }
+
+  let destinoNormalizado = '';
+  if (canal === 'email') {
+    const emailLimpo = String(destino || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailLimpo)) {
+      return res.status(422).json({ detail: 'Endereço de e-mail inválido.' });
+    }
+    destinoNormalizado = emailLimpo;
+  } else {
+    try {
+      destinoNormalizado = normalizarTelefoneAngola(String(destino || ''));
+    } catch {
+      return res.status(422).json({ detail: 'Número de telefone inválido.' });
+    }
+  }
+
+  const codigo = gerarOtp();
+
+  try {
+    if (canal === 'email') {
+      await enviarEmailOtpReal(destinoNormalizado, codigo);
+    } else {
+      await enviarSmsOtpReal(destinoNormalizado, codigo);
+    }
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (msg === 'SMTP_NAO_CONFIGURADO') {
+      return res.status(503).json({
+        detail: 'Serviço de envio de e-mail (SMTP) não configurado no servidor. Configure SMTP_HOST, SMTP_USER e SMTP_PASS no .env.',
+      });
+    }
+    if (msg === 'SMS_NAO_CONFIGURADO') {
+      return res.status(503).json({
+        detail: 'Serviço de envio de SMS não configurado no servidor. Configure TWILIO_* ou SMS_API_URL no .env.',
+      });
+    }
+    console.error(`Erro ao enviar código ${canal} para ${destinoNormalizado}:`, err);
+    return res.status(502).json({
+      detail: `Não foi possível enviar o código por ${canal === 'email' ? 'e-mail' : 'SMS'}. Verifique o endereço informado e a ligação do provedor.`,
+    });
+  }
+
+  // Invalidar códigos anteriores para o mesmo canal/destino antes de guardar o novo
+  store.codigosPreRegisto.forEach((c) => {
+    if (c.tipo === canal && c.destino === destinoNormalizado && !c.usado) {
+      c.usado = true;
+    }
+  });
+
+  store.codigosPreRegisto.push({
+    id: store.genId('preCodigo'),
+    tipo: canal,
+    destino: destinoNormalizado,
+    codigo_hash: hashOtp(codigo),
+    expira_em: Date.now() + 15 * 60 * 1000,
+    tentativas: 0,
+    verificado: false,
+    usado: false,
+  });
+
+  return res.json({
+    mensagem: canal === 'email'
+      ? `Código de verificação enviado para ${destinoNormalizado}.`
+      : `Código SMS enviado para +${destinoNormalizado}.`,
+    tipo: canal,
+  });
+});
+
+app.post('/api/v1/auth/verificar-codigo-registo', (req, res) => {
+  const { telefone, codigo_sms, email, codigo_email } = req.body || {};
+
+  let telNorm = '';
+  try {
+    telNorm = normalizarTelefoneAngola(String(telefone || ''));
+  } catch {
+    return res.status(422).json({ campo: 'sms', detail: 'Número de telefone inválido.' });
+  }
+
+  const emailNorm = String(email || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNorm)) {
+    return res.status(422).json({ campo: 'email', detail: 'Endereço de e-mail inválido.' });
+  }
+
+  const validacao = validarParCodigosPreRegisto(
+    telNorm,
+    String(codigo_sms || '').trim(),
+    emailNorm,
+    String(codigo_email || '').trim()
+  );
+
+  if (!validacao.ok) {
+    return res.status(validacao.status).json({
+      campo: validacao.campo,
+      detail: validacao.detail,
+    });
+  }
+
+  validacao.smsEntry.verificado = true;
+  validacao.emailEntry.verificado = true;
+
+  return res.json({
+    validado: true,
+    mensagem: 'Códigos de telefone e e-mail confirmados com sucesso.',
   });
 });
 

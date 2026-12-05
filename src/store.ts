@@ -66,6 +66,10 @@ export interface PerfilVendedor {
   logo_loja_url?: string | null;
   tipo_vendedor: TipoVendedor;
   tipo_loja: TipoLoja;
+  whatsapp?: string | null;
+  numero_bi?: string | null;
+  foto_rosto_url?: string | null;
+  aceitou_termos?: boolean;
   verificado: boolean;
   ativo: boolean;
   avaliacao_media: number;
@@ -222,6 +226,17 @@ export interface CodigoVerificacao {
   usado: boolean;
 }
 
+export interface CodigoPreRegisto {
+  id: number;
+  tipo: 'sms' | 'email';
+  destino: string;
+  codigo_hash: string;
+  expira_em: number;
+  tentativas: number;
+  verificado: boolean;
+  usado: boolean;
+}
+
 export interface Imovel {
   id: number;
   vendedor_id: number;
@@ -361,6 +376,7 @@ class Store {
   notificacoes: Notificacao[] = [];
   pedidosPromocao: PedidoPromocao[] = [];
   codigosVerificacao: CodigoVerificacao[] = [];
+  codigosPreRegisto: CodigoPreRegisto[] = [];
   imoveis: Imovel[] = [];
   propostasImovel: PropostaImovel[] = [];
 
@@ -379,6 +395,7 @@ class Store {
     notificacao: 1,
     promocao: 1,
     codigo: 1,
+    preCodigo: 1,
     imovel: 1,
     proposta: 1,
   };
