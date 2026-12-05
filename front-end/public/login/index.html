@@ -1,96 +1,266 @@
 <!DOCTYPE html>
-<html lang="pt-pt">
+<html lang="pt-PT">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Iniciar Sessão | ByClick Marketplace</title>
+  <title>ByClick — Iniciar sessão</title>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="../css/cadastros.css">
-  <link rel="stylesheet" href="../css/login.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Fraunces:wght@400;600;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-<link rel="stylesheet" href="../css/byclick-system.css">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 32px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); mix-blend-mode: multiply; display: block;
+    }
+    @media (max-width: 640px) {
+      .byclick-logo { height: 28px; }
+    }
+  </style>
 </head>
-<body>
-  <div class="container">
-    <!-- Painel lateral com imagem de contexto -->
-    <div class="left login-image" id="leftImage">
-      <div class="overlay">
-        <h1>Bem-vindo de volta!</h1>
-        <p>Aceda à sua conta para continuar comprando e vendendo.</p>
-      </div>
-    </div>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <div class="min-h-screen flex flex-col justify-between p-4 sm:p-gutter-lg md:p-gutter-xl">
 
-    <!-- Conteúdo principal do formulário de login -->
-    <div class="right">
-      <a class="auth-brand" href="../" aria-label="ByClick"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></a>
-      <a class="back-link" href="../">← Voltar ao mercado</a>
+    <!-- Top Minimal Auth Bar -->
+    <header class="max-w-[1280px] w-full mx-auto flex items-center justify-between gap-4">
+      <a href="../" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
+        <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
+        <span>Voltar ao início</span>
+      </a>
+      <a href="../" class="flex items-center shrink-0" aria-label="ByClick Início">
+        <span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span>
+      </a>
+    </header>
 
-      <div class="top-title">
-        <h2>Iniciar Sessão</h2>
-        <p>Utilize o seu email ou número de telefone.</p>
-      </div>
+    <!-- Centered Auth Card -->
+    <main class="flex-1 flex items-center justify-center py-6 sm:py-gutter-xl">
+      <div class="w-full max-w-[440px] rounded-md border border-light-outline-variant bg-light-surface p-6 sm:p-gutter-xl flex flex-col gap-gutter-lg shadow-sm">
 
-      <!-- Formulário de login -->
-      <form id="loginForm" class="login-form">
-        <div class="form-group">
-          <label for="identificador">Email ou Telefone</label>
-          <div class="input-wrapper">
-            <i class="fas fa-user"></i>
-            <input
-              type="text"
-              id="identificador"
-              name="identificador"
-              placeholder="seu@email.com ou +244..."
-              required>
-          </div>
-          <span class="error-message" id="identificadorError"></span>
+        <div class="flex flex-col gap-gutter-xs text-center">
+          <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
+            Iniciar sessão na ByClick
+          </h1>
+          <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+            Acesse seus pedidos, agendamentos e ofertas salvas perto de você.
+          </p>
         </div>
 
-        <div class="form-group">
-          <label for="senha">Senha</label>
-          <div class="input-wrapper">
-            <i class="fas fa-lock"></i>
-            <input
-              type="password"
-              id="senha"
-              name="senha"
-              placeholder="Digite a sua senha"
-              required>
-            <button type="button" class="toggle-password" onclick="togglePassword()">
-              <i class="fas fa-eye"></i>
-            </button>
+        <!-- Email & Password Form -->
+        <form id="loginForm" class="flex flex-col gap-gutter-md" novalidate>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="identificador" class="font-label text-label-md text-light-on-surface">E-mail ou telefone</label>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">mail</span>
+              <input
+                type="text"
+                id="identificador"
+                name="identificador"
+                required
+                placeholder="voce@exemplo.com ou +244..."
+                autocomplete="username"
+                class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+            <span class="font-body text-body-sm text-light-error empty:hidden" id="identificadorError"></span>
           </div>
-          <span class="error-message" id="senhaError"></span>
-        </div>
 
-        <div class="remember-forgot">
-          <label class="checkbox">
-            <input type="checkbox" id="lembrar">
-            <span>Manter-me ligado</span>
+          <div class="flex flex-col gap-gutter-xs">
+            <div class="flex items-center justify-between gap-2">
+              <label for="senha" class="font-label text-label-md text-light-on-surface">Senha</label>
+              <a href="../recuperar-senha/" class="font-label text-label-sm text-light-primary hover:underline">Esqueceu a senha?</a>
+            </div>
+            <div class="relative flex items-center">
+              <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">lock</span>
+              <input
+                id="senha"
+                name="senha"
+                type="password"
+                required
+                placeholder="Digite sua senha"
+                autocomplete="current-password"
+                class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <button type="button" id="toggle-password" aria-label="Mostrar senha" class="absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-title-lg" id="toggle-password-icon" aria-hidden="true">visibility</span>
+              </button>
+            </div>
+            <span class="font-body text-body-sm text-light-error empty:hidden" id="senhaError"></span>
+          </div>
+
+          <label class="flex items-center gap-gutter-sm cursor-pointer">
+            <input type="checkbox" id="lembrar" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+            <span class="font-body text-body-sm text-light-on-surface-variant">Manter sessão iniciada neste dispositivo</span>
           </label>
-          <a href="../recuperar-senha/" class="forgot-link">Esqueceu a senha?</a>
-        </div>
 
-        <button type="submit" class="btn-submit">Iniciar Sessão</button>
+          <button type="submit" class="btn-submit w-full inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed">
+            <span>Entrar na conta</span>
+          </button>
 
-        <span class="error-message form-error" id="formError"></span>
+          <div id="formError" style="display:none;" class="rounded border border-light-error/30 bg-light-error-container text-light-on-error-container px-3 py-2 font-body text-body-sm text-center"></div>
+        </form>
 
-      </form>
-
-      <!-- Link para criar conta -->
-      <div class="signup-link">
-        <p>Não tem conta? <a href="../cadastro/">Crie uma aqui</a></p>
+        <p class="text-center font-body text-body-md text-light-on-surface-variant">
+          Ainda não tem conta?
+          <a href="../cadastro/" class="font-label text-label-lg text-light-primary hover:underline">Criar conta</a>
+        </p>
       </div>
-    </div>
+    </main>
+
+    <!-- Subtle Auth Footer -->
+    <footer class="max-w-[1280px] w-full mx-auto text-center">
+      <p class="font-body text-body-sm text-light-on-surface-variant">© 2026 ByClick — O mercado mais próximo de si.</p>
+    </footer>
   </div>
 
-  <!-- Toast de notificação -->
-  <!-- Gerenciado por toast.js -->
-
-  <!-- Scripts -->
   <script src="../js/api.js"></script>
   <script src="../js/toast.js"></script>
   <script src="../js/login.js"></script>

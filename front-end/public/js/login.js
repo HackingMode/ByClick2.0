@@ -14,6 +14,12 @@ document.addEventListener('DOMContentLoaded', function() {
     lembrarCheckbox.checked = true;
   }
 
+  // Alternar visibilidade da senha
+  const toggleBtn = document.getElementById('toggle-password');
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', togglePassword);
+  }
+
   // Validação em tempo real para identificador
   identificadorInput.addEventListener('input', function() {
     document.getElementById('identificadorError').textContent = '';
@@ -26,7 +32,7 @@ document.addEventListener('DOMContentLoaded', function() {
         this.style.borderColor = '#ef4444';
       }
     } else {
-      this.style.borderColor = '#e2e8f0';
+      this.style.borderColor = '';
     }
   });
 
@@ -36,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (this.value) {
       this.style.borderColor = '#16a34a';
     } else {
-      this.style.borderColor = '#e2e8f0';
+      this.style.borderColor = '';
     }
   });
 
@@ -143,8 +149,8 @@ document.addEventListener('DOMContentLoaded', function() {
     } finally {
       botao.disabled = false;
       botao.textContent = textoOriginal;
-      identificadorInput.style.borderColor = '#e2e8f0';
-      senhaInput.style.borderColor = '#e2e8f0';
+      identificadorInput.style.borderColor = '';
+      senhaInput.style.borderColor = '';
     }
   });
 });
@@ -152,15 +158,23 @@ document.addEventListener('DOMContentLoaded', function() {
 // Função para mostrar/esconder senha
 function togglePassword() {
   const senhaInput = document.getElementById('senha');
-  const toggleBtn = document.querySelector('.toggle-password i');
+  const toggleBtn = document.getElementById('toggle-password');
+  const toggleIcon = document.getElementById('toggle-password-icon');
 
-  if (senhaInput.type === 'password') {
-    senhaInput.type = 'text';
-    toggleBtn.classList.remove('fa-eye');
-    toggleBtn.classList.add('fa-eye-slash');
-  } else {
-    senhaInput.type = 'password';
-    toggleBtn.classList.remove('fa-eye-slash');
-    toggleBtn.classList.add('fa-eye');
+  if (!senhaInput) return;
+  const isPassword = senhaInput.type === 'password';
+  senhaInput.type = isPassword ? 'text' : 'password';
+
+  if (toggleIcon) {
+    toggleIcon.textContent = isPassword ? 'visibility_off' : 'visibility';
+  }
+  if (toggleBtn) {
+    toggleBtn.setAttribute('aria-label', isPassword ? 'Ocultar senha' : 'Mostrar senha');
+  }
+
+  const legacyIcon = document.querySelector('.toggle-password i');
+  if (legacyIcon) {
+    legacyIcon.classList.toggle('fa-eye', !isPassword);
+    legacyIcon.classList.toggle('fa-eye-slash', isPassword);
   }
 }
