@@ -1,22 +1,581 @@
-<!doctype html>
-<html lang="pt"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ByClick — O mercado mais próximo de si</title><meta name="description" content="Descubra produtos e serviços, encontre lojas e venda no ByClick.">
-<link rel="icon" href="favicon.svg"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"><link rel="stylesheet" href="css/byclick-home.css">
-</head><body>
-<header class="site-header"><div class="shell nav-row">
-<a class="brand" href="./" aria-label="ByClick, página inicial"><img class="brand-mark" src="images/byclick-cursor.svg" alt=""><span>byclick</span></a>
-<nav class="nav-links" aria-label="Navegação principal"><a href="explorar/">Explorar</a><a href="explorar/?categoria=servicos">Serviços</a><a href="como-funciona/">Como funciona</a></nav>
-<div class="nav-actions"><a href="carrinho/" class="cart-link" aria-label="Carrinho"><i class="fa-solid fa-bag-shopping"></i><span class="cart-badge" style="display:none"></span></a><a href="login/" id="btnLogin" class="nav-login">Entrar</a><a href="cadastro/" id="btnCadastro" class="button button-dark button-small">Criar conta <span>↗</span></a><a href="#" id="btnPainel" class="button button-dark button-small" style="display:none">Minha conta <span>↗</span></a></div>
-</div></header>
-<main>
-<section class="hero"><div class="shell hero-grid"><div class="hero-copy"><div class="eyebrow"><span class="eyebrow-dot"></span> O MERCADO ANGOLANO, MAIS PRÓXIMO</div><h1>O que procura,<br><em>está por aqui.</em></h1><p>Descubra produtos, encontre serviços e conheça negócios de Angola — tudo num só lugar.</p><div class="hero-actions"><a class="button button-accent" href="explorar/">Explorar o mercado <span>↗</span></a><a class="text-link" href="cadastro/cadastro_vendedor/">Quero vender <span>→</span></a></div><form class="hero-search" action="explorar/" method="get"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><label class="sr-only" for="landingSearch">Pesquisar produtos e serviços</label><input id="landingSearch" name="q" placeholder="O que procura hoje?"><button type="submit" aria-label="Pesquisar">→</button></form></div><div class="hero-image"><img src="images/luanda-baia.jpg" alt="Vista da Baía de Luanda e da cidade"><div class="image-caption"><span>FEITO PARA ANGOLA</span><strong>Um mercado.<br>Mais possibilidades.</strong><span class="caption-arrow">↗</span></div><span class="image-index">01 / BYCLICK</span></div></div></section>
-<section class="market-strip"><div class="shell strip-row"><span>COMPRAR COM INTENÇÃO</span><span>PRODUTOS & SERVIÇOS</span><span>NEGÓCIOS DE ANGOLA</span><a href="explorar/">DESCUBRA O MERCADO ↗</a></div></section>
-<section class="discover shell"><div class="section-heading"><div><span class="section-kicker">UMA BOA DESCOBERTA COMEÇA AQUI</span><h2>Há muito para <em>encontrar.</em></h2><p>Explore uma selecção de produtos e serviços no ByClick.</p></div><a href="explorar/" class="text-link">Ver todas as ofertas <span>↗</span></a></div><div id="destaquesGrid" class="featured-grid"></div><div id="destaquesLoading" class="loading">A carregar ofertas...</div></section>
-<section class="seller-section"><div class="shell seller-grid"><div><span class="section-kicker">PARA QUEM FAZ ACONTECER</span><h2>O seu negócio<br>merece ser <em>visto.</em></h2><p>Apresente os seus produtos ou serviços, encontre clientes e acompanhe os seus pedidos num só espaço.</p><a class="button button-light" href="cadastro/cadastro_vendedor/">Começar a vender <span>↗</span></a></div><div class="seller-notes"><div><span>01</span><strong>Crie a sua loja</strong><p>Construa o seu espaço no mercado.</p></div><div><span>02</span><strong>Publique as suas ofertas</strong><p>Mostre o que tem de melhor.</p></div><div><span>03</span><strong>Encontre clientes</strong><p>Acompanhe os pedidos num só lugar.</p></div></div></div></section>
-<section class="how-it-works shell"><div class="section-heading"><div><span class="section-kicker">SIMPLES DE USAR</span><h2>Do primeiro clique<br><em>à descoberta.</em></h2></div><div class="hiw-tabs" role="group" aria-label="Como funciona"><button class="hiw-tab active" data-target="timeline-comprador">Comprar</button><button class="hiw-tab" data-target="timeline-vendedor">Vender</button></div></div><div class="timeline active" id="timeline-comprador"><div class="step"><span>01</span><h3>Explore</h3><p>Encontre produtos e serviços para o seu dia a dia.</p></div><div class="step"><span>02</span><h3>Escolha</h3><p>Consulte as ofertas e conheça os vendedores.</p></div><div class="step"><span>03</span><h3>Peça</h3><p>Adicione ao carrinho e acompanhe o seu pedido.</p></div></div><div class="timeline" id="timeline-vendedor" style="display:none"><div class="step"><span>01</span><h3>Registe-se</h3><p>Crie o seu perfil de vendedor ou empresa.</p></div><div class="step"><span>02</span><h3>Publique</h3><p>Adicione os seus produtos e serviços.</p></div><div class="step"><span>03</span><h3>Acompanhe</h3><p>Faça a gestão dos pedidos na sua loja.</p></div></div></section>
-</main><footer class="site-footer"><div class="shell footer-grid"><div><a class="brand footer-brand" href="./"><img class="brand-mark" src="images/byclick-cursor.svg" alt=""><span>byclick</span></a><p>O mercado mais próximo de si.<br>Feito para Angola.</p></div><div><h3>DESCUBRA</h3><a href="explorar/">Explorar ofertas</a><a href="como-funciona/">Como funciona</a><a href="sobre-nos/">Sobre nós</a></div><div><h3>PRECISA DE AJUDA?</h3><a href="ajuda/">Centro de ajuda</a><a href="seguranca/">Segurança</a><a href="termos/">Termos de serviço</a></div><div><h3>COMECE AQUI</h3><a href="cadastro/cadastro_comprador/">Quero comprar</a><a href="cadastro/cadastro_vendedor/">Quero vender</a><a href="login/">Entrar na conta</a></div></div><div class="shell footer-bottom"><span>© 2026 ByClick</span><span>ANGOLA · FEITO PARA ESTAR MAIS PRÓXIMO</span></div></footer>
-<script src="js/api.js"></script><script src="js/carrinho.js"></script><script src="js/landing_page.js"></script>
-</body></html>
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — O mercado mais próximo de si</title>
+  <meta name="description" content="Descubra produtos, serviços verificados e imóveis em Angola — tudo num só lugar.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    html { scroll-behavior: smooth; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 36px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); mix-blend-mode: multiply; display: block;
+    }
+    .byclick-logo-badge {
+      display: inline-flex; align-items: center; background: #ffffff;
+      border-radius: 8px; padding: 6px 12px;
+    }
+    .byclick-logo-badge .byclick-logo { height: 30px; }
+    .byclick-logo-badge .byclick-logo img { mix-blend-mode: normal; }
+    @media (max-width: 640px) {
+      .byclick-logo { height: 30px; }
+      .byclick-logo-badge .byclick-logo { height: 26px; }
+    }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-background font-body antialiased overflow-x-hidden">
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Top Site Navigation -->
+    <header class="sticky top-0 z-30 bg-light-surface/95 backdrop-blur-sm border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-gutter-lg">
+        <a href="./" class="flex items-center shrink-0" aria-label="ByClick Início">
+          <span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span>
+        </a>
+
+        <nav aria-label="Seções da página" class="hidden lg:flex items-center gap-gutter-lg">
+          <a href="#produtos" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Produtos</a>
+          <a href="#servicos" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Serviços</a>
+          <a href="#imoveis" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Imóveis</a>
+          <a href="#equipe" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Equipe</a>
+          <a href="#novidades" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">Novidades</a>
+        </nav>
+
+        <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+          <a href="carrinho/" aria-label="Carrinho" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+            <span class="cart-badge hidden absolute -top-1.5 -right-1.5 min-w-[20px] h-5 px-1 rounded-full bg-brand-terracotta text-light-on-primary font-label text-label-sm items-center justify-center">0</span>
+          </a>
+          <a href="login/" id="btnLogin" class="hidden sm:inline-flex items-center justify-center px-gutter-md py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change whitespace-nowrap">
+            <span>Entrar</span>
+          </a>
+          <a href="cadastro/" id="btnCadastro" class="inline-flex items-center justify-center gap-gutter-xs px-3 sm:px-gutter-lg py-2 sm:py-gutter-sm min-h-9 sm:min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md sm:text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change whitespace-nowrap">
+            <span>Criar conta</span>
+          </a>
+          <a href="#" id="btnPainel" style="display:none;" class="inline-flex items-center justify-center gap-gutter-xs px-3 sm:px-gutter-lg py-2 sm:py-gutter-sm min-h-9 sm:min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md sm:text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change whitespace-nowrap">
+            <span>Minha conta</span>
+          </a>
+          <button type="button" id="btnMobileMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileMenu" class="lg:hidden inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-lg" id="mobileMenuIcon" aria-hidden="true">menu</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile & Tablet Navigation Drawer -->
+      <div id="mobileMenu" class="hidden lg:hidden border-t border-light-outline-variant bg-light-surface">
+        <nav aria-label="Menu móvel" class="max-w-[1280px] mx-auto px-4 sm:px-6 py-4 flex flex-col gap-2">
+          <a href="#produtos" class="mobile-nav-link px-3 py-2.5 rounded font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low hover:text-light-primary transition-colors">Produtos</a>
+          <a href="#servicos" class="mobile-nav-link px-3 py-2.5 rounded font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low hover:text-light-primary transition-colors">Serviços</a>
+          <a href="#imoveis" class="mobile-nav-link px-3 py-2.5 rounded font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low hover:text-light-primary transition-colors">Imóveis</a>
+          <a href="#equipe" class="mobile-nav-link px-3 py-2.5 rounded font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low hover:text-light-primary transition-colors">Equipe</a>
+          <a href="#novidades" class="mobile-nav-link px-3 py-2.5 rounded font-label text-label-lg text-light-on-surface hover:bg-light-surface-container-low hover:text-light-primary transition-colors">Novidades</a>
+          <div class="pt-3 mt-2 border-t border-light-outline-variant flex flex-col sm:flex-row gap-2 sm:hidden">
+            <a href="login/" id="mobileBtnLogin" class="inline-flex items-center justify-center px-4 py-2.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low">
+              Entrar
+            </a>
+            <a href="cadastro/" id="mobileBtnCadastro" class="inline-flex items-center justify-center px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta">
+              Criar conta
+            </a>
+            <a href="#" id="mobileBtnPainel" style="display:none;" class="inline-flex items-center justify-center px-4 py-2.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta">
+              Minha conta
+            </a>
+          </div>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <!-- Hero Section: Slogan + Illustrative Image + Highlights below -->
+      <section class="bg-light-surface-container-low border-b border-light-outline-variant py-8 sm:py-10 lg:py-12">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-10">
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+            <div class="lg:col-span-5 xl:col-span-6 flex flex-col gap-4 sm:gap-gutter-md">
+              <div class="inline-flex items-center gap-gutter-xs self-start px-3 sm:px-gutter-md py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm sm:text-label-md">
+                <span class="material-symbols-outlined text-body-md sm:text-body-lg" aria-hidden="true">my_location</span>
+                <span>Busca inteligente por preço e geolocalização</span>
+              </div>
+              <h1 class="font-display text-[28px] leading-[34px] sm:text-[36px] sm:leading-[42px] lg:text-display-lg text-light-on-surface text-balance tracking-tight">
+                ByClick, o mercado mais próximo de si.
+              </h1>
+              <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+                Conectamos você ao que está ao seu redor em segundos. Compare preços reais, filtre por raio de distância e encontre produtos, serviços verificados e imóveis no seu bairro.
+              </p>
+              <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-gutter-md pt-gutter-xs">
+                <a href="explorar/" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 min-h-11 sm:min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">search</span>
+                  <span>Começar a buscar</span>
+                </a>
+                <a href="#novidades" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 min-h-11 sm:min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span>Ver novidades</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7 xl:col-span-6 w-full">
+              <div class="w-full max-w-[680px] lg:max-w-none mx-auto rounded-lg sm:rounded-xl border border-light-outline-variant bg-light-surface overflow-hidden shadow-sm">
+                <img src="/assets/aistudio/A_ByClick_ao_seu_alcance_6bdfed2b.jpg" alt="A ByClick ao seu alcance: busca de produtos, serviços e imóveis por preço e geolocalização" class="w-full h-auto block object-contain">
+              </div>
+            </div>
+          </div>
+
+          <!-- Key Info Below Hero -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-gutter-lg pt-6 border-t border-light-outline-variant">
+            <div class="flex items-start gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-primary-container text-light-on-primary-container shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">location_on</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-title-md text-light-on-surface">Raio de distância real</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Veja primeiro o que está a poucos minutos de você para economizar tempo e entrega.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-gutter-md">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-light-tertiary-container text-light-on-tertiary-container shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">payments</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-title-md text-light-on-surface">Filtro direto por preço</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Defina seu orçamento máximo e compare ofertas locais sem taxas escondidas.</p>
+              </div>
+            </div>
+            <div class="flex items-start gap-gutter-md sm:col-span-2 lg:col-span-1">
+              <span class="inline-flex items-center justify-center w-10 h-10 rounded bg-success-container text-on-success-container shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">verified</span>
+              </span>
+              <div class="flex flex-col gap-gutter-xs">
+                <h2 class="font-headline text-title-md text-light-on-surface">Tudo em um só lugar</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Compre produtos, contrate serviços ou agende visitas a imóveis com a mesma conta.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block 1: Produtos -->
+      <section id="produtos" class="scroll-mt-20 py-8 sm:py-10 lg:py-12 border-b border-light-outline-variant">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-6 w-full">
+            <div class="w-full max-w-[600px] lg:max-w-none mx-auto rounded-md sm:rounded-lg border border-light-outline-variant bg-light-surface-container-low overflow-hidden aspect-[16/10] sm:aspect-[4/3]">
+              <img src="images/landing/produtos.jpg" alt="Produtos de lojas locais disponíveis para retirada hoje" class="w-full h-full object-cover">
+            </div>
+          </div>
+          <div class="lg:col-span-6 flex flex-col gap-3 sm:gap-gutter-md">
+            <span class="inline-flex items-center gap-1.5 self-start px-gutter-md py-gutter-xs rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">shopping_bag</span>
+              Produtos
+            </span>
+            <h2 class="font-headline text-2xl sm:text-3xl lg:text-headline-lg text-light-on-surface text-balance">
+              Compre de lojas do seu bairro com retirada no mesmo dia.
+            </h2>
+            <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+              Encontre eletrônicos, itens para casa e equipamentos com stock confirmado perto de si. Escolha entre entrega expressa local ou levantamento rápido na loja.
+            </p>
+            <div class="pt-gutter-xs">
+              <a href="explorar/?tipo=produto" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
+                <span>Explorar produtos próximos</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block 2: Serviços -->
+      <section id="servicos" class="scroll-mt-20 py-8 sm:py-10 lg:py-12 bg-light-surface-container-low border-b border-light-outline-variant">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-6 flex flex-col gap-3 sm:gap-gutter-md order-2 lg:order-1">
+            <span class="inline-flex items-center gap-1.5 self-start px-gutter-md py-gutter-xs rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">handyman</span>
+              Serviços
+            </span>
+            <h2 class="font-headline text-2xl sm:text-3xl lg:text-headline-lg text-light-on-surface text-balance">
+              Profissionais avaliados na sua região, com preço transparente.
+            </h2>
+            <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+              De reparações elétricas e manutenção residencial a consultoria e aulas particulares. Compare valores por hora ou pacote, veja avaliações reais e agende direto pela plataforma.
+            </p>
+            <div class="pt-gutter-xs">
+              <a href="explorar/?tipo=servico" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-tertiary hover:underline">
+                <span>Encontrar serviços disponíveis</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+              </a>
+            </div>
+          </div>
+          <div class="lg:col-span-6 order-1 lg:order-2 w-full">
+            <div class="w-full max-w-[600px] lg:max-w-none mx-auto rounded-md sm:rounded-lg border border-light-outline-variant bg-light-surface overflow-hidden aspect-[16/10] sm:aspect-[4/3]">
+              <img src="images/landing/servicos.jpg" alt="Profissionais e serviços verificados próximos a você" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block 3: Imóveis -->
+      <section id="imoveis" class="scroll-mt-20 py-8 sm:py-10 lg:py-12 border-b border-light-outline-variant">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-6 w-full">
+            <div class="w-full max-w-[600px] lg:max-w-none mx-auto rounded-md sm:rounded-lg border border-light-outline-variant bg-light-surface-container-low overflow-hidden aspect-[16/10] sm:aspect-[4/3]">
+              <img src="images/landing/imoveis.jpg" alt="Apartamentos e espaços filtrados por bairro e valor" class="w-full h-full object-cover">
+            </div>
+          </div>
+          <div class="lg:col-span-6 flex flex-col gap-3 sm:gap-gutter-md">
+            <span class="inline-flex items-center gap-1.5 self-start px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">home_work</span>
+              Imóveis
+            </span>
+            <h2 class="font-headline text-2xl sm:text-3xl lg:text-headline-lg text-light-on-surface text-balance">
+              Studios, apartamentos e salas exatamente onde você quer morar.
+            </h2>
+            <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+              Filtre por município, província, trabalho ou universidade e ajuste o valor máximo pretendido. Envie propostas e agende visitas presenciais com transparência total.
+            </p>
+            <div class="pt-gutter-xs">
+              <a href="imoveis/" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
+                <span>Ver imóveis por localização</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block 4: Equipe -->
+      <section id="equipe" class="scroll-mt-20 py-8 sm:py-10 lg:py-12 bg-light-surface-container-low border-b border-light-outline-variant">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+          <div class="lg:col-span-6 flex flex-col gap-3 sm:gap-gutter-md order-2 lg:order-1">
+            <span class="inline-flex items-center gap-1.5 self-start px-gutter-md py-gutter-xs rounded-full bg-light-secondary-container text-light-on-secondary-container font-label text-label-md">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">groups</span>
+              Nossa equipe
+            </span>
+            <h2 class="font-headline text-2xl sm:text-3xl lg:text-headline-lg text-light-on-surface text-balance">
+              Tecnologia feita para fortalecer o comércio de proximidade.
+            </h2>
+            <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
+              Nossa equipe de engenharia, dados e curadoria local trabalha todos os dias para validar vendedores, otimizar rotas de entrega e garantir que você encontre o melhor negócio a poucos passos de casa.
+            </p>
+          </div>
+          <div class="lg:col-span-6 order-1 lg:order-2 w-full">
+            <div class="w-full max-w-[600px] lg:max-w-none mx-auto rounded-md sm:rounded-lg border border-light-outline-variant bg-light-surface overflow-hidden aspect-[16/10] sm:aspect-[4/3]">
+              <img src="images/landing/equipe.jpg" alt="Equipe da ByClick colaborando no desenvolvimento da plataforma" class="w-full h-full object-cover">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Block 5: Novidades (Row of 3 cards: Produto, Serviço, Imóvel) -->
+      <section id="novidades" class="scroll-mt-20 py-8 sm:py-10 lg:py-12">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-6 sm:gap-8 lg:gap-gutter-xl">
+          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
+            <div>
+              <h2 class="font-headline text-2xl sm:text-3xl lg:text-headline-lg text-light-on-surface">Novidades perto de você</h2>
+              <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Recém-chegados em produtos, serviços e imóveis na sua região.</p>
+            </div>
+            <a href="explorar/" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
+              <span>Ver tudo na vitrine</span>
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
+            </a>
+          </div>
+
+          <div id="novidadesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-gutter-lg items-stretch">
+            <!-- Novidade 1: Produto -->
+            <a href="explorar/?tipo=produto" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+                <img src="images/landing/novidade_produto.jpg" alt="Oferta em destaque" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-surface text-light-on-surface font-label text-label-sm border border-light-outline-variant">Produto</span>
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-primary tabular-nums">Luanda • Retirada hoje</span>
+                  <h3 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Mesa com cadeiras de 4 lugares</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Luanda Concept Store • Maianga</p>
+                </div>
+                <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+                  <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">Kz 189.000</span>
+                  <span class="font-label text-label-md text-light-primary">Ver oferta</span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Novidade 2: Serviço -->
+            <a href="explorar/?tipo=servico" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+                <img src="images/landing/novidade_servico.jpg" alt="Instalação Elétrica e Automação" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Serviço</span>
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-tertiary tabular-nums">Luanda • Atendimento rápido</span>
+                  <h3 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Instalação Elétrica e Automação</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Técnico Verificado • Talatona</p>
+                </div>
+                <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+                  <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">Kz 15.000</span>
+                  <span class="font-label text-label-md text-light-primary">Agendar</span>
+                </div>
+              </div>
+            </a>
+
+            <!-- Novidade 3: Imóvel -->
+            <a href="imoveis/" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+                <img src="images/landing/novidade_imovel.jpg" alt="Apartamento T3 em Talatona" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Imóvel</span>
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <span class="font-label text-label-md text-light-primary tabular-nums">Talatona • Condomínio Horizonte</span>
+                  <h3 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Apartamento T3 em Talatona</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Luanda • Segurança 24h</p>
+                </div>
+                <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+                  <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">Kz 85.000.000</span>
+                  <span class="font-label text-label-md text-light-primary">Agendar visita</span>
+                </div>
+              </div>
+            </a>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant py-10 sm:py-12">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-gutter-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-gutter-xl">
+          <!-- Brand + Contact + Social + WhatsApp -->
+          <div class="sm:col-span-2 lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="byclick-logo-badge"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></span>
+            </div>
+            <p class="font-body text-body-md text-dark-on-surface-variant max-w-prose">
+              Plataforma digital moderna para compra, venda e contratação de serviços em Angola.
+            </p>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <a href="tel:928144032" class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface hover:text-dark-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">call</span>
+                <span>928144032</span>
+              </a>
+              <a href="mailto:contacto@byclick.com" class="inline-flex items-center gap-gutter-xs font-body text-body-md text-dark-on-surface hover:text-dark-primary transition-colors duration-state-change break-all">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary shrink-0" aria-hidden="true">mail</span>
+                <span>contacto@byclick.com</span>
+              </a>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 sm:gap-gutter-md pt-gutter-xs">
+              <!-- Social Icons -->
+              <div class="flex items-center gap-gutter-sm">
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path></svg>
+                </a>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"></path></svg>
+                </a>
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path></svg>
+                </a>
+              </div>
+
+              <!-- WhatsApp Button -->
+              <a href="https://wa.me/244928144032" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.14.11-1.84-.11-.43-.14-.98-.32-1.68-.62-2.95-1.27-4.88-4.24-5.03-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.38.79-.38.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.82 2.02.89 2.17.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.34.07.12.07.7-.17 1.38z"></path></svg>
+                <span>Conversar no WhatsApp</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Column: Empresa -->
+          <div class="lg:col-span-3 lg:col-start-7 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Empresa</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="sobre-nos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Sobre Nós</a></li>
+              <li><a href="como-funciona/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Como Funciona</a></li>
+              <li><a href="seguranca/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Segurança</a></li>
+              <li><a href="termos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Termos de Serviço</a></li>
+            </ul>
+          </div>
+
+          <!-- Column: Apoio -->
+          <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Apoio</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="ajuda/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Ajuda</a></li>
+              <li><a href="denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Denunciar</a></li>
+              <li><a href="denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Relatar um problema</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg border-t border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-sm text-center sm:text-left">
+          <p class="font-body text-body-sm text-dark-on-surface-variant">
+            © 2026 ByClick — Todos os direitos reservados.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-gutter-lg">
+            <a href="explorar/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
+            <a href="imoveis/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Imóveis</a>
+            <a href="carrinho/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Carrinho</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="js/api.js"></script>
+  <script src="js/carrinho.js"></script>
+  <script src="js/landing_page.js"></script>
+</body>
+</html>

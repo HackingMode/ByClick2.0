@@ -1,0 +1,1710 @@
+import express, { Request, Response, NextFunction } from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import jwt from 'jsonwebtoken';
+import {
+  store,
+  JWT_SECRET,
+  Utilizador,
+  normalizarTelefoneAngola,
+  pareceTelefone,
+  variantesTelefoneAngola,
+  calcularDistanciaKm,
+  saveBase64Image,
+  StatusPedido,
+} from './src/store.js';
+
+const app = express();
+const PORT = 3000;
+
+app.use(cors());
+app.use(express.json({ limit: '15mb' }));
+app.use(express.urlencoded({ extended: true, limit: '15mb' }));
+
+// Static assets: images, attached assets, and frontend
+const PUBLIC_DIR = path.resolve(process.cwd(), 'front-end', 'public');
+const IMAGENS_DIR = path.resolve(process.cwd(), 'imagens');
+const ASSETS_DIR = path.resolve(process.cwd(), 'public', 'assets');
+
+app.use('/assets', express.static(ASSETS_DIR));
+app.use('/imagens', express.static(IMAGENS_DIR));
+app.use(express.static(PUBLIC_DIR));
+
+interface AuthRequest extends Request {
+  user?: Utilizador;
+}
+
+function createToken(payload: { sub: string; tipo: string }, expiresIn: jwt.SignOptions['expiresIn']) {
+  return jwt.sign(payload, JWT_SECRET, { expiresIn });
+}
+
+function authMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
+  const auth = req.headers.authorization;
+  if (!auth || !auth.startsWith('Bearer ')) {
+    return res.status(401).json({ detail: 'Não autenticado' });
+  }
+  const token = auth.slice(7);
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { sub: string };
+    const userId = Number(decoded.sub);
+    const user = store.utilizadores.find((u) => u.id === userId && u.ativo);
+    if (!user) {
+      return res.status(401).json({ detail: 'Utilizador não encontrado ou inativo' });
+    }
+    req.user = user;
+    return next();
+  } catch {
+    return res.status(401).json({ detail: 'Token inválido ou expirado' });
+  }
+}
+
+function serializeUser(u: Utilizador) {
+  const end = store.enderecos.find((e) => e.utilizador_id === u.id) || null;
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === u.id) || null;
+  return {
+    id: u.id,
+    nome_completo: u.nome_completo,
+    nome_utilizador: u.nome_utilizador,
+    email: u.email,
+    numero_telefone: u.numero_telefone,
+    tipo_utilizador: u.tipo_utilizador,
+    tipo_vendedor: loja ? loja.tipo_vendedor : null,
+    foto_perfil_url: u.foto_perfil_url || null,
+    email_verificado: u.email_verificado,
+    telefone_verificado: u.telefone_verificado,
+    ativo: u.ativo,
+    criado_em: u.criado_em,
+    endereco: end,
+    perfil_vendedor: loja,
+  };
+}
+
+function serializeProduto(p: (typeof store.produtos)[number]) {
+  const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
+  const dono = loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
+  const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+  return {
+    ...p,
+    vendedor_nome: loja?.nome_loja ?? null,
+    vendedor_telefone: dono?.numero_telefone ?? null,
+    vendedor_latitude: end?.latitude ?? null,
+    vendedor_longitude: end?.longitude ?? null,
+    vendedor_desde: dono?.criado_em ?? null,
+    localizacao: end ? [end.municipio, end.provincia].filter(Boolean).join(', ') : null,
+  };
+}
+
+function serializeServico(s: (typeof store.servicos)[number]) {
+  const loja = store.perfisVendedor.find((v) => v.id === s.vendedor_id);
+  const dono = donoByLoja(s.vendedor_id);
+  return {
+    ...s,
+    vendedor_nome: loja?.nome_loja ?? null,
+    vendedor_telefone: dono?.numero_telefone ?? null,
+    vendedor_desde: dono?.criado_em ?? null,
+  };
+}
+
+function donoByLoja(vendedorId: number) {
+  const loja = store.perfisVendedor.find((v) => v.id === vendedorId);
+  return loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
+}
+
+function gerarOtp(): string {
+  return String(crypto.randomInt(100000, 999999));
+}
+
+// ─────────────────────────── HEALTH ───────────────────────────
+
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
+
+app.get('/api/v1/health', (_req, res) => {
+  res.json({ status: 'ok' });
+});
+
+// ─────────────────────────── LOCALIDADES ───────────────────────────
+
+app.get('/api/v1/localidades/provincias', (_req, res) => {
+  const sorted = [...store.provincias].sort((a, b) => a.nome.localeCompare(b.nome));
+  res.json(sorted);
+});
+
+app.get('/api/v1/localidades/provincias/:provinciaId/municipios', (req, res) => {
+  const provId = Number(req.params.provinciaId);
+  const prov = store.provincias.find((p) => p.id === provId);
+  if (!prov) return res.status(404).json({ detail: 'Província não encontrada' });
+  const muns = store.municipios
+    .filter((m) => m.provincia_id === provId)
+    .sort((a, b) => a.nome.localeCompare(b.nome));
+  return res.json(muns);
+});
+
+// ─────────────────────────── CATEGORIAS ───────────────────────────
+
+app.get('/api/v1/categorias', (req, res) => {
+  const tipo = req.query.tipo as string | undefined;
+  let list = store.categorias.filter((c) => c.status === 'ativo');
+  if (tipo) list = list.filter((c) => c.tipo === tipo);
+  list.sort((a, b) => a.ordem - b.ordem || a.nome.localeCompare(b.nome));
+  res.json(list);
+});
+
+app.get('/api/v1/categorias/:id', (req, res) => {
+  const cat = store.categorias.find((c) => c.id === Number(req.params.id) && c.status === 'ativo');
+  if (!cat) return res.status(404).json({ detail: 'Categoria não encontrada' });
+  return res.json(cat);
+});
+
+app.post('/api/v1/categorias', authMiddleware, (req: AuthRequest, res) => {
+  const { nome, descricao, icone_url, tipo = 'produto', categoria_pai_id = null, ordem = 0 } = req.body || {};
+  if (!nome) return res.status(422).json({ detail: 'Nome é obrigatório' });
+  const cat = {
+    id: store.genId('categoria'),
+    nome,
+    descricao: descricao ?? null,
+    icone_url: icone_url ?? null,
+    tipo: tipo === 'servico' ? ('servico' as const) : ('produto' as const),
+    categoria_pai_id,
+    status: 'ativo' as const,
+    ordem,
+  };
+  store.categorias.push(cat);
+  return res.status(201).json(cat);
+});
+
+// ─────────────────────────── AUTH ───────────────────────────
+
+function validateUniqueUser(email: string, nomeUtilizador: string, telefone: string) {
+  if (store.utilizadores.some((u) => u.email.toLowerCase() === email.toLowerCase())) {
+    return 'Este email ja esta registado';
+  }
+  if (store.utilizadores.some((u) => u.nome_utilizador.toLowerCase() === nomeUtilizador.toLowerCase())) {
+    return 'Este nome de utilizador ja existe';
+  }
+  const variants = variantesTelefoneAngola(telefone);
+  if (store.utilizadores.some((u) => variants.includes(u.numero_telefone))) {
+    return 'Este numero de telefone ja esta registado';
+  }
+  return null;
+}
+
+const registerCompradorHandler = (req: Request, res: Response) => {
+  const d = req.body || {};
+  if (!d.nome_completo || !d.nome_utilizador || !d.email || !d.numero_telefone || !d.senha) {
+    return res.status(422).json({ detail: 'Campos obrigatórios em falta' });
+  }
+  if (String(d.senha).length < 8) {
+    return res.status(422).json({ detail: 'A senha deve ter pelo menos 8 caracteres' });
+  }
+  if (d.confirmar_senha !== undefined && d.senha !== d.confirmar_senha) {
+    return res.status(422).json({ detail: 'As senhas não coincidem' });
+  }
+  let telNorm = '';
+  try {
+    telNorm = normalizarTelefoneAngola(d.numero_telefone);
+  } catch {
+    return res.status(422).json({ detail: 'Número de telefone inválido' });
+  }
+
+  const email = String(d.email).trim().toLowerCase();
+  const uniqueErr = validateUniqueUser(email, d.nome_utilizador, telNorm);
+  if (uniqueErr) return res.status(400).json({ detail: uniqueErr });
+
+  const id = store.genId('utilizador');
+  const now = new Date().toISOString();
+  const user: Utilizador = {
+    id,
+    nome_completo: d.nome_completo,
+    nome_utilizador: d.nome_utilizador,
+    email,
+    numero_telefone: telNorm,
+    senha_hash: bcrypt.hashSync(d.senha, 8),
+    data_nascimento: d.data_nascimento || null,
+    genero: d.genero || null,
+    foto_perfil_url: d.foto_perfil ? saveBase64Image(d.foto_perfil, `comprador/${id}`, 'perfil') : null,
+    tipo_utilizador: 'comprador',
+    ativo: true,
+    email_verificado: true,
+    telefone_verificado: false,
+    criado_em: now,
+  };
+  store.utilizadores.push(user);
+
+  if (d.provincia || d.municipio) {
+    store.enderecos.push({
+      id: store.genId('endereco'),
+      utilizador_id: id,
+      provincia: d.provincia || 'Luanda',
+      municipio: d.municipio || 'Luanda',
+      bairro: d.bairro || null,
+      endereco_completo: d.endereco_completo || null,
+      latitude: d.latitude ?? null,
+      longitude: d.longitude ?? null,
+      nif: d.nif || null,
+      criado_em: now,
+    });
+  }
+
+  store.codigosVerificacao.push({
+    id: store.genId('codigo'),
+    utilizador_id: id,
+    codigo: gerarOtp(),
+    tipo: 'email',
+    expira_em: Date.now() + 30 * 60 * 1000,
+    usado: false,
+  });
+
+  return res.status(201).json({
+    mensagem: 'Registo efectuado com sucesso. Já pode iniciar sessão.',
+    utilizador_id: id,
+    tipo_utilizador: 'comprador',
+    numero_telefone: telNorm,
+    email_enviado: false,
+  });
+};
+
+app.post('/api/v1/auth/registar', registerCompradorHandler);
+app.post('/api/v1/auth/registar-comprador', registerCompradorHandler);
+
+app.post('/api/v1/auth/registar-vendedor', (req, res) => {
+  const d = req.body || {};
+  if (!d.nome_completo || !d.nome_utilizador || !d.email || !d.numero_telefone || !d.senha) {
+    return res.status(422).json({ detail: 'Campos obrigatórios em falta' });
+  }
+  if (String(d.senha).length < 8) {
+    return res.status(422).json({ detail: 'A senha deve ter pelo menos 8 caracteres' });
+  }
+  if (d.confirmar_senha !== undefined && d.senha !== d.confirmar_senha) {
+    return res.status(422).json({ detail: 'As senhas não coincidem' });
+  }
+  let telNorm = '';
+  try {
+    telNorm = normalizarTelefoneAngola(d.numero_telefone);
+  } catch {
+    return res.status(422).json({ detail: 'Número de telefone inválido' });
+  }
+  const email = String(d.email).trim().toLowerCase();
+  const uniqueErr = validateUniqueUser(email, d.nome_utilizador, telNorm);
+  if (uniqueErr) return res.status(400).json({ detail: uniqueErr });
+
+  const nomeLoja = d.nome_loja || d.nome_utilizador;
+  if (store.perfisVendedor.some((v) => v.nome_loja.toLowerCase() === nomeLoja.toLowerCase())) {
+    return res.status(400).json({ detail: 'Este nome de loja ja existe' });
+  }
+
+  const id = store.genId('utilizador');
+  const now = new Date().toISOString();
+  const user: Utilizador = {
+    id,
+    nome_completo: d.nome_completo,
+    nome_utilizador: d.nome_utilizador,
+    email,
+    numero_telefone: telNorm,
+    senha_hash: bcrypt.hashSync(d.senha, 8),
+    data_nascimento: d.data_nascimento || null,
+    genero: d.genero || null,
+    foto_perfil_url: d.foto_perfil ? saveBase64Image(d.foto_perfil, `vendedor/${id}`, 'perfil') : null,
+    tipo_utilizador: 'vendedor',
+    ativo: true,
+    email_verificado: true,
+    telefone_verificado: false,
+    criado_em: now,
+  };
+  store.utilizadores.push(user);
+
+  if (d.provincia || d.municipio) {
+    store.enderecos.push({
+      id: store.genId('endereco'),
+      utilizador_id: id,
+      provincia: d.provincia || 'Luanda',
+      municipio: d.municipio || 'Luanda',
+      bairro: d.bairro || null,
+      endereco_completo: d.endereco_completo || null,
+      latitude: d.latitude ?? null,
+      longitude: d.longitude ?? null,
+      nif: d.nif || null,
+      criado_em: now,
+    });
+  }
+
+  store.perfisVendedor.push({
+    id: store.genId('vendedor'),
+    utilizador_id: id,
+    nome_loja: nomeLoja,
+    descricao_loja: d.descricao_loja || null,
+    tipo_vendedor: 'individual',
+    tipo_loja: d.tipo_loja || 'produtos',
+    verificado: false,
+    ativo: true,
+    avaliacao_media: 0,
+    total_vendas: 0,
+    criado_em: now,
+  });
+
+  return res.status(201).json({
+    mensagem: 'Registo efectuado com sucesso. Já pode iniciar sessão.',
+    utilizador_id: id,
+    tipo_utilizador: 'vendedor',
+    numero_telefone: telNorm,
+    nome_loja: nomeLoja,
+    email_enviado: false,
+  });
+});
+
+app.post('/api/v1/auth/registar-empresa', (req, res) => {
+  const d = req.body || {};
+  if (!d.nome_empresa || !d.email || !d.telefone || !d.senha) {
+    return res.status(422).json({ detail: 'Campos obrigatórios em falta' });
+  }
+  if (String(d.senha).length < 8) {
+    return res.status(422).json({ detail: 'A senha deve ter pelo menos 8 caracteres' });
+  }
+  if (d.confirmar_senha !== undefined && d.senha !== d.confirmar_senha) {
+    return res.status(422).json({ detail: 'As senhas nao coincidem' });
+  }
+  let telNorm = '';
+  try {
+    telNorm = normalizarTelefoneAngola(d.telefone);
+  } catch {
+    return res.status(422).json({ detail: 'Número de telefone inválido' });
+  }
+
+  const email = String(d.email).trim().toLowerCase();
+  const baseUser =
+    d.nome_utilizador ||
+    String(d.nome_empresa)
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') ||
+    'empresa';
+  let candidato = baseUser;
+  let counter = 2;
+  while (store.utilizadores.some((u) => u.nome_utilizador === candidato)) {
+    candidato = `${baseUser}-${counter++}`;
+  }
+
+  const uniqueErr = validateUniqueUser(email, candidato, telNorm);
+  if (uniqueErr) return res.status(400).json({ detail: uniqueErr });
+
+  if (store.perfisVendedor.some((v) => v.nome_loja.toLowerCase() === String(d.nome_empresa).toLowerCase())) {
+    return res.status(400).json({ detail: 'Este nome de loja ja existe' });
+  }
+
+  const id = store.genId('utilizador');
+  const now = new Date().toISOString();
+  const user: Utilizador = {
+    id,
+    nome_completo: d.representante_nome || d.nome_empresa,
+    nome_utilizador: candidato,
+    email,
+    numero_telefone: telNorm,
+    senha_hash: bcrypt.hashSync(d.senha, 8),
+    foto_perfil_url: d.foto_perfil ? saveBase64Image(d.foto_perfil, `empresa/${id}`, 'perfil') : null,
+    tipo_utilizador: 'vendedor',
+    ativo: true,
+    email_verificado: true,
+    telefone_verificado: false,
+    criado_em: now,
+  };
+  store.utilizadores.push(user);
+
+  store.enderecos.push({
+    id: store.genId('endereco'),
+    utilizador_id: id,
+    provincia: d.provincia || 'Luanda',
+    municipio: d.municipio || 'Luanda',
+    latitude: d.latitude ?? null,
+    longitude: d.longitude ?? null,
+    nif: d.nif || null,
+    criado_em: now,
+  });
+
+  store.perfisVendedor.push({
+    id: store.genId('vendedor'),
+    utilizador_id: id,
+    nome_loja: d.nome_empresa,
+    descricao_loja: d.descricao || null,
+    tipo_vendedor: 'empresa',
+    tipo_loja: d.tipo_loja || 'ambos',
+    verificado: false,
+    ativo: true,
+    avaliacao_media: 0,
+    total_vendas: 0,
+    iban: d.iban || null,
+    criado_em: now,
+  });
+
+  return res.status(201).json({
+    mensagem: 'Registo efectuado com sucesso. Já pode iniciar sessão.',
+    utilizador_id: id,
+    tipo_utilizador: 'vendedor',
+    numero_telefone: telNorm,
+    nome_loja: d.nome_empresa,
+    nome_utilizador: candidato,
+    email_enviado: false,
+  });
+});
+
+app.post('/api/v1/auth/login', (req, res) => {
+  const { identificador, senha } = req.body || {};
+  if (!identificador || !senha) {
+    return res.status(401).json({ detail: 'Credenciais invalidas' });
+  }
+  const ident = String(identificador).trim().toLowerCase();
+  let telVariants: string[] = [];
+  if (pareceTelefone(ident)) {
+    try {
+      telVariants = variantesTelefoneAngola(ident);
+    } catch {
+      telVariants = [];
+    }
+  }
+
+  const user = store.utilizadores.find(
+    (u) =>
+      u.email.toLowerCase() === ident ||
+      u.nome_utilizador.toLowerCase() === ident ||
+      u.numero_telefone === String(identificador).trim() ||
+      telVariants.includes(u.numero_telefone)
+  );
+
+  if (!user || !bcrypt.compareSync(senha, user.senha_hash)) {
+    return res.status(401).json({ detail: 'Credenciais invalidas' });
+  }
+  if (!user.ativo) {
+    return res.status(403).json({ detail: 'Conta desativada' });
+  }
+
+  user.ultimo_login = new Date().toISOString();
+  const payload = { sub: String(user.id), tipo: user.tipo_utilizador };
+  return res.json({
+    access_token: createToken(payload, '24h'),
+    refresh_token: createToken(payload, '7d'),
+    token_type: 'bearer',
+  });
+});
+
+app.post('/api/v1/auth/verificar-codigo', (req, res) => {
+  const { utilizador_id, codigo, tipo } = req.body || {};
+  const entry = store.codigosVerificacao.find(
+    (c) =>
+      c.utilizador_id === Number(utilizador_id) &&
+      c.codigo === String(codigo) &&
+      c.tipo === tipo &&
+      !c.usado &&
+      c.expira_em > Date.now()
+  );
+  if (!entry) return res.status(400).json({ detail: 'Codigo invalido ou expirado' });
+  entry.usado = true;
+  const user = store.utilizadores.find((u) => u.id === Number(utilizador_id));
+  if (user) {
+    if (tipo === 'email') user.email_verificado = true;
+    if (tipo === 'telefone') user.telefone_verificado = true;
+  }
+  return res.json({ mensagem: 'Verificacao concluida com sucesso' });
+});
+
+app.get('/api/v1/auth/me', authMiddleware, (req: AuthRequest, res) => {
+  return res.json(serializeUser(req.user!));
+});
+
+app.post('/api/v1/auth/recuperar-senha', (req, res) => {
+  const { identificador } = req.body || {};
+  if (identificador) {
+    const ident = String(identificador).trim().toLowerCase();
+    const user = store.utilizadores.find((u) => u.email.toLowerCase() === ident || u.numero_telefone === ident);
+    if (user) {
+      store.codigosVerificacao.forEach((c) => {
+        if (c.utilizador_id === user.id && c.tipo === 'reset_senha') c.usado = true;
+      });
+      store.codigosVerificacao.push({
+        id: store.genId('codigo'),
+        utilizador_id: user.id,
+        codigo: gerarOtp(),
+        tipo: 'reset_senha',
+        expira_em: Date.now() + 30 * 60 * 1000,
+        usado: false,
+      });
+    }
+  }
+  res.json({ mensagem: 'Se a conta existir, foi enviado um código de recuperação.' });
+});
+
+app.post('/api/v1/auth/redefinir-senha', (req, res) => {
+  const { identificador, codigo, nova_senha, confirmar_senha } = req.body || {};
+  if (!nova_senha || String(nova_senha).length < 8) {
+    return res.status(422).json({ detail: 'A senha deve ter pelo menos 8 caracteres' });
+  }
+  if (confirmar_senha !== undefined && nova_senha !== confirmar_senha) {
+    return res.status(422).json({ detail: 'As senhas nao coincidem' });
+  }
+  const ident = String(identificador || '').trim().toLowerCase();
+  const user = store.utilizadores.find((u) => u.email.toLowerCase() === ident || u.numero_telefone === ident);
+  if (!user) return res.status(400).json({ detail: 'Código inválido ou expirado' });
+
+  const entry = store.codigosVerificacao.find(
+    (c) =>
+      c.utilizador_id === user.id &&
+      c.codigo === String(codigo) &&
+      c.tipo === 'reset_senha' &&
+      !c.usado &&
+      c.expira_em > Date.now()
+  );
+  if (!entry) return res.status(400).json({ detail: 'Código inválido ou expirado' });
+
+  user.senha_hash = bcrypt.hashSync(nova_senha, 8);
+  entry.usado = true;
+  return res.json({ mensagem: 'Palavra-passe alterada com sucesso!' });
+});
+
+app.put('/api/v1/auth/mudar-senha', authMiddleware, (req: AuthRequest, res) => {
+  const { senha_atual, nova_senha } = req.body || {};
+  if (!bcrypt.compareSync(String(senha_atual || ''), req.user!.senha_hash)) {
+    return res.status(400).json({ detail: 'A palavra-passe atual está incorreta' });
+  }
+  if (!nova_senha || String(nova_senha).length < 8) {
+    return res.status(422).json({ detail: 'A nova senha deve ter pelo menos 8 caracteres' });
+  }
+  req.user!.senha_hash = bcrypt.hashSync(nova_senha, 8);
+  return res.json({ mensagem: 'Palavra-passe alterada com sucesso!' });
+});
+
+// ─────────────────────────── EXPLORAR ───────────────────────────
+
+app.get('/api/v1/explorar/pesquisa', (req, res) => {
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const tipo = String(req.query.tipo || '').trim();
+  const lat = req.query.lat ? Number(req.query.lat) : null;
+  const lon = req.query.lon ? Number(req.query.lon) : null;
+  const limit = req.query.limit ? Number(req.query.limit) : 100;
+
+  const resultados: Array<{
+    id: number;
+    tipo: string;
+    nome: string;
+    descricao: string | null;
+    preco: number;
+    avaliacao_media: number;
+    vendedor_id: number;
+    imagem_url: string | null;
+    categoria: string | null;
+    duracao_estimada?: string | null;
+    distancia_km: number | null;
+  }> = [];
+
+  if (!tipo || tipo === 'produto') {
+    for (const p of store.produtos) {
+      if (!p.ativo) continue;
+      if (
+        q &&
+        !p.nome.toLowerCase().includes(q) &&
+        !(p.descricao || '').toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      const dono = donoByLoja(p.vendedor_id);
+      const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
+      const cat = store.categorias.find((c) => c.id === p.categoria_id);
+      resultados.push({
+        id: p.id,
+        tipo: 'produto',
+        nome: p.nome,
+        descricao: p.descricao ?? null,
+        preco: p.preco,
+        avaliacao_media: p.avaliacao_media,
+        vendedor_id: p.vendedor_id,
+        imagem_url: p.imagens[0]?.url ?? null,
+        categoria: cat?.nome ?? null,
+        distancia_km: dist,
+      });
+    }
+  }
+
+  if (!tipo || tipo === 'servico') {
+    for (const s of store.servicos) {
+      if (!s.ativo) continue;
+      if (
+        q &&
+        !s.nome.toLowerCase().includes(q) &&
+        !(s.descricao || '').toLowerCase().includes(q)
+      ) {
+        continue;
+      }
+      const dono = donoByLoja(s.vendedor_id);
+      const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
+      const cat = store.categorias.find((c) => c.id === s.categoria_id);
+      resultados.push({
+        id: s.id,
+        tipo: 'servico',
+        nome: s.nome,
+        descricao: s.descricao ?? null,
+        preco: s.preco_base,
+        avaliacao_media: s.avaliacao_media,
+        vendedor_id: s.vendedor_id,
+        imagem_url: s.imagens[0]?.url ?? null,
+        categoria: cat?.nome ?? null,
+        duracao_estimada: s.duracao_estimada ?? null,
+        distancia_km: dist,
+      });
+    }
+  }
+
+  resultados.sort((a, b) => {
+    const da = a.distancia_km ?? Number.POSITIVE_INFINITY;
+    const db = b.distancia_km ?? Number.POSITIVE_INFINITY;
+    if (da !== db) return da - db;
+    return b.avaliacao_media - a.avaliacao_media;
+  });
+
+  res.json(resultados.slice(0, limit));
+});
+
+// ─────────────────────────── PRODUTOS ───────────────────────────
+
+app.get('/api/v1/produtos', (req, res) => {
+  const skip = Number(req.query.skip || 0);
+  const limit = Number(req.query.limit || 20);
+  const categoriaId = req.query.categoria_id ? Number(req.query.categoria_id) : null;
+  const vendedorId = req.query.vendedor_id ? Number(req.query.vendedor_id) : null;
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const ordenar = String(req.query.ordenar || '');
+
+  let list = store.produtos.filter((p) => p.ativo);
+  if (categoriaId) list = list.filter((p) => p.categoria_id === categoriaId);
+  if (vendedorId) list = list.filter((p) => p.vendedor_id === vendedorId);
+  if (q) {
+    list = list.filter(
+      (p) => p.nome.toLowerCase().includes(q) || (p.descricao || '').toLowerCase().includes(q)
+    );
+  }
+  if (ordenar === 'preco_asc') list.sort((a, b) => a.preco - b.preco);
+  else if (ordenar === 'preco_desc') list.sort((a, b) => b.preco - a.preco);
+  else if (ordenar === 'avaliacao') list.sort((a, b) => b.avaliacao_media - a.avaliacao_media);
+  else list.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+
+  res.json(list.slice(skip, skip + limit).map(serializeProduto));
+});
+
+app.get('/api/v1/produtos/:id', (req, res) => {
+  const p = store.produtos.find((item) => item.id === Number(req.params.id) && item.ativo);
+  if (!p) return res.status(404).json({ detail: 'Produto não encontrado' });
+  return res.json(serializeProduto(p));
+});
+
+app.post('/api/v1/produtos', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Precisa de ter uma loja para adicionar produtos' });
+  const d = req.body || {};
+  if (!d.nome || !(Number(d.preco) > 0)) {
+    return res.status(422).json({ detail: 'Nome e preço positivo são obrigatórios' });
+  }
+  const id = store.genId('produto');
+  const produto = {
+    id,
+    vendedor_id: loja.id,
+    categoria_id: d.categoria_id ? Number(d.categoria_id) : null,
+    nome: d.nome,
+    descricao: d.descricao ?? null,
+    preco: Number(d.preco),
+    preco_promocional: d.preco_promocional ? Number(d.preco_promocional) : null,
+    stock: d.stock !== undefined ? Number(d.stock) : 0,
+    sku: d.sku ?? null,
+    ativo: true,
+    destaque: false,
+    avaliacao_media: 0,
+    total_avaliacoes: 0,
+    criado_em: new Date().toISOString(),
+    imagens: d.imagem
+      ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${id}`, 'capa'), principal: true, ordem: 0 }]
+      : [],
+  };
+  store.produtos.push(produto);
+  return res.status(201).json(serializeProduto(produto));
+});
+
+app.put('/api/v1/produtos/:id', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
+  const produto = store.produtos.find(
+    (p) => p.id === Number(req.params.id) && p.vendedor_id === loja.id && p.ativo
+  );
+  if (!produto) return res.status(404).json({ detail: 'Produto não encontrado ou sem permissão' });
+
+  const d = req.body || {};
+  if (d.nome !== undefined) produto.nome = d.nome;
+  if (d.descricao !== undefined) produto.descricao = d.descricao;
+  if (d.preco !== undefined) produto.preco = Number(d.preco);
+  if (d.preco_promocional !== undefined) produto.preco_promocional = d.preco_promocional ? Number(d.preco_promocional) : null;
+  if (d.stock !== undefined) produto.stock = Number(d.stock);
+  if (d.categoria_id !== undefined) produto.categoria_id = d.categoria_id ? Number(d.categoria_id) : null;
+  if (d.imagem) {
+    produto.imagens = [
+      { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${produto.id}`, 'capa'), principal: true, ordem: 0 },
+    ];
+  }
+  return res.json(serializeProduto(produto));
+});
+
+app.delete('/api/v1/produtos/:id', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
+  const produto = store.produtos.find((p) => p.id === Number(req.params.id) && p.vendedor_id === loja.id);
+  if (!produto) return res.status(404).json({ detail: 'Produto não encontrado ou sem permissão' });
+  produto.ativo = false;
+  return res.status(204).send();
+});
+
+// ─────────────────────────── SERVIÇOS ───────────────────────────
+
+app.get('/api/v1/servicos', (req, res) => {
+  const skip = Number(req.query.skip || 0);
+  const limit = Number(req.query.limit || 20);
+  const categoriaId = req.query.categoria_id ? Number(req.query.categoria_id) : null;
+  const q = String(req.query.q || '').trim().toLowerCase();
+  const ordenar = String(req.query.ordenar || '');
+
+  let list = store.servicos.filter((s) => s.ativo);
+  if (categoriaId) list = list.filter((s) => s.categoria_id === categoriaId);
+  if (q) {
+    list = list.filter(
+      (s) => s.nome.toLowerCase().includes(q) || (s.descricao || '').toLowerCase().includes(q)
+    );
+  }
+  if (ordenar === 'preco_asc') list.sort((a, b) => a.preco_base - b.preco_base);
+  else if (ordenar === 'preco_desc') list.sort((a, b) => b.preco_base - a.preco_base);
+  else if (ordenar === 'avaliacao') list.sort((a, b) => b.avaliacao_media - a.avaliacao_media);
+  else list.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+
+  res.json(list.slice(skip, skip + limit).map(serializeServico));
+});
+
+app.get('/api/v1/servicos/:id', (req, res) => {
+  const s = store.servicos.find((item) => item.id === Number(req.params.id) && item.ativo);
+  if (!s) return res.status(404).json({ detail: 'Serviço não encontrado' });
+  return res.json(serializeServico(s));
+});
+
+app.post('/api/v1/servicos', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Precisa de ter uma loja/perfil para adicionar serviços' });
+  if (loja.tipo_loja === 'produtos') {
+    return res.status(403).json({ detail: 'O seu perfil está configurado apenas para produtos.' });
+  }
+  const d = req.body || {};
+  if (!d.nome || !(Number(d.preco_base) > 0)) {
+    return res.status(422).json({ detail: 'Nome e preço base positivo são obrigatórios' });
+  }
+  const id = store.genId('servico');
+  const servico = {
+    id,
+    vendedor_id: loja.id,
+    categoria_id: d.categoria_id ? Number(d.categoria_id) : null,
+    nome: d.nome,
+    descricao: d.descricao ?? null,
+    preco_base: Number(d.preco_base),
+    duracao_estimada: d.duracao_estimada ?? null,
+    disponivel_online: Boolean(d.disponivel_online),
+    disponivel_presencial: d.disponivel_presencial !== false,
+    ativo: true,
+    destaque: false,
+    avaliacao_media: 0,
+    total_avaliacoes: 0,
+    criado_em: new Date().toISOString(),
+    imagens: d.imagem
+      ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `servicos/${id}`, 'capa'), principal: true }]
+      : [],
+  };
+  store.servicos.push(servico);
+  return res.status(201).json(serializeServico(servico));
+});
+
+app.put('/api/v1/servicos/:id', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
+  const servico = store.servicos.find(
+    (s) => s.id === Number(req.params.id) && s.vendedor_id === loja.id && s.ativo
+  );
+  if (!servico) return res.status(404).json({ detail: 'Serviço não encontrado ou sem permissão' });
+
+  const d = req.body || {};
+  if (d.nome !== undefined) servico.nome = d.nome;
+  if (d.descricao !== undefined) servico.descricao = d.descricao;
+  if (d.preco_base !== undefined) servico.preco_base = Number(d.preco_base);
+  if (d.duracao_estimada !== undefined) servico.duracao_estimada = d.duracao_estimada;
+  if (d.disponivel_online !== undefined) servico.disponivel_online = Boolean(d.disponivel_online);
+  if (d.disponivel_presencial !== undefined) servico.disponivel_presencial = Boolean(d.disponivel_presencial);
+  if (d.categoria_id !== undefined) servico.categoria_id = d.categoria_id ? Number(d.categoria_id) : null;
+  if (d.imagem) {
+    servico.imagens = [
+      { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `servicos/${servico.id}`, 'capa'), principal: true },
+    ];
+  }
+  return res.json(serializeServico(servico));
+});
+
+app.delete('/api/v1/servicos/:id', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
+  const servico = store.servicos.find((s) => s.id === Number(req.params.id) && s.vendedor_id === loja.id);
+  if (!servico) return res.status(404).json({ detail: 'Serviço não encontrado ou sem permissão' });
+  servico.ativo = false;
+  return res.status(204).send();
+});
+
+// ─────────────────────────── VENDEDOR & EMPRESA ───────────────────────────
+
+function buildDashboardStats(vendedorId: number, avaliacaoMedia: number) {
+  const prods = store.produtos.filter((p) => p.vendedor_id === vendedorId && p.ativo);
+  const servs = store.servicos.filter((s) => s.vendedor_id === vendedorId && s.ativo);
+
+  const catMap = new Map<string, number>();
+  for (const p of prods) {
+    const c = store.categorias.find((cat) => cat.id === p.categoria_id)?.nome || 'Geral';
+    catMap.set(c, (catMap.get(c) || 0) + 1);
+  }
+  for (const s of servs) {
+    const c = store.categorias.find((cat) => cat.id === s.categoria_id)?.nome || 'Serviços';
+    catMap.set(c, (catMap.get(c) || 0) + 1);
+  }
+
+  const pedidosProd = store.pedidos.filter((p) => p.itens.some((i) => i.vendedor_id === vendedorId));
+  const pedidosServ = store.pedidosServico.filter((ps) => {
+    const s = store.servicos.find((srv) => srv.id === ps.servico_id);
+    return s?.vendedor_id === vendedorId;
+  });
+
+  const receitaMes =
+    pedidosProd
+      .filter((p) => p.status_pagamento === 'pago')
+      .reduce(
+        (acc, p) =>
+          acc + p.itens.filter((i) => i.vendedor_id === vendedorId).reduce((a, b) => a + b.subtotal, 0),
+        0
+      ) +
+    pedidosServ.filter((ps) => ps.status_pagamento === 'pago').reduce((acc, ps) => acc + ps.valor_acordado, 0);
+
+  const catLabels = Array.from(catMap.keys());
+  const catData = Array.from(catMap.values());
+
+  return {
+    produtos_count: prods.length,
+    servicos_count: servs.length,
+    pedidos_mes: pedidosProd.length + pedidosServ.length,
+    receita_mes: receitaMes,
+    avaliacao_media: avaliacaoMedia || 0,
+    total_vendas:
+      pedidosProd.filter((p) => p.status === 'entregue').length +
+      pedidosServ.filter((ps) => ps.status === 'entregue').length,
+    grafico_vendas: [0, 0, 0, 0, 0, 0, 0, 0, receitaMes],
+    grafico_pedidos: [0, 0, 0, 0, 0, 0, pedidosProd.length + pedidosServ.length],
+    grafico_categorias: {
+      labels: catLabels.length ? catLabels : ['Sem categorias'],
+      data: catData.length ? catData : [0],
+    },
+  };
+}
+
+function getVendedorOrders(vendedorId: number, limit = 10, statusFilter?: string) {
+  const res: any[] = [];
+  for (const p of store.pedidos) {
+    if (statusFilter && p.status !== statusFilter) continue;
+    const myItems = p.itens.filter((i) => i.vendedor_id === vendedorId);
+    if (!myItems.length) continue;
+    const comp = store.utilizadores.find((u) => u.id === p.comprador_id);
+    res.push({
+      id: p.id,
+      tipo: 'produto',
+      numero_pedido: p.numero_pedido,
+      cliente_nome: comp?.nome_completo || 'Cliente',
+      valor_total: p.valor_total,
+      status: p.status,
+      criado_em: p.criado_em,
+      atualizado_em: p.atualizado_em,
+      itens: myItems.map((item) => {
+        const prod = store.produtos.find((pr) => pr.id === item.produto_id);
+        return {
+          nome_produto: prod?.nome || 'Produto',
+          quantidade_comprada: item.quantidade,
+          stock_atual: prod?.stock ?? 0,
+        };
+      }),
+    });
+  }
+  for (const ps of store.pedidosServico) {
+    if (statusFilter && ps.status !== statusFilter) continue;
+    const serv = store.servicos.find((s) => s.id === ps.servico_id);
+    if (!serv || serv.vendedor_id !== vendedorId) continue;
+    const comp = store.utilizadores.find((u) => u.id === ps.comprador_id);
+    res.push({
+      id: ps.id,
+      tipo: 'servico',
+      numero_pedido: ps.numero_pedido,
+      cliente_nome: comp?.nome_completo || 'Cliente',
+      valor_total: ps.valor_acordado,
+      status: ps.status,
+      criado_em: ps.criado_em,
+      atualizado_em: ps.atualizado_em,
+    });
+  }
+  res.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.slice(0, limit);
+}
+
+app.get('/api/v1/vendedor/lojas/:vendedorId', (req, res) => {
+  const loja = store.perfisVendedor.find((v) => v.id === Number(req.params.vendedorId) && v.ativo);
+  if (!loja) return res.status(404).json({ detail: 'Loja não encontrada' });
+  const end = store.enderecos.find((e) => e.utilizador_id === loja.utilizador_id);
+  const ofertas = [
+    ...store.produtos
+      .filter((p) => p.vendedor_id === loja.id && p.ativo)
+      .map((p) => ({
+        id: p.id,
+        tipo: 'produto',
+        nome: p.nome,
+        preco: p.preco,
+        imagem_url: p.imagens[0]?.url ?? null,
+      })),
+    ...store.servicos
+      .filter((s) => s.vendedor_id === loja.id && s.ativo)
+      .map((s) => ({
+        id: s.id,
+        tipo: 'servico',
+        nome: s.nome,
+        preco: s.preco_base,
+        imagem_url: s.imagens[0]?.url ?? null,
+      })),
+  ];
+  return res.json({
+    nome: loja.nome_loja,
+    descricao: loja.descricao_loja,
+    verificado: loja.verificado,
+    localizacao: end ? [end.municipio, end.provincia].filter(Boolean).join(', ') : null,
+    ofertas,
+  });
+});
+
+app.post('/api/v1/vendedor/registar-loja', authMiddleware, (req: AuthRequest, res) => {
+  if (store.perfisVendedor.some((v) => v.utilizador_id === req.user!.id)) {
+    return res.status(400).json({ detail: 'Já tem uma loja criada' });
+  }
+  const d = req.body || {};
+  if (!d.nome_loja) return res.status(422).json({ detail: 'Nome da loja é obrigatório' });
+  if (store.perfisVendedor.some((v) => v.nome_loja === d.nome_loja)) {
+    return res.status(400).json({ detail: 'Este nome de loja já existe' });
+  }
+  const perfil = {
+    id: store.genId('vendedor'),
+    utilizador_id: req.user!.id,
+    nome_loja: d.nome_loja,
+    descricao_loja: d.descricao_loja || null,
+    tipo_vendedor: d.tipo_vendedor || 'individual',
+    tipo_loja: d.tipo_loja || 'produtos',
+    verificado: false,
+    ativo: true,
+    avaliacao_media: 0,
+    total_vendas: 0,
+    criado_em: new Date().toISOString(),
+  };
+  store.perfisVendedor.push(perfil);
+  req.user!.tipo_utilizador = 'vendedor';
+  return res.status(201).json(perfil);
+});
+
+app.get('/api/v1/vendedor/minha-loja', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  return res.json(loja);
+});
+
+app.get('/api/v1/vendedor/meus-produtos', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const list = store.produtos
+    .filter((p) => p.vendedor_id === loja.id && p.ativo)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
+    .map(serializeProduto);
+  return res.json(list);
+});
+
+app.get('/api/v1/vendedor/meus-servicos', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const list = store.servicos
+    .filter((s) => s.vendedor_id === loja.id && s.ativo)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
+    .map(serializeServico);
+  return res.json(list);
+});
+
+app.get('/api/v1/vendedor/minhas-estatisticas/dashboard', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  return res.json(buildDashboardStats(loja.id, loja.avaliacao_media));
+});
+
+app.get('/api/v1/vendedor/meus-pedidos/recentes', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const limit = Number(req.query.limit || 10);
+  const status = req.query.status as string | undefined;
+  return res.json(getVendedorOrders(loja.id, limit, status));
+});
+
+app.put('/api/v1/vendedor/meus-dados', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const d = req.body || {};
+  if (d.nome_loja) loja.nome_loja = d.nome_loja;
+  if (d.descricao_loja !== undefined) loja.descricao_loja = d.descricao_loja;
+  if (d.iban !== undefined) loja.iban = d.iban;
+  return res.json(loja);
+});
+
+app.put('/api/v1/vendedor/meu-perfil', authMiddleware, (req: AuthRequest, res) => {
+  const d = req.body || {};
+  if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
+  if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
+  if (d.foto_perfil) {
+    req.user!.foto_perfil_url = saveBase64Image(d.foto_perfil, `vendedor/${req.user!.id}`, 'perfil');
+  }
+  return res.json({ mensagem: 'Perfil pessoal atualizado com sucesso' });
+});
+
+app.post('/api/v1/vendedor/inscricao', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  if (loja.verificado) return res.status(400).json({ detail: 'Loja já verificada' });
+  store.notificacoes.push({
+    id: store.genId('notificacao'),
+    utilizador_id: req.user!.id,
+    titulo: 'Pedido de Inscrição Recebido',
+    mensagem: 'Recebemos o seu pedido de verificação da loja. A nossa equipa analisará em breve.',
+    lida: false,
+    tipo: 'sistema',
+    criado_em: new Date().toISOString(),
+  });
+  return res.json({ success: true, message: 'Pedido de inscrição enviado com sucesso.' });
+});
+
+app.post('/api/v1/vendedor/promocao', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const existing = store.pedidosPromocao.find(
+    (pp) => pp.vendedor_id === loja.id && (pp.status === 'pendente' || pp.status === 'aprovado')
+  );
+  if (existing) {
+    return res.status(400).json({ detail: 'Já possui um pedido de promoção pendente ou ativo.' });
+  }
+  const now = new Date().toISOString();
+  const novo = {
+    id: store.genId('promocao'),
+    vendedor_id: loja.id,
+    mensagem_solicitacao: req.body?.mensagem_solicitacao || null,
+    status: 'pendente' as const,
+    observacoes_admin: null,
+    criado_em: now,
+    atualizado_em: now,
+  };
+  store.pedidosPromocao.push(novo);
+  return res.json(novo);
+});
+
+app.get('/api/v1/vendedor/promocao/status', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.json({ pode_solicitar: false });
+  const pedido = store.pedidosPromocao.find(
+    (pp) => pp.vendedor_id === loja.id && (pp.status === 'pendente' || pp.status === 'aprovado')
+  );
+  if (pedido) {
+    return res.json({
+      pode_solicitar: false,
+      status: pedido.status,
+      mensagem: 'Promoção solicitada ou ativa.',
+    });
+  }
+  return res.json({ pode_solicitar: true, status: 'nenhum' });
+});
+
+app.get('/api/v1/vendedor/:nomeLoja', (req, res) => {
+  const loja = store.perfisVendedor.find((v) => v.nome_loja === req.params.nomeLoja && v.ativo);
+  if (!loja) return res.status(404).json({ detail: 'Loja não encontrada' });
+  return res.json(loja);
+});
+
+// Empresa endpoints
+app.get('/api/v1/empresa/minha-empresa', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja || loja.tipo_vendedor !== 'empresa') {
+    return res.status(403).json({ detail: 'Não é uma empresa' });
+  }
+  return res.json(loja);
+});
+
+app.put('/api/v1/empresa/meu-perfil', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja || loja.tipo_vendedor !== 'empresa') {
+    return res.status(403).json({ detail: 'Não é uma empresa' });
+  }
+  const d = req.body || {};
+  if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
+  if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
+  if (d.foto_perfil) {
+    req.user!.foto_perfil_url = saveBase64Image(d.foto_perfil, `empresa/${req.user!.id}`, 'perfil');
+  }
+  return res.json({ mensagem: 'Perfil do representante atualizado com sucesso' });
+});
+
+app.get('/api/v1/empresa/minhas-estatisticas/dashboard', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja || loja.tipo_vendedor !== 'empresa') {
+    return res.status(403).json({ detail: 'Não é uma empresa' });
+  }
+  return res.json(buildDashboardStats(loja.id, loja.avaliacao_media));
+});
+
+app.get('/api/v1/empresa/meus-pedidos/recentes', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja || loja.tipo_vendedor !== 'empresa') {
+    return res.status(403).json({ detail: 'Não é uma empresa' });
+  }
+  const limit = Number(req.query.limit || 10);
+  const status = req.query.status as string | undefined;
+  return res.json(getVendedorOrders(loja.id, limit, status));
+});
+
+// ─────────────────────────── COMPRADOR ───────────────────────────
+
+app.get('/api/v1/comprador/meu-perfil', authMiddleware, (req: AuthRequest, res) => {
+  return res.json(serializeUser(req.user!));
+});
+
+app.put('/api/v1/comprador/meu-perfil', authMiddleware, (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const user = req.user!;
+  if (d.nome_completo !== undefined) user.nome_completo = d.nome_completo;
+  if (d.numero_telefone !== undefined) user.numero_telefone = d.numero_telefone;
+  if (d.foto_perfil !== undefined) {
+    user.foto_perfil_url = saveBase64Image(d.foto_perfil, `comprador/${user.id}`, 'perfil');
+  }
+
+  if (d.provincia || d.municipio || d.bairro) {
+    let end = store.enderecos.find((e) => e.utilizador_id === user.id);
+    if (!end) {
+      end = {
+        id: store.genId('endereco'),
+        utilizador_id: user.id,
+        provincia: d.provincia || '',
+        municipio: d.municipio || '',
+        bairro: d.bairro || null,
+        endereco_completo: [d.bairro, d.municipio, d.provincia].filter(Boolean).join(', '),
+        criado_em: new Date().toISOString(),
+      };
+      store.enderecos.push(end);
+    } else {
+      if (d.provincia !== undefined) end.provincia = d.provincia;
+      if (d.municipio !== undefined) end.municipio = d.municipio;
+      if (d.bairro !== undefined) end.bairro = d.bairro;
+      end.endereco_completo = [end.bairro, end.municipio, end.provincia].filter(Boolean).join(', ');
+    }
+  }
+  return res.json({ mensagem: 'Perfil atualizado com sucesso.' });
+});
+
+app.get('/api/v1/comprador/meus-pedidos', authMiddleware, (req: AuthRequest, res) => {
+  const skip = Number(req.query.skip || 0);
+  const limit = Number(req.query.limit || 20);
+  const status = req.query.status as string | undefined;
+  let list = store.pedidos.filter((p) => p.comprador_id === req.user!.id);
+  if (status) list = list.filter((p) => p.status === status);
+  list.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.json(
+    list.slice(skip, skip + limit).map((p) => ({
+      id: p.id,
+      numero_pedido: p.numero_pedido,
+      status: p.status,
+      status_pagamento: p.status_pagamento,
+      valor_subtotal: p.valor_subtotal,
+      valor_entrega: p.valor_entrega,
+      valor_total: p.valor_total,
+      endereco_entrega_provincia: p.endereco_entrega_provincia,
+      notas: p.notas,
+      criado_em: p.criado_em,
+      itens_count: p.itens.length,
+    }))
+  );
+});
+
+app.get('/api/v1/comprador/meus-pedidos/servicos', authMiddleware, (req: AuthRequest, res) => {
+  const skip = Number(req.query.skip || 0);
+  const limit = Number(req.query.limit || 20);
+  const list = store.pedidosServico
+    .filter((ps) => ps.comprador_id === req.user!.id)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.json(
+    list.slice(skip, skip + limit).map((ps) => ({
+      id: ps.id,
+      numero_pedido: ps.numero_pedido,
+      status: ps.status,
+      status_pagamento: ps.status_pagamento,
+      valor_total: ps.valor_acordado,
+      criado_em: ps.criado_em,
+    }))
+  );
+});
+
+// ─────────────────────────── PEDIDOS ───────────────────────────
+
+app.get('/api/v1/pedidos/meus-pedidos', authMiddleware, (req: AuthRequest, res) => {
+  const limit = Number(req.query.limit || 20);
+  const skip = Number(req.query.skip || 0);
+
+  const prods = store.pedidos
+    .filter((p) => p.comprador_id === req.user!.id)
+    .map((p) => ({
+      tipo: 'produto',
+      id: p.id,
+      numero_pedido: p.numero_pedido,
+      status: p.status,
+      status_pagamento: p.status_pagamento,
+      valor_total: p.valor_total,
+      moeda: p.moeda,
+      criado_em: p.criado_em,
+      itens: p.itens.map((i) => ({
+        produto_id: i.produto_id,
+        nome: store.produtos.find((pr) => pr.id === i.produto_id)?.nome || '—',
+        quantidade: i.quantidade,
+        preco_unitario: i.preco_unitario,
+        subtotal: i.subtotal,
+      })),
+    }));
+
+  const servs = store.pedidosServico
+    .filter((ps) => ps.comprador_id === req.user!.id)
+    .map((ps) => ({
+      tipo: 'servico',
+      id: ps.id,
+      numero_pedido: ps.numero_pedido,
+      status: ps.status,
+      status_pagamento: ps.status_pagamento,
+      valor_total: ps.valor_acordado,
+      moeda: ps.moeda,
+      criado_em: ps.criado_em,
+      servico_nome: store.servicos.find((s) => s.id === ps.servico_id)?.nome || '—',
+    }));
+
+  const combined = [...prods, ...servs].sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.json(combined.slice(skip, skip + limit));
+});
+
+app.post('/api/v1/pedidos/produtos', authMiddleware, (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const itensInput: Array<{ produto_id: number; quantidade: number }> = d.itens || [];
+  if (!itensInput.length) {
+    return res.status(400).json({ detail: 'O pedido deve ter pelo menos um item.' });
+  }
+
+  const pedidoId = store.genId('pedido');
+  const now = new Date().toISOString();
+  const itensPedido = [];
+  let valorTotal = 0;
+
+  for (const item of itensInput) {
+    const prod = store.produtos.find((p) => p.id === Number(item.produto_id) && p.ativo);
+    if (!prod) {
+      return res.status(404).json({ detail: `Produto com ID ${item.produto_id} não encontrado.` });
+    }
+    const qty = Number(item.quantidade || 1);
+    if (prod.stock < qty) {
+      return res.status(400).json({ detail: `Stock insuficiente para o produto ${prod.nome}.` });
+    }
+    const preco = prod.preco_promocional ?? prod.preco;
+    const subtotal = preco * qty;
+    valorTotal += subtotal;
+    prod.stock -= qty;
+    itensPedido.push({
+      id: store.genId('itemPedido'),
+      pedido_id: pedidoId,
+      produto_id: prod.id,
+      vendedor_id: prod.vendedor_id,
+      quantidade: qty,
+      preco_unitario: preco,
+      subtotal,
+    });
+  }
+
+  const numeroPedido = `P-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const novoPedido = {
+    id: pedidoId,
+    comprador_id: req.user!.id,
+    numero_pedido: numeroPedido,
+    status: 'pendente' as const,
+    status_pagamento: 'pendente' as const,
+    valor_subtotal: valorTotal,
+    valor_entrega: 0,
+    valor_total: valorTotal,
+    moeda: 'AOA',
+    endereco_entrega_provincia: d.endereco_entrega_provincia || null,
+    endereco_entrega_municipio: d.endereco_entrega_municipio || null,
+    endereco_entrega_bairro: d.endereco_entrega_bairro || null,
+    notas: d.notas || null,
+    criado_em: now,
+    atualizado_em: now,
+    itens: itensPedido,
+    pagamento: {
+      metodo: d.metodo_pagamento || 'multicaixa',
+      valor: valorTotal,
+      moeda: 'AOA',
+      status: 'pendente' as const,
+      comprovativo_url: null,
+    },
+  };
+  store.pedidos.push(novoPedido);
+
+  const ibans = new Set<string>();
+  for (const i of itensPedido) {
+    const loja = store.perfisVendedor.find((v) => v.id === i.vendedor_id);
+    if (loja?.iban) ibans.add(`${loja.nome_loja}: ${loja.iban}`);
+  }
+
+  return res.status(201).json({
+    mensagem: 'Pedido criado com sucesso',
+    numero_pedido: numeroPedido,
+    pedido_id: pedidoId,
+    vendedores_ibans: Array.from(ibans),
+  });
+});
+
+app.post('/api/v1/pedidos/servicos', authMiddleware, (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const serv = store.servicos.find((s) => s.id === Number(d.servico_id) && s.ativo);
+  if (!serv) return res.status(404).json({ detail: 'Serviço não encontrado.' });
+
+  const id = store.genId('pedidoServico');
+  const now = new Date().toISOString();
+  const numeroPedido = `S-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const novo = {
+    id,
+    comprador_id: req.user!.id,
+    servico_id: serv.id,
+    numero_pedido: numeroPedido,
+    status: 'pendente' as const,
+    status_pagamento: 'pendente' as const,
+    data_agendada: d.data_agendada || null,
+    descricao_necessidade: d.descricao_necessidade || null,
+    valor_acordado: serv.preco_base,
+    moeda: 'AOA',
+    criado_em: now,
+    atualizado_em: now,
+    pagamento: {
+      metodo: d.metodo_pagamento || 'multicaixa',
+      valor: serv.preco_base,
+      moeda: 'AOA',
+      status: 'pendente' as const,
+      comprovativo_url: null,
+    },
+  };
+  store.pedidosServico.push(novo);
+
+  const loja = store.perfisVendedor.find((v) => v.id === serv.vendedor_id);
+  return res.status(201).json({
+    mensagem: 'Serviço solicitado com sucesso',
+    numero_pedido: numeroPedido,
+    pedido_id: id,
+    vendedores_ibans: loja?.iban ? [`${loja.nome_loja}: ${loja.iban}`] : [],
+  });
+});
+
+const VALID_STATUSES: StatusPedido[] = [
+  'pendente',
+  'confirmado',
+  'em_processamento',
+  'enviado',
+  'entregue',
+  'cancelado',
+  'reembolsado',
+];
+
+app.put('/api/v1/pedidos/produtos/:pedidoId/status', authMiddleware, (req: AuthRequest, res) => {
+  const pedido = store.pedidos.find((p) => p.id === Number(req.params.pedidoId));
+  if (!pedido) return res.status(404).json({ detail: 'Pedido não encontrado.' });
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  const isSeller = Boolean(loja && pedido.itens.some((i) => i.vendedor_id === loja.id));
+  if (!isSeller && req.user!.tipo_utilizador !== 'admin') {
+    return res.status(403).json({ detail: 'Não tem permissões para atualizar este pedido.' });
+  }
+  const st = String(req.body?.status || '').toLowerCase() as StatusPedido;
+  if (!VALID_STATUSES.includes(st)) return res.status(400).json({ detail: 'Status inválido.' });
+  pedido.status = st;
+  pedido.atualizado_em = new Date().toISOString();
+  return res.json({ mensagem: `Status do pedido atualizado para ${st}.` });
+});
+
+app.put('/api/v1/pedidos/servicos/:pedidoId/status', authMiddleware, (req: AuthRequest, res) => {
+  const pedido = store.pedidosServico.find((ps) => ps.id === Number(req.params.pedidoId));
+  if (!pedido) return res.status(404).json({ detail: 'Pedido não encontrado.' });
+  const serv = store.servicos.find((s) => s.id === pedido.servico_id);
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if ((!loja || serv?.vendedor_id !== loja.id) && req.user!.tipo_utilizador !== 'admin') {
+    return res.status(403).json({ detail: 'Não tem permissões para atualizar este pedido.' });
+  }
+  const st = String(req.body?.status || '').toLowerCase() as StatusPedido;
+  if (!VALID_STATUSES.includes(st)) return res.status(400).json({ detail: 'Status inválido.' });
+  pedido.status = st;
+  pedido.atualizado_em = new Date().toISOString();
+  return res.json({ mensagem: `Status do serviço atualizado para ${st}.` });
+});
+
+app.post('/api/v1/pedidos/:pedidoId/comprovativo', authMiddleware, (req: AuthRequest, res) => {
+  const pedido = store.pedidos.find((p) => p.id === Number(req.params.pedidoId));
+  if (!pedido) return res.status(404).json({ detail: 'Pedido não encontrado.' });
+  if (pedido.comprador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Não tem permissões para este pedido.' });
+  }
+  if (!pedido.pagamento) {
+    return res.status(400).json({ detail: 'O pedido não possui um pagamento registado.' });
+  }
+  const url = saveBase64Image(req.body?.imagem_base64 || '', `pagamentos/${pedido.id}`, 'comprovativo');
+  pedido.pagamento.comprovativo_url = url;
+  return res.json({ mensagem: 'Comprovativo recebido com sucesso', url });
+});
+
+app.post('/api/v1/pedidos/servicos/:pedidoId/comprovativo', authMiddleware, (req: AuthRequest, res) => {
+  const pedido = store.pedidosServico.find((ps) => ps.id === Number(req.params.pedidoId));
+  if (!pedido) return res.status(404).json({ detail: 'Pedido não encontrado.' });
+  if (pedido.comprador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Não tem permissões para este pedido.' });
+  }
+  if (!pedido.pagamento) {
+    return res.status(400).json({ detail: 'O pedido não possui um pagamento registado.' });
+  }
+  const url = saveBase64Image(req.body?.imagem_base64 || '', `pagamentos/serv_${pedido.id}`, 'comprovativo');
+  pedido.pagamento.comprovativo_url = url;
+  return res.json({ mensagem: 'Comprovativo recebido com sucesso', url });
+});
+
+// ─────────────────────────── AVALIAÇÕES ───────────────────────────
+
+app.get('/api/v1/avaliacoes', (req, res) => {
+  const vendedorId = req.query.vendedor_id ? Number(req.query.vendedor_id) : null;
+  const produtoId = req.query.produto_id ? Number(req.query.produto_id) : null;
+  const servicoId = req.query.servico_id ? Number(req.query.servico_id) : null;
+  const limit = Number(req.query.limit || 20);
+  const skip = Number(req.query.skip || 0);
+
+  let list = [...store.avaliacoes];
+  if (vendedorId) list = list.filter((a) => a.vendedor_id === vendedorId);
+  if (produtoId) list = list.filter((a) => a.produto_id === produtoId);
+  if (servicoId) list = list.filter((a) => a.servico_id === servicoId);
+  list.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+
+  return res.json(
+    list.slice(skip, skip + limit).map((a) => ({
+      id: a.id,
+      avaliador_id: a.avaliador_id,
+      avaliador_nome: store.utilizadores.find((u) => u.id === a.avaliador_id)?.nome_completo || 'Anónimo',
+      vendedor_id: a.vendedor_id,
+      produto_id: a.produto_id,
+      servico_id: a.servico_id,
+      nota: a.nota,
+      comentario: a.comentario,
+      criado_em: a.criado_em,
+    }))
+  );
+});
+
+app.post('/api/v1/avaliacoes', authMiddleware, (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const nota = Number(d.nota);
+  if (nota < 1 || nota > 5) return res.status(400).json({ detail: 'A nota deve ser entre 1 e 5.' });
+  const vendedor = store.perfisVendedor.find((v) => v.id === Number(d.vendedor_id));
+  if (!vendedor) return res.status(404).json({ detail: 'Vendedor não encontrado.' });
+  if (vendedor.utilizador_id === req.user!.id) {
+    return res.status(400).json({ detail: 'Não pode avaliar a si próprio.' });
+  }
+
+  const id = store.genId('avaliacao');
+  store.avaliacoes.push({
+    id,
+    avaliador_id: req.user!.id,
+    vendedor_id: vendedor.id,
+    produto_id: d.produto_id ?? null,
+    servico_id: d.servico_id ?? null,
+    nota,
+    comentario: d.comentario ?? null,
+    criado_em: new Date().toISOString(),
+  });
+  const all = store.avaliacoes.filter((a) => a.vendedor_id === vendedor.id);
+  vendedor.avaliacao_media = Number((all.reduce((s, r) => s + r.nota, 0) / all.length).toFixed(2));
+  return res.status(201).json({ mensagem: 'Avaliação criada com sucesso', id });
+});
+
+// ─────────────────────────── NOTIFICAÇÕES ───────────────────────────
+
+app.get('/api/v1/notificacoes', authMiddleware, (req: AuthRequest, res) => {
+  const list = store.notificacoes
+    .filter((n) => n.utilizador_id === req.user!.id)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.json(list);
+});
+
+app.put('/api/v1/notificacoes/:id/ler', authMiddleware, (req: AuthRequest, res) => {
+  const notif = store.notificacoes.find(
+    (n) => n.id === Number(req.params.id) && n.utilizador_id === req.user!.id
+  );
+  if (!notif) return res.status(404).json({ detail: 'Notificação não encontrada.' });
+  notif.lida = true;
+  return res.json(notif);
+});
+
+// ─────────────────────────── ADMIN ───────────────────────────
+
+app.put('/api/v1/admin/meu-perfil', authMiddleware, (req: AuthRequest, res) => {
+  if (req.user!.tipo_utilizador !== 'admin') {
+    return res.status(403).json({ detail: 'Não tem permissões de administrador' });
+  }
+  const d = req.body || {};
+  if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
+  if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
+  if (d.foto_perfil) {
+    req.user!.foto_perfil_url = saveBase64Image(d.foto_perfil, `admin/${req.user!.id}`, 'perfil');
+  }
+  return res.json({ mensagem: 'Perfil atualizado com sucesso' });
+});
+
+// ─────────────────────────── IMÓVEIS ───────────────────────────
+
+app.get('/api/v1/imoveis', (req, res) => {
+  const vendedorId = req.query.vendedor_id ? Number(req.query.vendedor_id) : null;
+  const tipoNegocio = req.query.tipo_negocio as string | undefined;
+  const tipoImovel = req.query.tipo_imovel as string | undefined;
+  const limit = Number(req.query.limit || 50);
+  const skip = Number(req.query.skip || 0);
+
+  let list = store.imoveis.filter((i) => i.ativo);
+  if (vendedorId) list = list.filter((i) => i.vendedor_id === vendedorId);
+  if (tipoNegocio) list = list.filter((i) => i.finalidade === tipoNegocio);
+  if (tipoImovel) list = list.filter((i) => i.tipo_imovel === tipoImovel);
+
+  return res.json(
+    list.slice(skip, skip + limit).map((i) => {
+      const loja = store.perfisVendedor.find((v) => v.id === i.vendedor_id);
+      const dono = donoByLoja(i.vendedor_id);
+      const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+      return {
+        ...i,
+        vendedor_nome: loja?.nome_loja ?? null,
+        vendedor_telefone: dono?.numero_telefone ?? null,
+        vendedor_latitude: end?.latitude ?? null,
+        vendedor_longitude: end?.longitude ?? null,
+      };
+    })
+  );
+});
+
+app.get('/api/v1/imoveis/:id', (req, res) => {
+  const i = store.imoveis.find((im) => im.id === Number(req.params.id) && im.ativo);
+  if (!i) return res.status(404).json({ detail: 'Imóvel não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === i.vendedor_id);
+  const dono = donoByLoja(i.vendedor_id);
+  const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+  return res.json({
+    ...i,
+    vendedor_nome: loja?.nome_loja ?? null,
+    vendedor_telefone: dono?.numero_telefone ?? null,
+    vendedor_latitude: end?.latitude ?? null,
+    vendedor_longitude: end?.longitude ?? null,
+  });
+});
+
+app.post('/api/v1/imoveis', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Apenas vendedores podem criar imóveis' });
+  const d = req.body || {};
+  const now = new Date().toISOString();
+  const imovel = {
+    id: store.genId('imovel'),
+    vendedor_id: loja.id,
+    titulo: d.titulo,
+    descricao: d.descricao ?? null,
+    preco: Number(d.preco),
+    moeda: d.moeda || 'AOA',
+    finalidade: d.finalidade || 'venda',
+    tipo_imovel: d.tipo_imovel || 'apartamento',
+    tipologia: d.tipologia ?? null,
+    quartos: d.quartos ?? null,
+    casas_de_banho: d.casas_de_banho ?? null,
+    area_m2: d.area_m2 ?? null,
+    provincia: d.provincia ?? null,
+    municipio: d.municipio ?? null,
+    bairro: d.bairro ?? null,
+    endereco_completo: d.endereco_completo ?? null,
+    latitude: d.latitude ?? null,
+    longitude: d.longitude ?? null,
+    ativo: true,
+    destaque: false,
+    avaliacao_media: 0,
+    total_avaliacoes: 0,
+    criado_em: now,
+    atualizado_em: now,
+    imagens: [],
+  };
+  store.imoveis.push(imovel);
+  return res.json(imovel);
+});
+
+app.post('/api/v1/imoveis/:id/propostas', authMiddleware, (req: AuthRequest, res) => {
+  const imovel = store.imoveis.find((im) => im.id === Number(req.params.id) && im.ativo);
+  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado' });
+  const now = new Date().toISOString();
+  const proposta = {
+    id: store.genId('proposta'),
+    imovel_id: imovel.id,
+    comprador_id: req.user!.id,
+    mensagem: req.body?.mensagem || '',
+    valor_proposto: req.body?.valor_proposto ? Number(req.body.valor_proposto) : null,
+    status: 'pendente',
+    criado_em: now,
+    atualizado_em: now,
+  };
+  store.propostasImovel.push(proposta);
+  return res.json({
+    ...proposta,
+    comprador_nome: req.user!.nome_completo,
+    comprador_telefone: req.user!.numero_telefone,
+  });
+});
+
+app.get('/api/v1/imoveis/:id/propostas', authMiddleware, (req: AuthRequest, res) => {
+  const imovel = store.imoveis.find((im) => im.id === Number(req.params.id));
+  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja || imovel.vendedor_id !== loja.id) {
+    return res.status(403).json({ detail: 'Não tem permissão para ver estas propostas' });
+  }
+  const props = store.propostasImovel
+    .filter((p) => p.imovel_id === imovel.id)
+    .map((p) => {
+      const comp = store.utilizadores.find((u) => u.id === p.comprador_id);
+      return {
+        ...p,
+        comprador_nome: comp?.nome_completo || 'Comprador',
+        comprador_telefone: comp?.numero_telefone || '',
+      };
+    });
+  return res.json(props);
+});
+
+// Fallback for unknown API routes
+app.use('/api', (_req, res) => {
+  res.status(404).json({ detail: 'Endpoint não encontrado' });
+});
+
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`ByClick Marketplace running on http://0.0.0.0:${PORT}`);
+});

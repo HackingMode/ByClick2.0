@@ -2,9 +2,7 @@
  * API Client para ByClick.
  */
 
-const API_BASE_URL = window.BYCLICK_API_BASE_URL || ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? 'http://localhost:8000/api/v1'
-  : `${window.location.origin}/api/v1`);
+const API_BASE_URL = window.BYCLICK_API_BASE_URL || `${window.location.origin}/api/v1`;
 
 function avatarByClick(nome) {
   const initials = String(nome || 'Utilizador').trim().split(/\s+/).slice(0, 2).map(p => Array.from(p)[0] || '').join('').replace(/[^\p{L}\p{N}]/gu, '').toUpperCase() || 'U';

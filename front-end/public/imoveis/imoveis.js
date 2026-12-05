@@ -44,7 +44,7 @@ async function carregarImoveis() {
     const imagem = imovel.imagens && imovel.imagens.length > 0 ? (imovel.imagens.find(i => i.principal)?.url || imovel.imagens[0].url) : defaultImage;
     
     // Fallback caso seja URL local sem o prefixo base
-    const imageUrl = imagem.startsWith('http') ? imagem : `${API_BASE_URL}/${imagem}`;
+    const imageUrl = (imagem.startsWith('http') || imagem.startsWith('/')) ? imagem : `${window.location.origin}/${imagem}`;
 
     const card = document.createElement('a');
     card.href = `../imovel/index.html?id=${imovel.id}`;

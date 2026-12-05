@@ -2,27 +2,20 @@
  * Landing Page - ByClick
  */
 
-document.addEventListener('DOMContentLoaded', function() {
-  
-  // Esconder loader inicial
-  setTimeout(() => {
-    const loader = document.querySelector('.loader');
-    if (loader) {
-      loader.style.opacity = '0';
-      setTimeout(() => loader.remove(), 500);
-    }
-  }, 1000);
+document.addEventListener('DOMContentLoaded', function () {
+  // Menu móvel responsivo
+  initMobileMenu();
 
-  // Verificar autenticação
+  // Atualizar estado de autenticação na barra superior
   atualizarNavbarAuth();
 
-  // Carregar Destaques da API
-  carregarDestaques();
+  // Carregar novidades (Produto, Serviço e Imóvel) da API
+  carregarNovidades();
 
-  // Funcionalidade da barra de pesquisa
+  // Funcionalidade da barra de pesquisa (caso exista)
   const searchInput = document.getElementById('landingSearch');
   if (searchInput) {
-    searchInput.addEventListener('keypress', function(e) {
+    searchInput.addEventListener('keypress', function (e) {
       if (e.key === 'Enter') {
         const query = this.value.trim();
         if (query) {
@@ -31,192 +24,217 @@ document.addEventListener('DOMContentLoaded', function() {
       }
     });
   }
-
-  // Animação de scroll suave (opcional, pode expandir depois)
-  const observer = new IntersectionObserver((entries) => {
-    entries.forEach(entry => {
-      if (entry.isIntersecting) {
-        entry.target.classList.add('animate-up');
-      }
-    });
-  }, { threshold: 0.1 });
-
-  document.querySelectorAll('.cat-pill, .hero__left, .hero__right').forEach(el => {
-    el.classList.add('pre-animate');
-    observer.observe(el);
-  });
-
-  // Funcionalidade de clique nos produtos
-  document.querySelectorAll('.prod-card').forEach(card => {
-    card.addEventListener('click', function(e) {
-      if (e.target.closest('.prod-card__favorite')) return;
-      window.location.href = 'produto/';
-    });
-  });
-
-  // Tabs de Como Funciona
-  const hiwTabs = document.querySelectorAll('.hiw-tab');
-  hiwTabs.forEach(tab => {
-    tab.addEventListener('click', function() {
-      // Remove active from all tabs
-      hiwTabs.forEach(t => t.classList.remove('active'));
-      // Add active to clicked tab
-      this.classList.add('active');
-      
-      // Hide all timelines
-      document.querySelectorAll('.how-it-works .timeline').forEach(tl => {
-        tl.style.display = 'none';
-        tl.classList.remove('active');
-      });
-      
-      // Show target timeline
-      const targetId = this.getAttribute('data-target');
-      const targetTl = document.getElementById(targetId);
-      if (targetTl) {
-        targetTl.style.display = 'flex';
-        // Pequeno delay para a transicao
-        setTimeout(() => targetTl.classList.add('active'), 10);
-      }
-    });
-  });
-
 });
+
+function initMobileMenu() {
+  const btn = document.getElementById('btnMobileMenu');
+  const menu = document.getElementById('mobileMenu');
+  const icon = document.getElementById('mobileMenuIcon');
+  if (!btn || !menu) return;
+
+  const setOpen = (open) => {
+    menu.classList.toggle('hidden', !open);
+    btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    btn.setAttribute('aria-label', open ? 'Fechar menu' : 'Abrir menu');
+    if (icon) icon.textContent = open ? 'close' : 'menu';
+  };
+
+  btn.addEventListener('click', () => {
+    const isHidden = menu.classList.contains('hidden');
+    setOpen(isHidden);
+  });
+
+  menu.querySelectorAll('a').forEach((link) => {
+    link.addEventListener('click', () => setOpen(false));
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setOpen(false);
+  });
+
+  window.addEventListener('resize', () => {
+    if (window.innerWidth >= 1024) setOpen(false);
+  });
+}
 
 function atualizarNavbarAuth() {
   const loggedIn = typeof estaAutenticado === 'function' && estaAutenticado();
-  const loginBtn = document.getElementById('btnLogin');
-  const cadastroBtn = document.getElementById('btnCadastro');
-  const painelBtn = document.getElementById('btnPainel');
+  const loginBtns = [document.getElementById('btnLogin'), document.getElementById('mobileBtnLogin')];
+  const cadastroBtns = [document.getElementById('btnCadastro'), document.getElementById('mobileBtnCadastro')];
+  const painelBtns = [document.getElementById('btnPainel'), document.getElementById('mobileBtnPainel')];
 
   if (loggedIn) {
-    if (loginBtn) loginBtn.style.display = 'none';
-    if (cadastroBtn) cadastroBtn.style.display = 'none';
-    
-    if (painelBtn) {
-      painelBtn.style.display = 'inline-flex';
-      
-      try {
-        const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
-        const tipo = userData.tipo_utilizador || 'comprador';
-        const panelMap = {
-          'comprador': 'paineis/painel_comprador/painel_comprador.html',
-          'vendedor': 'paineis/painel_vendedor/painel_vendedor.html',
-          'empresa': 'paineis/painel_empresa/painel_empresa.html',
-          'admin': 'paineis/painel_admin/painel_admin.html'
-        };
-        painelBtn.href = panelMap[tipo] || panelMap['comprador'];
-      } catch (e) {
-        painelBtn.href = 'paineis/painel_comprador/painel_comprador.html';
-      }
+    loginBtns.forEach((el) => {
+      if (el) el.style.display = 'none';
+    });
+    cadastroBtns.forEach((el) => {
+      if (el) el.style.display = 'none';
+    });
+
+    let panelHref = 'paineis/painel_comprador/painel_comprador.html';
+    try {
+      const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
+      const tipoRaw = userData.tipo_utilizador || 'comprador';
+      const tipo =
+        tipoRaw === 'vendedor' && userData.tipo_vendedor === 'empresa'
+          ? 'empresa'
+          : tipoRaw;
+      const panelMap = {
+        comprador: 'paineis/painel_comprador/painel_comprador.html',
+        vendedor: 'paineis/painel_vendedor/painel_vendedor.html',
+        empresa: 'paineis/painel_empresa/painel_empresa.html',
+        admin: 'paineis/painel_admin/painel_admin.html',
+      };
+      panelHref = panelMap[tipo] || panelMap.comprador;
+    } catch {
+      panelHref = 'paineis/painel_comprador/painel_comprador.html';
     }
+
+    painelBtns.forEach((el) => {
+      if (el) {
+        el.style.display = 'inline-flex';
+        el.href = panelHref;
+      }
+    });
   }
 }
 
-async function carregarDestaques() {
-  const grid = document.getElementById('destaquesGrid');
-  const loading = document.getElementById('destaquesLoading');
-  if (!grid || !loading) return;
+async function carregarNovidades() {
+  const grid = document.getElementById('novidadesGrid');
+  if (!grid) return;
 
   try {
-    let url = '/explorar/pesquisa?limit=4&';
-
-    // Tentar obter localização
-    let lat = null, lon = null;
-    const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
-    if (userData.endereco && userData.endereco.latitude) {
+    let lat = null;
+    let lon = null;
+    try {
+      const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
+      if (userData.endereco && userData.endereco.latitude) {
         lat = userData.endereco.latitude;
         lon = userData.endereco.longitude;
-    } else if ("geolocation" in navigator) {
-        try {
-            const pos = await new Promise((resolve, reject) => {
-                navigator.geolocation.getCurrentPosition(resolve, reject, { timeout: 3000 });
-            });
-            lat = pos.coords.latitude;
-            lon = pos.coords.longitude;
-        } catch (e) {
-            console.log("Geolocalização não disponível ou negada.");
-        }
+      }
+    } catch {
+      // ignora erro de parse
     }
 
-    if (lat && lon) {
-        url += `lat=${lat}&lon=${lon}&`;
-    }
+    const queryLoc = lat && lon ? `&lat=${lat}&lon=${lon}` : '';
 
-    const produtos = await apiCall('GET', url);
-    
-    loading.style.display = 'none';
+    const [ofertasResp, imoveisResp] = await Promise.all([
+      apiCall('GET', `/explorar/pesquisa?limit=20${queryLoc}`).catch(() => []),
+      apiCall('GET', '/imoveis').catch(() => []),
+    ]);
 
-    if (!produtos || produtos.length === 0) {
-      grid.innerHTML = '<p style="color:var(--ink-soft); grid-column: 1/-1;">Sem produtos em destaque no momento.</p>';
-      return;
-    }
+    const ofertas = Array.isArray(ofertasResp) ? ofertasResp : [];
+    const imoveis = Array.isArray(imoveisResp) ? imoveisResp : [];
 
-    // Mostrar apenas os primeiros 4 itens (ou o que quiser)
-    const destaques = produtos.slice(0, 4);
-    
-    grid.innerHTML = destaques.map(p => {
-      const isServico = p.tipo === 'servico';
-      const imagemPadrao = isServico ? 'https://placehold.co/400x300/8b5cf6/ffffff?text=Servico' : 'https://placehold.co/400x300/e2e8f0/64748b?text=Produto';
-      const img = p.imagem_url || p.imagens?.[0]?.url || imagemPadrao;
-      
-      const badgeStr = isServico 
-        ? '<span style="background:#8b5cf6; color:white; padding: 2px 8px; border-radius: 12px; font-size:12px; font-weight: bold; position:absolute; top: 10px; left: 10px;">Serviço</span>' 
-        : '<span style="background:#C84B1F; color:white; padding: 2px 8px; border-radius: 12px; font-size:12px; font-weight: bold; position:absolute; top: 10px; left: 10px;">Novo</span>';
-      const url = isServico ? `servico/?id=${p.id}` : `produto/?id=${p.id}`;
-      const precoText = isServico ? `A partir de ${(p.preco || 0).toLocaleString('pt-AO')} Kz` : `${(p.preco || 0).toLocaleString('pt-AO')} Kz`;
+    const produto = ofertas.find((o) => o.tipo === 'produto');
+    const servico = ofertas.find((o) => o.tipo === 'servico');
+    const imovel = imoveis[0];
 
-      const isFav = isFavorito(p.id, isServico ? 'servico' : 'produto');
-      const favIconClass = isFav ? 'fa-solid fa-heart' : 'fa-regular fa-heart';
-      const favStyle = isFav ? 'color: #C84B1F;' : '';
+    const cards = [];
 
-      return `
-        <a href="${url}" style="background: white; border-radius: 16px; overflow: hidden; box-shadow: var(--shadow-sm); text-decoration: none; color: var(--ink); display: flex; flex-direction: column; position: relative; transition: transform 0.2s;">
-          <button onclick="toggleFavorito(event, this, ${p.id}, '${isServico ? 'servico' : 'produto'}')" style="position:absolute; top:10px; right:10px; background:white; border:none; width:32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; cursor:pointer; box-shadow:0 2px 4px rgba(0,0,0,0.1); z-index:2;"><i class="${favIconClass}" style="${favStyle}"></i></button>
-          ${badgeStr}
-          <div style="height: 180px; width: 100%; overflow: hidden;">
-            <img src="${img}" alt="${p.nome}" style="width: 100%; height: 100%; object-fit: cover;" onerror="this.src='${imagemPadrao}'">
+    if (produto) {
+      const dist =
+        produto.distancia_km != null
+          ? `${Number(produto.distancia_km).toFixed(1).replace('.', ',')} km • Retirada hoje`
+          : `${produto.vendedor_municipio || 'Luanda'} • Disponível hoje`;
+      const img =
+        produto.imagem_url ||
+        produto.imagens?.[0]?.url ||
+        'images/landing/novidade_produto.jpg';
+      const preco = Number(produto.preco || 0).toLocaleString('pt-AO');
+      cards.push(`
+        <a href="produto/?id=${produto.id}" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+          <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+            <img src="${img}" alt="${escapeHtml(produto.nome)}" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter" onerror="this.src='images/landing/novidade_produto.jpg'">
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-surface text-light-on-surface font-label text-label-sm border border-light-outline-variant">Produto</span>
           </div>
-          <div style="padding: 16px; flex: 1; display: flex; flex-direction: column;">
-            <h3 style="font-size: 1.1rem; margin-bottom: 8px;">${p.nome}</h3>
-            <div style="margin-top: auto; font-weight: 700; color: var(--terra); font-size: 1.2rem;">${precoText}</div>
-            <div style="margin-top: 8px; font-size: 0.9rem; color: var(--ink-soft); display: flex; gap: 15px; align-items: center;">
-              <span><i class="fa-solid fa-star" style="color: #fbbf24;"></i> ${(p.avaliacao_media || 0).toFixed(1)}</span>
-              ${p.distancia_km != null ? `<span><i class="fa-solid fa-location-dot"></i> ${(p.distancia_km).toFixed(1)} km</span>` : ''}
+          <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-primary tabular-nums">${escapeHtml(dist)}</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">${escapeHtml(produto.nome)}</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">${escapeHtml(produto.vendedor_nome || 'Loja ByClick')}</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+              <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">Kz ${preco}</span>
+              <span class="font-label text-label-md text-light-primary">Ver oferta</span>
             </div>
           </div>
         </a>
-      `;
-    }).join('');
+      `);
+    }
 
+    if (servico) {
+      const dist =
+        servico.distancia_km != null
+          ? `${Number(servico.distancia_km).toFixed(1).replace('.', ',')} km • Disponível hoje`
+          : `${servico.vendedor_municipio || 'Luanda'} • Profissional verificado`;
+      const img =
+        servico.imagem_url ||
+        servico.imagens?.[0]?.url ||
+        'images/landing/novidade_servico.jpg';
+      const preco = Number(servico.preco || 0).toLocaleString('pt-AO');
+      cards.push(`
+        <a href="servico/?id=${servico.id}" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+          <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+            <img src="${img}" alt="${escapeHtml(servico.nome)}" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter" onerror="this.src='images/landing/novidade_servico.jpg'">
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Serviço</span>
+          </div>
+          <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-tertiary tabular-nums">${escapeHtml(dist)}</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">${escapeHtml(servico.nome)}</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">${escapeHtml(servico.vendedor_nome || 'Prestador Verificado')}</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+              <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">Kz ${preco}</span>
+              <span class="font-label text-label-md text-light-primary">Agendar</span>
+            </div>
+          </div>
+        </a>
+      `);
+    }
+
+    if (imovel) {
+      const localLabel = [imovel.municipio, imovel.bairro].filter(Boolean).join(' • ') || 'Angola';
+      const img =
+        imovel.imagens?.[0]?.url ||
+        'images/landing/novidade_imovel.jpg';
+      const preco = Number(imovel.preco || 0).toLocaleString('pt-AO');
+      const precoSufixo = imovel.finalidade === 'aluguer' ? '/mês' : '';
+      cards.push(`
+        <a href="imovel/index.html?id=${imovel.id}" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+          <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
+            <img src="${img}" alt="${escapeHtml(imovel.titulo)}" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter" onerror="this.src='images/landing/novidade_imovel.jpg'">
+            <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Imóvel</span>
+          </div>
+          <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="font-label text-label-md text-light-primary tabular-nums">${escapeHtml(localLabel)}</span>
+              <h3 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">${escapeHtml(imovel.titulo)}</h3>
+              <p class="font-body text-body-sm text-light-on-surface-variant">${escapeHtml(imovel.endereco_completo || imovel.provincia || 'Angola')}</p>
+            </div>
+            <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between">
+              <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">Kz ${preco}${precoSufixo}</span>
+              <span class="font-label text-label-md text-light-primary">Agendar visita</span>
+            </div>
+          </div>
+        </a>
+      `);
+    }
+
+    if (cards.length > 0) {
+      grid.innerHTML = cards.join('');
+    }
   } catch (error) {
-    console.error('Erro ao carregar destaques:', error);
-    loading.innerHTML = '<p style="color:var(--terra);"><i class="fa-solid fa-circle-exclamation"></i> Erro ao carregar destaques.</p>';
+    console.error('Erro ao carregar novidades:', error);
   }
 }
 
-function isFavorito(id, tipo) {
-  const favoritos = JSON.parse(localStorage.getItem('byclick_favoritos') || '[]');
-  return favoritos.some(f => f.id === id && f.tipo === tipo);
+function escapeHtml(text) {
+  return String(text || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
-
-window.toggleFavorito = function(event, btn, id, tipo) {
-  event.preventDefault();
-  event.stopPropagation();
-  
-  let favoritos = JSON.parse(localStorage.getItem('byclick_favoritos') || '[]');
-  const favIndex = favoritos.findIndex(f => f.id === id && f.tipo === tipo);
-  const icon = btn.querySelector('i');
-  
-  if (favIndex > -1) {
-    favoritos.splice(favIndex, 1);
-    icon.className = 'fa-regular fa-heart';
-    icon.style.color = '';
-  } else {
-    favoritos.push({ id, tipo });
-    icon.className = 'fa-solid fa-heart';
-    icon.style.color = '#C84B1F';
-  }
-  
-  localStorage.setItem('byclick_favoritos', JSON.stringify(favoritos));
-};
-

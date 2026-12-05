@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('formProposta').addEventListener('submit', async (e) => {
     e.preventDefault();
-    const token = localStorage.getItem('byclick_token');
+    const token = localStorage.getItem('access_token');
     
     if (!token) {
       if (typeof showToast === 'function') showToast('Faça login como Comprador para enviar uma proposta', 'error');
@@ -87,10 +87,10 @@ function renderizarImovel(imovel) {
     imagens = [{ url: defaultImage }];
   }
 
-  mainImage.src = imagens[0].url.startsWith('http') ? imagens[0].url : `${API_BASE_URL}/${imagens[0].url}`;
+  mainImage.src = (imagens[0].url.startsWith('http') || imagens[0].url.startsWith('/')) ? imagens[0].url : `${window.location.origin}/${imagens[0].url}`;
 
   imagens.forEach((img, idx) => {
-    const src = img.url.startsWith('http') ? img.url : `${API_BASE_URL}/${img.url}`;
+    const src = (img.url.startsWith('http') || img.url.startsWith('/')) ? img.url : `${window.location.origin}/${img.url}`;
     const thumb = document.createElement('img');
     thumb.src = src;
     thumb.className = idx === 0 ? 'thumbnail active' : 'thumbnail';

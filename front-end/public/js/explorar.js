@@ -46,6 +46,15 @@ document.addEventListener('DOMContentLoaded', async function() {
     carregarProdutos(); // We can pass type directly to the API
   });
 
+  const tipoInicial = new URLSearchParams(window.location.search).get('tipo');
+  if (tipoInicial) {
+    const botaoTipo = [...document.querySelectorAll('#typeFilterBar .cat-pill')].find(el => el.dataset.type === tipoInicial);
+    if (botaoTipo) {
+      tipoAtivo = tipoInicial;
+      document.querySelectorAll('#typeFilterBar .cat-pill').forEach(el => el.classList.toggle('cat-pill--active', el === botaoTipo));
+    }
+  }
+
   // Search input with debounce
   const searchInput = document.getElementById('searchInput');
   if (searchInput) {

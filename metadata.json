@@ -1,0 +1,5 @@
+{
+  "name": "ByClick Marketplace",
+  "description": "Plataforma digital moderna para compra, venda e contratação de serviços em Angola.",
+  "requestFramePermissions": ["camera", "geolocation"]
+}
