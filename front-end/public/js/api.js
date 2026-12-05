@@ -2,7 +2,13 @@
  * API Client para ByClick.
  */
 
-const API_BASE_URL = window.BYCLICK_API_BASE_URL || `${window.location.origin}/api/v1`;
+// O servidor Node local também serve a API na porta 3000. Frontends locais
+// independentes usam a API Python na porta 8000; produção pode definir a URL.
+const isLocalHost = ['localhost', '127.0.0.1'].includes(window.location.hostname);
+const DEFAULT_API_ORIGIN = window.location.port === '3000' || !isLocalHost
+  ? window.location.origin
+  : `${window.location.protocol}//${window.location.hostname}:8000`;
+const API_BASE_URL = window.BYCLICK_API_BASE_URL || `${DEFAULT_API_ORIGIN}/api/v1`;
 
 function avatarByClick(nome) {
   const initials = String(nome || 'Utilizador').trim().split(/\s+/).slice(0, 2).map(p => Array.from(p)[0] || '').join('').replace(/[^\p{L}\p{N}]/gu, '').toUpperCase() || 'U';
