@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Redirecionando para a Vitrine</title>
+  <meta http-equiv="refresh" content="0; url=../vitrine/">
+  <script>
+    (function () {
+      var destino = '../vitrine/' + (window.location.search || '') + (window.location.hash || '');
+      window.location.replace(destino);
+    })();
+  </script>
+</head>
+<body style="font-family: system-ui, sans-serif; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; color: #141B29;">
+  <p>Redirecionando para a <a href="../vitrine/" style="color: #A13303; font-weight: 600;">Vitrine</a>...</p>
+</body>
+</html>
