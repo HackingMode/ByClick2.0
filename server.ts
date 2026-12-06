@@ -38,6 +38,15 @@ const ASSETS_DIR = path.resolve(process.cwd(), 'public', 'assets');
 
 app.use('/assets', express.static(ASSETS_DIR));
 app.use('/imagens', express.static(IMAGENS_DIR));
+
+// Redirecionar rota legada /explorar para /vitrine/ mantendo query params
+app.use('/explorar', (req, res) => {
+  const qs = req.originalUrl.includes('?')
+    ? req.originalUrl.slice(req.originalUrl.indexOf('?'))
+    : '';
+  return res.redirect(302, `/vitrine/${qs}`);
+});
+
 app.use(express.static(PUBLIC_DIR));
 
 interface AuthRequest extends Request {
@@ -924,43 +933,79 @@ app.put('/api/v1/auth/mudar-senha', authMiddleware, (req: AuthRequest, res) => {
   return res.json({ mensagem: 'Palavra-passe alterada com sucesso!' });
 });
 
-// ─────────────────────────── EXPLORAR ───────────────────────────
+// ─────────────────────────── VITRINE / EXPLORAR ───────────────────────────
 
-app.get('/api/v1/explorar/pesquisa', (req, res) => {
+function normalizarTipoFiltro(raw: string): string {
+  const v = raw.trim().toLowerCase();
+  if (v === 'produtos' || v === 'produto') return 'produto';
+  if (v === 'servicos' || v === 'serviços' || v === 'servico' || v === 'serviço') return 'servico';
+  if (v === 'imoveis' || v === 'imóveis' || v === 'imovel' || v === 'imóvel') return 'imovel';
+  if (v === 'todos' || v === 'all') return '';
+  return v;
+}
+
+function pesquisarVitrineHandler(req: Request, res: Response) {
   const q = String(req.query.q || '').trim().toLowerCase();
-  const tipo = String(req.query.tipo || '').trim();
-  const lat = req.query.lat ? Number(req.query.lat) : null;
-  const lon = req.query.lon ? Number(req.query.lon) : null;
+  const tipo = normalizarTipoFiltro(String(req.query.tipo || ''));
+  const lat = req.query.lat !== undefined && req.query.lat !== '' ? Number(req.query.lat) : null;
+  const lon = req.query.lon !== undefined && req.query.lon !== '' ? Number(req.query.lon) : null;
+  const maxPreco =
+    req.query.max_preco !== undefined && req.query.max_preco !== ''
+      ? Number(req.query.max_preco)
+      : null;
+  const raioMeters =
+    req.query.raio_m !== undefined && req.query.raio_m !== ''
+      ? Number(req.query.raio_m)
+      : null;
   const limit = req.query.limit ? Number(req.query.limit) : 100;
 
   const resultados: Array<{
     id: number;
-    tipo: string;
+    tipo: 'produto' | 'servico' | 'imovel';
     nome: string;
     descricao: string | null;
     preco: number;
     avaliacao_media: number;
     vendedor_id: number;
+    vendedor_nome: string | null;
+    vendedor_municipio: string | null;
+    vendedor_provincia: string | null;
     imagem_url: string | null;
     categoria: string | null;
     duracao_estimada?: string | null;
+    finalidade?: 'venda' | 'aluguer' | null;
+    area_m2?: number | null;
+    quartos?: number | null;
+    tipologia?: string | null;
+    endereco_completo?: string | null;
     distancia_km: number | null;
   }> = [];
 
   if (!tipo || tipo === 'produto') {
     for (const p of store.produtos) {
       if (!p.ativo) continue;
-      if (
-        q &&
-        !p.nome.toLowerCase().includes(q) &&
-        !(p.descricao || '').toLowerCase().includes(q)
-      ) {
-        continue;
-      }
+      const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
       const dono = donoByLoja(p.vendedor_id);
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
-      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
       const cat = store.categorias.find((c) => c.id === p.categoria_id);
+      const textoBusca = [
+        p.nome,
+        p.descricao,
+        cat?.nome,
+        loja?.nome_loja,
+        end?.municipio,
+        end?.provincia,
+        end?.bairro,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (q && !textoBusca.includes(q)) continue;
+      if (maxPreco !== null && !Number.isNaN(maxPreco) && p.preco > maxPreco) continue;
+      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
+      if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
+        continue;
+      }
       resultados.push({
         id: p.id,
         tipo: 'produto',
@@ -969,6 +1014,9 @@ app.get('/api/v1/explorar/pesquisa', (req, res) => {
         preco: p.preco,
         avaliacao_media: p.avaliacao_media,
         vendedor_id: p.vendedor_id,
+        vendedor_nome: loja?.nome_loja ?? null,
+        vendedor_municipio: end?.municipio ?? null,
+        vendedor_provincia: end?.provincia ?? null,
         imagem_url: p.imagens[0]?.url ?? null,
         categoria: cat?.nome ?? null,
         distancia_km: dist,
@@ -979,17 +1027,28 @@ app.get('/api/v1/explorar/pesquisa', (req, res) => {
   if (!tipo || tipo === 'servico') {
     for (const s of store.servicos) {
       if (!s.ativo) continue;
-      if (
-        q &&
-        !s.nome.toLowerCase().includes(q) &&
-        !(s.descricao || '').toLowerCase().includes(q)
-      ) {
-        continue;
-      }
+      const loja = store.perfisVendedor.find((v) => v.id === s.vendedor_id);
       const dono = donoByLoja(s.vendedor_id);
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
-      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
       const cat = store.categorias.find((c) => c.id === s.categoria_id);
+      const textoBusca = [
+        s.nome,
+        s.descricao,
+        cat?.nome,
+        loja?.nome_loja,
+        end?.municipio,
+        end?.provincia,
+        end?.bairro,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (q && !textoBusca.includes(q)) continue;
+      if (maxPreco !== null && !Number.isNaN(maxPreco) && s.preco_base > maxPreco) continue;
+      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
+      if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
+        continue;
+      }
       resultados.push({
         id: s.id,
         tipo: 'servico',
@@ -998,9 +1057,67 @@ app.get('/api/v1/explorar/pesquisa', (req, res) => {
         preco: s.preco_base,
         avaliacao_media: s.avaliacao_media,
         vendedor_id: s.vendedor_id,
+        vendedor_nome: loja?.nome_loja ?? null,
+        vendedor_municipio: end?.municipio ?? null,
+        vendedor_provincia: end?.provincia ?? null,
         imagem_url: s.imagens[0]?.url ?? null,
         categoria: cat?.nome ?? null,
         duracao_estimada: s.duracao_estimada ?? null,
+        distancia_km: dist,
+      });
+    }
+  }
+
+  if (!tipo || tipo === 'imovel') {
+    for (const im of store.imoveis) {
+      if (!im.ativo) continue;
+      const loja = store.perfisVendedor.find((v) => v.id === im.vendedor_id);
+      const dono = donoByLoja(im.vendedor_id);
+      const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+      const textoBusca = [
+        im.titulo,
+        im.descricao,
+        im.tipo_imovel,
+        im.finalidade,
+        im.tipologia,
+        im.municipio,
+        im.provincia,
+        im.bairro,
+        im.endereco_completo,
+        loja?.nome_loja,
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      if (q && !textoBusca.includes(q)) continue;
+      if (maxPreco !== null && !Number.isNaN(maxPreco) && im.preco > maxPreco) continue;
+      const dist = calcularDistanciaKm(
+        lat,
+        lon,
+        im.latitude ?? end?.latitude,
+        im.longitude ?? end?.longitude
+      );
+      if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
+        continue;
+      }
+      resultados.push({
+        id: im.id,
+        tipo: 'imovel',
+        nome: im.titulo,
+        descricao: im.descricao ?? null,
+        preco: im.preco,
+        avaliacao_media: im.avaliacao_media,
+        vendedor_id: im.vendedor_id,
+        vendedor_nome: loja?.nome_loja ?? null,
+        vendedor_municipio: im.municipio ?? end?.municipio ?? null,
+        vendedor_provincia: im.provincia ?? end?.provincia ?? null,
+        imagem_url: im.imagens[0]?.url ?? null,
+        categoria: im.tipo_imovel || 'Imóvel',
+        finalidade: im.finalidade,
+        area_m2: im.area_m2 ?? null,
+        quartos: im.quartos ?? null,
+        tipologia: im.tipologia ?? null,
+        endereco_completo: im.endereco_completo ?? null,
         distancia_km: dist,
       });
     }
@@ -1014,7 +1131,10 @@ app.get('/api/v1/explorar/pesquisa', (req, res) => {
   });
 
   res.json(resultados.slice(0, limit));
-});
+}
+
+app.get('/api/v1/vitrine/pesquisa', pesquisarVitrineHandler);
+app.get('/api/v1/explorar/pesquisa', pesquisarVitrineHandler);
 
 // ─────────────────────────── PRODUTOS ───────────────────────────
 

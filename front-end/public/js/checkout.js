@@ -81,7 +81,7 @@ function carregarItensCheckout() {
     
     if (!carrinho || !carrinho.itens || carrinho.itens.length === 0) {
         showToast('O seu carrinho está vazio.', 'error');
-        setTimeout(() => window.location.href = '../explorar/', 1500);
+        setTimeout(() => window.location.href = '../vitrine/', 1500);
         return;
     }
 

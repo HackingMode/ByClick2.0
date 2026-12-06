@@ -8,7 +8,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     conta.href = user.tipo_utilizador === 'vendedor' ? '../paineis/painel_vendedor/painel_vendedor.html' : '../paineis/painel_comprador/painel_comprador.html';
   }
   const search = document.getElementById('landingSearch');
-  search?.addEventListener('keydown', e => { if (e.key === 'Enter') location.href = '../explorar/?q=' + encodeURIComponent(search.value.trim()); });
+  search?.addEventListener('keydown', e => { if (e.key === 'Enter') location.href = '../vitrine/?q=' + encodeURIComponent(search.value.trim()); });
   const grid = document.getElementById('lojaProdutosGrid');
   const id = new URLSearchParams(location.search).get('id');
   if (!/^\d+$/.test(id || '')) { grid.textContent = 'Loja não encontrada.'; return; }

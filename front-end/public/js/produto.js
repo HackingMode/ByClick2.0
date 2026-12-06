@@ -219,5 +219,5 @@ function trocarImagem(el, url) {
 
 function mostrarErro(msg) {
   const loading = document.getElementById('loadingState');
-  if (loading) loading.innerHTML = `<p style="color: #ef4444;">${msg}</p><a href="../explorar/" style="color: var(--primary); text-decoration: none; font-weight: 600;">← Voltar para explorar</a>`;
+  if (loading) loading.innerHTML = `<p style="color: #ef4444;">${msg}</p><a href="../vitrine/" style="color: var(--primary); text-decoration: none; font-weight: 600;">← Voltar para a vitrine</a>`;
 }

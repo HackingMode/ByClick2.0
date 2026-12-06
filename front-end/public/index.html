@@ -256,7 +256,7 @@ globalThis.tailwind.config = {
                 Conectamos você ao que está ao seu redor em segundos. Compare preços reais, filtre por raio de distância e encontre produtos, serviços verificados e imóveis no seu bairro.
               </p>
               <div class="flex flex-col sm:flex-row flex-wrap items-stretch sm:items-center gap-3 sm:gap-gutter-md pt-gutter-xs">
-                <a href="explorar/" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 min-h-11 sm:min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+                <a href="vitrine/" class="inline-flex items-center justify-center gap-gutter-sm px-gutter-lg py-2.5 min-h-11 sm:min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
                   <span class="material-symbols-outlined text-title-lg" aria-hidden="true">search</span>
                   <span>Começar a buscar</span>
                 </a>
@@ -326,8 +326,8 @@ globalThis.tailwind.config = {
               Encontre eletrônicos, itens para casa e equipamentos com stock confirmado perto de si. Escolha entre entrega expressa local ou levantamento rápido na loja.
             </p>
             <div class="pt-gutter-xs">
-              <a href="explorar/?tipo=produto" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
-                <span>Explorar produtos próximos</span>
+              <a href="vitrine/?tipo=produto" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
+                <span>Ver produtos na vitrine</span>
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
               </a>
             </div>
@@ -350,7 +350,7 @@ globalThis.tailwind.config = {
               De reparações elétricas e manutenção residencial a consultoria e aulas particulares. Compare valores por hora ou pacote, veja avaliações reais e agende direto pela plataforma.
             </p>
             <div class="pt-gutter-xs">
-              <a href="explorar/?tipo=servico" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-tertiary hover:underline">
+              <a href="vitrine/?tipo=servico" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-tertiary hover:underline">
                 <span>Encontrar serviços disponíveis</span>
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
               </a>
@@ -424,7 +424,7 @@ globalThis.tailwind.config = {
               <h2 class="font-headline text-2xl sm:text-3xl lg:text-headline-lg text-light-on-surface">Novidades perto de você</h2>
               <p class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">Recém-chegados em produtos, serviços e imóveis na sua região.</p>
             </div>
-            <a href="explorar/" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
+            <a href="vitrine/" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
               <span>Ver tudo na vitrine</span>
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
             </a>
@@ -432,7 +432,7 @@ globalThis.tailwind.config = {
 
           <div id="novidadesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-gutter-lg items-stretch">
             <!-- Novidade 1: Produto -->
-            <a href="explorar/?tipo=produto" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+            <a href="vitrine/?tipo=produto" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
               <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
                 <img src="images/landing/novidade_produto.jpg" alt="Oferta em destaque" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
                 <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-surface text-light-on-surface font-label text-label-sm border border-light-outline-variant">Produto</span>
@@ -451,7 +451,7 @@ globalThis.tailwind.config = {
             </a>
 
             <!-- Novidade 2: Serviço -->
-            <a href="explorar/?tipo=servico" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
+            <a href="vitrine/?tipo=servico" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5">
               <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
                 <img src="images/landing/novidade_servico.jpg" alt="Instalação Elétrica e Automação" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
                 <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Serviço</span>
@@ -565,7 +565,7 @@ globalThis.tailwind.config = {
             © 2026 ByClick — Todos os direitos reservados.
           </p>
           <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-gutter-lg">
-            <a href="explorar/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
+            <a href="vitrine/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
             <a href="imoveis/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Imóveis</a>
             <a href="carrinho/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Carrinho</a>
           </div>

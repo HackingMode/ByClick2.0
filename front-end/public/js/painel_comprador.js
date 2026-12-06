@@ -203,7 +203,7 @@ function atualizarTabelaPedidos(pedidos, tipo) {
         <td colspan="5" style="text-align: center; color: #999; padding: 2rem;">
             <div class="empty-state">
                 <i class="fa-solid fa-bag-shopping"></i>
-                <p>Nenhum pedido de ${tipo} encontrado.<br><a href="../../explorar/" style="color: var(--blue); text-decoration: none; font-weight: 600;">Explorar →</a></p>
+                <p>Nenhum pedido de ${tipo} encontrado.<br><a href="../../vitrine/" style="color: var(--blue); text-decoration: none; font-weight: 600;">Ver Vitrine →</a></p>
             </div>
         </td>
       </tr>`;

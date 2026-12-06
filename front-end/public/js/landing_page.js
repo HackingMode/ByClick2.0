@@ -19,7 +19,7 @@ document.addEventListener('DOMContentLoaded', function () {
       if (e.key === 'Enter') {
         const query = this.value.trim();
         if (query) {
-          window.location.href = `explorar/?q=${encodeURIComponent(query)}`;
+          window.location.href = `vitrine/?q=${encodeURIComponent(query)}`;
         }
       }
     });
@@ -120,7 +120,7 @@ async function carregarNovidades() {
     const queryLoc = lat && lon ? `&lat=${lat}&lon=${lon}` : '';
 
     const [ofertasResp, imoveisResp] = await Promise.all([
-      apiCall('GET', `/explorar/pesquisa?limit=20${queryLoc}`).catch(() => []),
+      apiCall('GET', `/vitrine/pesquisa?limit=20${queryLoc}`).catch(() => []),
       apiCall('GET', '/imoveis').catch(() => []),
     ]);
 

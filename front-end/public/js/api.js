@@ -516,7 +516,7 @@ function logout() {
   const path = window.location.pathname;
   if (path.includes('/paineis/')) {
     window.location.href = '../../login/';
-  } else if (path.includes('/explorar/') || path.includes('/produto/')) {
+  } else if (path.includes('/vitrine/') || path.includes('/explorar/') || path.includes('/produto/') || path.includes('/servico/') || path.includes('/imovel/')) {
     window.location.href = '../login/';
   } else {
     window.location.href = '/login/';

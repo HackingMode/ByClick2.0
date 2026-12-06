@@ -119,7 +119,7 @@ document.addEventListener('DOMContentLoaded', function() {
           } else if (tipo === 'vendedor') {
             redirecionamento = '../paineis/painel_vendedor/painel_vendedor.html';
           } else if (tipo === 'comprador') {
-            redirecionamento = '../explorar/';
+            redirecionamento = '../vitrine/';
           } else if (tipo === 'admin') {
             redirecionamento = '../paineis/painel_admin/painel_admin.html';
           }
