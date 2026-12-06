@@ -104,35 +104,22 @@ document.addEventListener('DOMContentLoaded', function() {
 
         mostrarToast('Login realizado com sucesso!', 'success');
 
-        // Obter perfil para determinar tipo de utilizador e redirecionar
+        // Guardar perfil do utilizador autenticado e redirecionar para a Vitrine
         const perfilResult = await obterMeuPerfil();
-        let redirecionamento = '../';
+        let redirecionamento = '../vitrine/';
 
         if (perfilResult.success && perfilResult.data) {
-          const tipo = perfilResult.data.tipo_utilizador;
-          const tipoVendedor = perfilResult.data.tipo_vendedor || perfilResult.data.perfil_vendedor?.tipo_vendedor;
-          const isEmpresa = tipo === 'empresa' || (tipo === 'vendedor' && tipoVendedor === 'empresa');
           localStorage.setItem('usuario', JSON.stringify(perfilResult.data));
-          
-          if (isEmpresa) {
-            redirecionamento = '../paineis/painel_empresa/painel_empresa.html';
-          } else if (tipo === 'vendedor') {
-            redirecionamento = '../paineis/painel_vendedor/painel_vendedor.html';
-          } else if (tipo === 'comprador') {
-            redirecionamento = '../vitrine/';
-          } else if (tipo === 'admin') {
-            redirecionamento = '../paineis/painel_admin/painel_admin.html';
-          }
         }
 
         // Retomar o checkout quando o login foi iniciado durante uma compra.
         if (new URLSearchParams(window.location.search).get('redirect') === '../checkout/') {
           redirecionamento = '../checkout/';
         }
-        // Redirecionar após 1 segundo
+        // Redirecionar após breve feedback visual
         setTimeout(() => {
           window.location.href = redirecionamento;
-        }, 1000);
+        }, 600);
       } else {
         const mensagem = resultado.error === 'Credenciais invalidas'
           ? 'Email/telefone ou senha incorretos'
