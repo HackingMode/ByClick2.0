@@ -440,8 +440,8 @@ globalThis.tailwind.config = {
           </div>
         </div>
 
-        <!-- ==================== PASSO 3: SEGURANÇA E VERIFICAÇÃO ==================== -->
-        <div class="step w-full max-w-[680px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep3">
+        <!-- ==================== PASSO 3: VERIFICAÇÃO DE IDENTIDADE ==================== -->
+        <div class="step w-full max-w-[560px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep3">
           <!-- Step Indicator -->
           <div class="flex flex-col gap-gutter-sm">
             <div class="flex items-center justify-between">
@@ -457,58 +457,14 @@ globalThis.tailwind.config = {
 
           <div class="flex flex-col gap-gutter-xs">
             <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
-              Segurança e verificação
+              Verificação de identidade
             </h2>
             <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Confirme seu telefone, e-mail e identidade para garantir a confiança dos compradores.
+              Envie uma fotografia nítida do seu rosto para confirmar a sua identidade e garantir a confiança dos compradores.
             </p>
           </div>
 
           <div class="flex flex-col gap-gutter-lg">
-            <!-- Verificação do telefone -->
-            <div class="input-group rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-gutter-sm">
-                  <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">sms</span>
-                  <div class="flex flex-col">
-                    <span class="font-headline text-title-md text-light-on-surface">Verificação do telefone</span>
-                    <span class="font-body text-body-sm text-light-on-surface-variant">
-                      Verifique o número <span id="vendTelefoneDisplay" class="font-medium text-light-on-surface">informado</span> e digite o código enviado
-                    </span>
-                  </div>
-                </div>
-                <button type="button" id="btnEnviarSms" class="send-code-btn self-start sm:self-auto shrink-0 px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-label text-label-md text-light-primary hover:bg-light-primary-container transition-colors" data-tipo="sms" data-status-target="sms-status">
-                  Enviar código SMS
-                </button>
-              </div>
-              <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-gutter-md">
-                <input type="text" id="vendSmsCodigo" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos" class="w-full sm:w-48 rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                <span id="sms-status" class="font-body text-body-sm text-light-on-surface-variant">Aguardando envio</span>
-              </div>
-            </div>
-
-            <!-- Verificação do e-mail -->
-            <div class="input-group rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col gap-gutter-sm">
-              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div class="flex items-center gap-gutter-sm">
-                  <span class="material-symbols-outlined text-title-lg text-light-primary shrink-0" aria-hidden="true">mark_email_read</span>
-                  <div class="flex flex-col">
-                    <span class="font-headline text-title-md text-light-on-surface">Verificação do e-mail</span>
-                    <span class="font-body text-body-sm text-light-on-surface-variant break-all">
-                      Confirmação do endereço eletrónico <span id="vendEmailDisplay" class="font-medium text-light-on-surface">informado</span>
-                    </span>
-                  </div>
-                </div>
-                <button type="button" id="btnEnviarEmail" class="send-code-btn self-start sm:self-auto shrink-0 px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface font-label text-label-md text-light-primary hover:bg-light-primary-container transition-colors" data-tipo="email" data-status-target="email-status">
-                  Enviar código
-                </button>
-              </div>
-              <div class="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-gutter-md">
-                <input type="text" id="vendEmailCodigo" inputmode="numeric" maxlength="6" required placeholder="Código de 6 dígitos" class="w-full sm:w-48 rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                <span id="email-status" class="font-body text-body-sm text-light-on-surface-variant">Aguardando envio</span>
-              </div>
-            </div>
-
             <!-- Verificação de identidade -->
             <div class="input-group flex flex-col gap-gutter-xs">
               <div class="flex items-center justify-between gap-2">
@@ -661,126 +617,6 @@ globalThis.tailwind.config = {
           input.type = isPassword ? 'text' : 'password';
           icon.textContent = isPassword ? 'visibility_off' : 'visibility';
           btn.setAttribute('aria-label', isPassword ? 'Ocultar senha' : 'Mostrar senha');
-        });
-      });
-
-      // Resetar estado de verificação caso o telefone ou e-mail sejam alterados no Passo 1
-      const vendTelInput = document.getElementById('vendTelefone');
-      const vendEmailInput = document.getElementById('vendEmail');
-      if (vendTelInput) {
-        vendTelInput.addEventListener('input', function () {
-          const smsCode = document.getElementById('vendSmsCodigo');
-          const smsStatus = document.getElementById('sms-status');
-          if (smsCode) smsCode.value = '';
-          if (smsStatus) {
-            smsStatus.textContent = 'Aguardando envio';
-            smsStatus.classList.remove('text-success', 'text-light-error');
-            smsStatus.classList.add('text-light-on-surface-variant');
-          }
-        });
-      }
-      if (vendEmailInput) {
-        vendEmailInput.addEventListener('input', function () {
-          const emailCode = document.getElementById('vendEmailCodigo');
-          const emailStatus = document.getElementById('email-status');
-          if (emailCode) emailCode.value = '';
-          if (emailStatus) {
-            emailStatus.textContent = 'Aguardando envio';
-            emailStatus.classList.remove('text-success', 'text-light-error');
-            emailStatus.classList.add('text-light-on-surface-variant');
-          }
-        });
-      }
-
-      // Enviar códigos de verificação reais (SMS / E-mail) para os contactos informados no Passo 1
-      document.querySelectorAll('.send-code-btn').forEach(function (btn) {
-        let timerInterval = null;
-        btn.addEventListener('click', async function () {
-          const tipo = btn.dataset.tipo;
-          const statusEl = document.getElementById(btn.dataset.statusTarget);
-          const destino = tipo === 'sms'
-            ? (document.getElementById('vendTelefone')?.value || '').trim()
-            : (document.getElementById('vendEmail')?.value || '').trim();
-
-          if (tipo === 'sms' && (typeof validarTelefone !== 'function' || !validarTelefone(destino))) {
-            if (typeof mostrarToast === 'function') {
-              mostrarToast('Informe um número de telefone válido no Passo 1 para receber o SMS.', 'error');
-            }
-            return;
-          }
-
-          if (tipo === 'email' && (typeof validarEmail !== 'function' || !validarEmail(destino))) {
-            if (typeof mostrarToast === 'function') {
-              mostrarToast('Informe um e-mail válido no Passo 1 para receber o código.', 'error');
-            }
-            return;
-          }
-
-          const textoPadrao = tipo === 'sms' ? 'Enviar código SMS' : 'Enviar código';
-          btn.disabled = true;
-          btn.textContent = 'A enviar...';
-
-          try {
-            const resp = await fetch(`${API_BASE_URL}/auth/enviar-codigo-registo`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ tipo, destino })
-            });
-            const json = await resp.json().catch(() => ({}));
-
-            if (!resp.ok) {
-              const erroMsg = json.detail || 'Não foi possível enviar o código de verificação.';
-              if (statusEl) {
-                statusEl.textContent = erroMsg;
-                statusEl.classList.remove('text-light-on-surface-variant', 'text-success');
-                statusEl.classList.add('text-light-error');
-              }
-              if (typeof mostrarToast === 'function') {
-                mostrarToast(erroMsg, 'error', 5000);
-              }
-              btn.disabled = false;
-              btn.textContent = textoPadrao;
-              return;
-            }
-
-            if (statusEl) {
-              statusEl.textContent = tipo === 'sms'
-                ? 'Código enviado por SMS! Verifique as suas mensagens.'
-                : 'Código enviado por e-mail! Verifique a sua caixa de entrada.';
-              statusEl.classList.remove('text-light-on-surface-variant', 'text-light-error');
-              statusEl.classList.add('text-success');
-            }
-
-            if (typeof mostrarToast === 'function') {
-              mostrarToast(json.mensagem || 'Código de verificação enviado.', 'success', 4500);
-            }
-
-            if (timerInterval) clearInterval(timerInterval);
-            let segundos = 30;
-            btn.textContent = `Reenviar (${segundos}s)`;
-            timerInterval = setInterval(function () {
-              segundos -= 1;
-              if (segundos <= 0) {
-                clearInterval(timerInterval);
-                timerInterval = null;
-                btn.disabled = false;
-                btn.textContent = 'Reenviar código';
-              } else {
-                btn.textContent = `Reenviar (${segundos}s)`;
-              }
-            }, 1000);
-          } catch (err) {
-            if (statusEl) {
-              statusEl.textContent = 'Erro de ligação ao enviar o código.';
-              statusEl.classList.remove('text-light-on-surface-variant', 'text-success');
-              statusEl.classList.add('text-light-error');
-            }
-            if (typeof mostrarToast === 'function') {
-              mostrarToast('Erro ao contactar o servidor para enviar o código.', 'error');
-            }
-            btn.disabled = false;
-            btn.textContent = textoPadrao;
-          }
         });
       });
     });

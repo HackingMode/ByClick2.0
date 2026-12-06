@@ -98,7 +98,12 @@ async function nextStep(current, next) {
     return;
   }
 
-  if (current === 'vstep3') {
+  const temVerificacaoOtp = Boolean(
+    document.getElementById('vendSmsCodigo') &&
+    document.getElementById('vendEmailCodigo')
+  );
+
+  if (current === 'vstep3' && temVerificacaoOtp) {
     const btn = document.getElementById('btnVstep3Seguinte');
     const htmlOriginal = btn ? btn.innerHTML : '';
     if (btn) {
@@ -138,6 +143,17 @@ async function nextStep(current, next) {
     stopFaceCameraWhenLeaving(current, next);
     if (next === 'vstep3') {
       atualizarResumoContatoVendedor();
+    }
+    if (next === 'estep3') {
+      setTimeout(() => {
+        if (!empresaMap) {
+          const mapInstances = initLeafletMap('empresaMap', 'companyLatitude', 'companyLongitude');
+          if (mapInstances) empresaMap = mapInstances;
+        }
+        if (empresaMap && empresaMap.map) {
+          empresaMap.map.invalidateSize();
+        }
+      }, 80);
     }
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -188,12 +204,15 @@ function validarEtapa(stepId) {
   inputs.forEach(input => {
     limparErroInput(input);
     
-    // Ignorar campos desativados ou explicitamente opcionais
-    if (input.disabled || input.classList.contains('optional')) return;
+    // Ignorar campos desativados
+    if (input.disabled) return;
     
     // Validar campos obrigatórios vazios
-    // O NIF é muitas vezes opcional, mas vamos forçar preenchimento ou tratar id="vendNif" como opcional se preferir
-    const isOptional = input.id.toLowerCase().includes('nif') || input.id.toLowerCase().includes('website');
+    const isOptional =
+      input.classList.contains('optional') ||
+      input.id === 'vendNif' ||
+      input.id === 'representativeNif' ||
+      input.id.toLowerCase().includes('website');
     if (!isOptional && input.value.trim() === '') {
       mostrarErroInput(input, 'Este campo é obrigatório');
       camposVazios = true;
@@ -269,6 +288,16 @@ function validarEtapa(stepId) {
         valido = false;
       }
     }
+
+    // Validacao extra para ano de fundacao da empresa
+    if (input.id === 'companyCreationDate' && input.type === 'number' && input.value.trim() !== '') {
+      const ano = Number(input.value.trim());
+      const anoAtual = new Date().getFullYear();
+      if (!Number.isInteger(ano) || ano < 1900 || ano > anoAtual) {
+        mostrarErroInput(input, `Informe um ano válido entre 1900 e ${anoAtual}`);
+        valido = false;
+      }
+    }
   });
 
   if (stepId === 'vstep2') {
@@ -293,6 +322,26 @@ function validarEtapa(stepId) {
         mostrarErroInput(dropzone, 'Fotografia do rosto é obrigatória');
       }
       mostrarToast('Envie a fotografia do rosto antes de continuar', 'error');
+      valido = false;
+    }
+  }
+
+  if (stepId === 'estep2') {
+    const actividadeRadios = step.querySelectorAll('input[name="companyActivity"]');
+    if (actividadeRadios.length > 0 && !step.querySelector('input[name="companyActivity"]:checked')) {
+      mostrarToast('Selecione a área de actividade da empresa', 'error');
+      valido = false;
+    }
+  }
+
+  if (stepId === 'estep3') {
+    const certidaoData = document.getElementById('companyCertidaoData');
+    if (certidaoData && !certidaoData.value) {
+      const dropzone = document.getElementById('certidaoDropzone');
+      if (dropzone) {
+        mostrarErroInput(dropzone, 'Anexe a Certidão do Registo Comercial em PDF');
+      }
+      mostrarToast('Anexe a Certidão do Registo Comercial (PDF) antes de continuar', 'error');
       valido = false;
     }
   }
@@ -466,7 +515,11 @@ loadPreview('facePhotoInput', 'facePreview', {
   dropzoneId: 'faceVerifyDropzone',
   maxBytes: 5 * 1024 * 1024
 });
-loadPreview('companyLogoInput', 'companyLogoPreview');
+loadPreview('companyLogoInput', 'companyLogoPreview', {
+  placeholderId: 'companyLogoIcon',
+  maxBytes: 5 * 1024 * 1024
+});
+loadPdfUpload('companyCertidaoInput', 'companyCertidaoData', 'certidao-filename', 'certidaoDropzone', 10 * 1024 * 1024);
 
 // Le o arquivo escolhido pelo usuario e mostra a imagem no elemento de preview.
 function loadPreview(inputId, imageId, options = {}) {
@@ -512,6 +565,51 @@ function loadPreview(inputId, imageId, options = {}) {
       reader.readAsDataURL(file);
     });
   }
+}
+
+function loadPdfUpload(inputId, hiddenDataId, labelId, dropzoneId, maxBytes = 10 * 1024 * 1024) {
+  const input = document.getElementById(inputId);
+  const hiddenInput = document.getElementById(hiddenDataId);
+  const labelEl = document.getElementById(labelId);
+  const dropzone = document.getElementById(dropzoneId);
+
+  if (!input || !hiddenInput) return;
+
+  input.addEventListener('change', function () {
+    const file = this.files && this.files[0];
+    if (!file) return;
+
+    const isPdf = file.type === 'application/pdf' || file.name.toLowerCase().endsWith('.pdf');
+    if (!isPdf) {
+      if (typeof mostrarToast === 'function') {
+        mostrarToast('Selecione apenas um ficheiro em formato PDF.', 'error');
+      }
+      this.value = '';
+      hiddenInput.value = '';
+      return;
+    }
+
+    if (file.size > maxBytes) {
+      if (typeof mostrarToast === 'function') {
+        mostrarToast('O ficheiro PDF deve ter no máximo 10 MB.', 'error');
+      }
+      this.value = '';
+      hiddenInput.value = '';
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = function (e) {
+      hiddenInput.value = e.target.result;
+      if (labelEl) {
+        labelEl.textContent = file.name;
+      }
+      if (dropzone) {
+        limparErroInput(dropzone);
+      }
+    };
+    reader.readAsDataURL(file);
+  });
 }
 
 function countWords(text) {
@@ -686,12 +784,17 @@ function coletarDadosVendedor() {
     tipo_loja: tipoLojaPorCategoria(categoriaSelecionada),
     foto_perfil: getBase64FromImage('sellerProfilePreview'),
     foto_rosto: valorPorId('facePhotoData') || getBase64FromImage('facePreview'),
-    codigo_sms: valorPorId('vendSmsCodigo') || null,
-    codigo_email: valorPorId('vendEmailCodigo') || null,
     aceitou_termos: termosEl && privacidadeEl ? (termosEl.checked && privacidadeEl.checked) : true,
     senha: valorPorId('vendSenha'),
     confirmar_senha: valorPorId('vendConfirmarSenha')
   };
+
+  if (document.getElementById('vendSmsCodigo')) {
+    dados.codigo_sms = valorPorId('vendSmsCodigo') || null;
+  }
+  if (document.getElementById('vendEmailCodigo')) {
+    dados.codigo_email = valorPorId('vendEmailCodigo') || null;
+  }
 
   if (document.getElementById('vendLatitude')) {
     dados.latitude = parseFloat(valorPorId('vendLatitude')) || null;
@@ -717,39 +820,98 @@ function valorPorId(id) {
 }
 
 function coletarDadosEmpresa() {
-  const categoria = valorPorId('companyCategory');
+  const activityEl = document.querySelector('input[name="companyActivity"]:checked');
+  const activity = activityEl ? activityEl.value : '';
+  const legacyCategory = valorPorId('companyCategory');
+  const legacyType = valorPorId('companyType');
 
-  return {
+  let tipoLoja = 'produtos';
+  let tipoEmpresa = legacyType || null;
+  let categoriaPrincipal = legacyCategory || null;
+
+  if (activity === 'comercio') {
+    tipoLoja = 'produtos';
+    tipoEmpresa = 'Comércio';
+    categoriaPrincipal = 'Comércio';
+  } else if (activity === 'servicos') {
+    tipoLoja = 'servicos';
+    tipoEmpresa = 'Prestadora de serviços';
+    categoriaPrincipal = 'Serviços';
+  } else if (activity === 'imobiliaria') {
+    tipoLoja = 'imobiliaria';
+    tipoEmpresa = 'Imobiliária';
+    categoriaPrincipal = 'Imobiliária';
+  } else if (legacyCategory) {
+    tipoLoja = tipoLojaPorCategoria(legacyCategory);
+  }
+
+  const criacaoBruta = valorPorId('companyCreationDate');
+  const dataCriacaoNorm = /^\d{4}$/.test(criacaoBruta) ? `${criacaoBruta}-01-01` : (criacaoBruta || null);
+  const rua = valorPorId('companyStreet');
+  const numeroEdificio = valorPorId('companyBuildingNumber');
+  const enderecoCompleto = [rua, numeroEdificio ? `nº ${numeroEdificio}` : ''].filter(Boolean).join(', ') || null;
+  const termosEl = document.getElementById('companyTermosPlataforma');
+  const privacidadeEl = document.getElementById('companyPoliticaPrivacidade');
+
+  const dados = {
     nome_empresa: valorPorId('companyName'),
     nif: valorPorId('companyNif'),
-    tipo_empresa: valorPorId('companyType'),
-    categoria_principal: categoria,
-    data_criacao: valorPorId('companyCreationDate') || null,
+    tipo_empresa: tipoEmpresa,
+    categoria_principal: categoriaPrincipal,
+    data_criacao: dataCriacaoNorm,
     provincia: valorPorId('companyProvince'),
     municipio: valorPorId('companyMunicipality'),
     latitude: parseFloat(valorPorId('companyLatitude')) || null,
     longitude: parseFloat(valorPorId('companyLongitude')) || null,
-    website: valorPorId('companyWebsite') || null,
     telefone: valorPorId('companyPhone'),
     email: valorPorId('companyEmail'),
     whatsapp: valorPorId('companyWhatsapp') || null,
-    representante_nome: valorPorId('representativeName'),
-    representante_cargo: valorPorId('representativeRole'),
-    representante_bi: valorPorId('representativeBi'),
-    representante_nif: valorPorId('representativeNif') || null,
-    representante_telefone: valorPorId('representativePhone') || null,
-    representante_email: valorPorId('representativeEmail') || null,
     descricao: valorPorId('companyDescription') || null,
-    iban: valorPorId('iban') || null,
-    titular_conta: valorPorId('accountHolder') || null,
-    numero_express: valorPorId('expressNumber') || null,
-    paypay_entidade: valorPorId('paypalEntity') || null,
-    paypay_referencia: valorPorId('paypalReference') || null,
+    aceitou_termos: termosEl && privacidadeEl ? (termosEl.checked && privacidadeEl.checked) : true,
     senha: valorPorId('companyPassword'),
     confirmar_senha: valorPorId('companyConfirmPassword'),
-    tipo_loja: tipoLojaPorCategoria(categoria),
+    tipo_loja: tipoLoja,
     foto_perfil: getBase64FromImage('companyLogoPreview')
   };
+
+  if (/^\d{4}$/.test(criacaoBruta)) {
+    dados.ano_fundacao = Number(criacaoBruta);
+  }
+  if (document.getElementById('companyAltPhone')) {
+    dados.telefone_alternativo = valorPorId('companyAltPhone') || null;
+  }
+  if (document.getElementById('companyDistrict')) {
+    dados.bairro = valorPorId('companyDistrict') || null;
+  }
+  if (enderecoCompleto) {
+    dados.endereco_completo = enderecoCompleto;
+  }
+  if (numeroEdificio) {
+    dados.numero_edificio = numeroEdificio;
+  }
+  if (document.getElementById('companyCertidaoData')) {
+    dados.certidao_comercial = valorPorId('companyCertidaoData') || null;
+  }
+  if (document.getElementById('companyWebsite')) {
+    dados.website = valorPorId('companyWebsite') || null;
+  }
+  if (document.getElementById('representativeName')) {
+    dados.representante_nome = valorPorId('representativeName') || null;
+    dados.representante_cargo = valorPorId('representativeRole') || null;
+    dados.representante_bi = valorPorId('representativeBi') || null;
+    dados.representante_nif = valorPorId('representativeNif') || null;
+    dados.representante_telefone = valorPorId('representativePhone') || null;
+    dados.representante_email = valorPorId('representativeEmail') || null;
+  }
+  if (document.getElementById('iban')) {
+    dados.iban = valorPorId('iban') || null;
+    dados.titular_conta = valorPorId('accountHolder') || null;
+    dados.numero_express = valorPorId('expressNumber') || null;
+    dados.paypay_entidade = valorPorId('paypalEntity') || null;
+    dados.paypay_referencia = valorPorId('paypalReference') || null;
+  }
+
+  return dados;
 }
 
 function validarFormularioCadastro(dados) {
@@ -861,20 +1023,46 @@ function validarFormularioEmpresa() {
   const obrigatorios = [
     ['Nome da empresa', dados.nome_empresa],
     ['NIF empresarial', dados.nif],
-    ['Tipo de empresa', dados.tipo_empresa],
-    ['Categoria principal', dados.categoria_principal],
-    ['Data de criacao da empresa', dados.data_criacao],
     ['Provincia', dados.provincia],
     ['Municipio', dados.municipio],
     ['Telefone empresarial', dados.telefone],
     ['Email empresarial', dados.email],
     ['WhatsApp empresarial', dados.whatsapp],
-    ['Nome do representante', dados.representante_nome],
-    ['Cargo do representante', dados.representante_cargo],
-    ['BI do representante', dados.representante_bi],
-    ['Telefone do representante', dados.representante_telefone],
-    ['Email do representante', dados.representante_email],
   ];
+
+  if (document.getElementById('companyType')) {
+    obrigatorios.push(['Tipo de empresa', dados.tipo_empresa]);
+  }
+  if (document.getElementById('companyCategory')) {
+    obrigatorios.push(['Categoria principal', dados.categoria_principal]);
+  }
+  if (document.getElementById('companyCreationDate')) {
+    obrigatorios.push(['Ano / Data de criacao da empresa', valorPorId('companyCreationDate')]);
+  }
+  if (document.getElementById('companyDescription')) {
+    obrigatorios.push(['Descricao da empresa', dados.descricao]);
+  }
+  if (document.getElementById('companyDistrict')) {
+    obrigatorios.push(['Distrito / Bairro', dados.bairro]);
+  }
+  if (document.getElementById('companyStreet')) {
+    obrigatorios.push(['Rua / Avenida', valorPorId('companyStreet')]);
+  }
+  if (document.getElementById('companyBuildingNumber')) {
+    obrigatorios.push(['Numero do edificio', valorPorId('companyBuildingNumber')]);
+  }
+  if (document.getElementById('companyCertidaoData')) {
+    obrigatorios.push(['Certidao do Registo Comercial (PDF)', dados.certidao_comercial]);
+  }
+  if (document.getElementById('representativeName')) {
+    obrigatorios.push(
+      ['Nome do representante', dados.representante_nome],
+      ['Cargo do representante', dados.representante_cargo],
+      ['BI do representante', dados.representante_bi],
+      ['Telefone do representante', dados.representante_telefone],
+      ['Email do representante', dados.representante_email]
+    );
+  }
 
   obrigatorios.forEach(([campo, valor]) => {
     if (estaVazio(valor)) {
@@ -894,12 +1082,33 @@ function validarFormularioEmpresa() {
     erros.push('Telefone empresarial invalido');
   }
 
+  if (!estaVazio(dados.telefone_alternativo) && !validarTelefone(dados.telefone_alternativo)) {
+    erros.push('Telefone alternativo invalido');
+  }
+
   if (!estaVazio(dados.whatsapp) && !validarTelefone(dados.whatsapp)) {
     erros.push('WhatsApp empresarial invalido');
   }
 
   if (!estaVazio(dados.representante_telefone) && !validarTelefone(dados.representante_telefone)) {
     erros.push('Telefone do representante invalido');
+  }
+
+  const termosEl = document.getElementById('companyTermosPlataforma');
+  const privacidadeEl = document.getElementById('companyPoliticaPrivacidade');
+  if (termosEl) {
+    limparErroInput(termosEl);
+    if (!termosEl.checked) {
+      mostrarErroInput(termosEl, 'Aceite os termos e condições');
+      erros.push('Aceite os termos e condições para continuar');
+    }
+  }
+  if (privacidadeEl) {
+    limparErroInput(privacidadeEl);
+    if (!privacidadeEl.checked) {
+      mostrarErroInput(privacidadeEl, 'Aceite a política de privacidade');
+      erros.push('Aceite a política de privacidade para continuar');
+    }
   }
 
   if (estaVazio(dados.senha)) {
@@ -1121,6 +1330,13 @@ document.addEventListener('DOMContentLoaded', function() {
 // Map Initialization variables
 let vendedorMap, empresaMap;
 
+function atualizarCoordsTexto(lat, lng) {
+  const coordsEl = document.getElementById('map-coords');
+  if (coordsEl) {
+    coordsEl.textContent = `${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+  }
+}
+
 function initLeafletMap(mapId, latId, lngId, defaultLat = -8.839988, defaultLng = 13.289437) {
   const mapElement = document.getElementById(mapId);
   if (!mapElement || typeof L === 'undefined') return null;
@@ -1131,12 +1347,24 @@ function initLeafletMap(mapId, latId, lngId, defaultLat = -8.839988, defaultLng 
     attribution: '© OpenStreetMap'
   }).addTo(map);
 
-  const marker = L.marker([defaultLat, defaultLng], {draggable: true}).addTo(map);
-  
-  marker.on('dragend', function(event){
+  const marker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(map);
+
+  const syncPosition = (lat, lng) => {
+    const latInput = document.getElementById(latId);
+    const lngInput = document.getElementById(lngId);
+    if (latInput) latInput.value = lat;
+    if (lngInput) lngInput.value = lng;
+    atualizarCoordsTexto(lat, lng);
+  };
+
+  marker.on('dragend', function () {
     const position = marker.getLatLng();
-    document.getElementById(latId).value = position.lat;
-    document.getElementById(lngId).value = position.lng;
+    syncPosition(position.lat, position.lng);
+  });
+
+  map.on('click', function (e) {
+    marker.setLatLng(e.latlng);
+    syncPosition(e.latlng.lat, e.latlng.lng);
   });
 
   return { map, marker };
@@ -1150,11 +1378,14 @@ function obterMinhaLocalizacao(mapObj, latId, lngId) {
         const lng = position.coords.longitude;
         mapObj.map.setView([lat, lng], 15);
         mapObj.marker.setLatLng([lat, lng]);
-        document.getElementById(latId).value = lat;
-        document.getElementById(lngId).value = lng;
+        const latInput = document.getElementById(latId);
+        const lngInput = document.getElementById(lngId);
+        if (latInput) latInput.value = lat;
+        if (lngInput) lngInput.value = lng;
+        atualizarCoordsTexto(lat, lng);
         mostrarToast('Localização obtida com sucesso!', 'success');
       },
-      (error) => {
+      () => {
         mostrarToast('Não foi possível obter a sua localização. Por favor, arraste o marcador.', 'error');
       }
     );

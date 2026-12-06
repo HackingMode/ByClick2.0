@@ -1,3 +1,4 @@
+import { carregarEnv } from './src/env.js';
 import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import path from 'node:path';
@@ -5,6 +6,11 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
+import {
+  enviarCodigoSmsTwilio,
+  isTwilioCredenciaisDefinidas,
+  TwilioServiceError,
+} from './src/services/twilioService.js';
 import {
   store,
   JWT_SECRET,
@@ -14,6 +20,7 @@ import {
   variantesTelefoneAngola,
   calcularDistanciaKm,
   saveBase64Image,
+  saveBase64Pdf,
   StatusPedido,
 } from './src/store.js';
 
@@ -129,6 +136,7 @@ function compararOtpHash(codigoInformado: string, hashArmazenado: string): boole
 }
 
 async function enviarEmailOtpReal(destinatario: string, codigo: string): Promise<void> {
+  carregarEnv();
   const host = process.env.SMTP_HOST?.trim();
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
@@ -166,38 +174,19 @@ async function enviarEmailOtpReal(destinatario: string, codigo: string): Promise
 }
 
 async function enviarSmsOtpReal(telefoneNormalizado: string, codigo: string): Promise<void> {
-  const twilioSid = process.env.TWILIO_ACCOUNT_SID?.trim();
-  const twilioToken = process.env.TWILIO_AUTH_TOKEN?.trim();
-  const twilioFrom = process.env.TWILIO_FROM?.trim();
-  const smsApiUrl = process.env.SMS_API_URL?.trim();
-  const smsApiKey = process.env.SMS_API_KEY?.trim();
+  carregarEnv();
 
-  const mensagem = `ByClick: O seu código de verificação é ${codigo}. Válido por 15 minutos.`;
-  const destinoE164 = `+${telefoneNormalizado}`;
-
-  if (twilioSid && twilioToken && twilioFrom) {
-    const auth = Buffer.from(`${twilioSid}:${twilioToken}`).toString('base64');
-    const body = new URLSearchParams({
-      To: destinoE164,
-      From: twilioFrom,
-      Body: mensagem,
-    });
-    const resp = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${encodeURIComponent(twilioSid)}/Messages.json`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Basic ${auth}`,
-        'Content-Type': 'application/x-www-form-urlencoded',
-      },
-      body: body.toString(),
-    });
-    if (!resp.ok) {
-      const errTxt = await resp.text();
-      throw new Error(`SMS_PROVIDER_ERROR:${errTxt}`);
-    }
+  if (isTwilioCredenciaisDefinidas()) {
+    await enviarCodigoSmsTwilio(telefoneNormalizado, codigo);
     return;
   }
 
+  const smsApiUrl = process.env.SMS_API_URL?.trim();
+  const smsApiKey = process.env.SMS_API_KEY?.trim();
+
   if (smsApiUrl) {
+    const destinoE164 = `+${telefoneNormalizado}`;
+    const mensagem = `ByClick: O seu código de verificação é ${codigo}. Válido por 15 minutos.`;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
     if (smsApiKey) {
       headers.Authorization = `Bearer ${smsApiKey}`;
@@ -214,7 +203,8 @@ async function enviarSmsOtpReal(telefoneNormalizado: string, codigo: string): Pr
     return;
   }
 
-  throw new Error('SMS_NAO_CONFIGURADO');
+  // Dispara erro padronizado da Twilio quando nenhum provedor está configurado
+  await enviarCodigoSmsTwilio(telefoneNormalizado, codigo);
 }
 
 function validarParCodigosPreRegisto(
@@ -475,13 +465,20 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
     return res.status(400).json({ detail: 'Este nome de loja ja existe' });
   }
 
-  const validacaoCodigos = validarParCodigosPreRegisto(
-    telNorm,
-    String(d.codigo_sms || '').trim(),
-    email,
-    String(d.codigo_email || '').trim()
-  );
-  if (!validacaoCodigos.ok) {
+  const verificarCodigosOtp =
+    (d.codigo_sms !== undefined && d.codigo_sms !== null) ||
+    (d.codigo_email !== undefined && d.codigo_email !== null);
+
+  const validacaoCodigos = verificarCodigosOtp
+    ? validarParCodigosPreRegisto(
+        telNorm,
+        String(d.codigo_sms || '').trim(),
+        email,
+        String(d.codigo_email || '').trim()
+      )
+    : null;
+
+  if (validacaoCodigos && !validacaoCodigos.ok) {
     return res.status(validacaoCodigos.status).json({
       detail: validacaoCodigos.detail,
       campo: validacaoCodigos.campo,
@@ -513,13 +510,15 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
     tipo_utilizador: 'vendedor',
     ativo: true,
     email_verificado: true,
-    telefone_verificado: true,
+    telefone_verificado: Boolean(validacaoCodigos),
     criado_em: now,
   };
   store.utilizadores.push(user);
 
-  validacaoCodigos.smsEntry.usado = true;
-  validacaoCodigos.emailEntry.usado = true;
+  if (validacaoCodigos) {
+    validacaoCodigos.smsEntry.usado = true;
+    validacaoCodigos.emailEntry.usado = true;
+  }
 
   if (d.provincia || d.municipio) {
     store.enderecos.push({
@@ -583,6 +582,21 @@ app.post('/api/v1/auth/registar-empresa', (req, res) => {
   } catch {
     return res.status(422).json({ detail: 'Número de telefone inválido' });
   }
+  let whatsappNorm: string | null = null;
+  if (d.whatsapp) {
+    try {
+      whatsappNorm = normalizarTelefoneAngola(d.whatsapp);
+    } catch {
+      return res.status(422).json({ detail: 'Número do WhatsApp inválido' });
+    }
+  }
+  if (d.telefone_alternativo) {
+    try {
+      normalizarTelefoneAngola(d.telefone_alternativo);
+    } catch {
+      return res.status(422).json({ detail: 'Número de telefone alternativo inválido' });
+    }
+  }
 
   const email = String(d.email).trim().toLowerCase();
   const baseUser =
@@ -628,11 +642,17 @@ app.post('/api/v1/auth/registar-empresa', (req, res) => {
     utilizador_id: id,
     provincia: d.provincia || 'Luanda',
     municipio: d.municipio || 'Luanda',
+    bairro: d.bairro || null,
+    endereco_completo: d.endereco_completo || null,
     latitude: d.latitude ?? null,
     longitude: d.longitude ?? null,
     nif: d.nif || null,
     criado_em: now,
   });
+
+  const certidaoUrl = d.certidao_comercial
+    ? saveBase64Pdf(d.certidao_comercial, `empresa/${id}`, 'certidao')
+    : null;
 
   store.perfisVendedor.push({
     id: store.genId('vendedor'),
@@ -641,6 +661,9 @@ app.post('/api/v1/auth/registar-empresa', (req, res) => {
     descricao_loja: d.descricao || null,
     tipo_vendedor: 'empresa',
     tipo_loja: d.tipo_loja || 'ambos',
+    whatsapp: whatsappNorm,
+    certidao_comercial_url: certidaoUrl,
+    aceitou_termos: d.aceitou_termos !== false,
     verificado: false,
     ativo: true,
     avaliacao_media: 0,
@@ -730,6 +753,11 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
       await enviarSmsOtpReal(destinoNormalizado, codigo);
     }
   } catch (err) {
+    if (err instanceof TwilioServiceError) {
+      return res.status(err.httpStatus).json({
+        detail: err.message,
+      });
+    }
     const msg = err instanceof Error ? err.message : '';
     if (msg === 'SMTP_NAO_CONFIGURADO') {
       return res.status(503).json({
@@ -738,7 +766,7 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
     }
     if (msg === 'SMS_NAO_CONFIGURADO') {
       return res.status(503).json({
-        detail: 'Serviço de envio de SMS não configurado no servidor. Configure TWILIO_* ou SMS_API_URL no .env.',
+        detail: 'Serviço de envio de SMS não configurado no servidor. Configure TWILIO_ACCOUNT_SID e TWILIO_AUTH_TOKEN no .env.',
       });
     }
     console.error(`Erro ao enviar código ${canal} para ${destinoNormalizado}:`, err);

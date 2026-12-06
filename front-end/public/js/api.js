@@ -241,30 +241,64 @@ async function registarEmpresa(dados) {
       data_criacao: dados.data_criacao || null,
       provincia: dados.provincia,
       municipio: dados.municipio,
-      website: dados.website || null,
       telefone: normalizarTelefone(dados.telefone),
       email: dados.email,
-      whatsapp: dados.whatsapp ? normalizarTelefone(dados.whatsapp) : null,
-      representante_nome: dados.representante_nome,
-      representante_cargo: dados.representante_cargo,
-      representante_bi: dados.representante_bi,
-      representante_nif: dados.representante_nif || null,
-      representante_telefone: dados.representante_telefone ? normalizarTelefone(dados.representante_telefone) : null,
-      representante_email: dados.representante_email || null,
       descricao: valorOuNull(dados.descricao),
-      iban: dados.iban || null,
-      titular_conta: dados.titular_conta || null,
-      numero_express: dados.numero_express || null,
-      paypay_entidade: dados.paypay_entidade || null,
-      paypay_referencia: dados.paypay_referencia || null,
       senha: dados.senha,
       confirmar_senha: dados.confirmar_senha,
       nome_utilizador: dados.nome_utilizador || null,
       tipo_loja: dados.tipo_loja || 'ambos'
     };
+
+    if (dados.whatsapp) {
+      payload.whatsapp = normalizarTelefone(dados.whatsapp);
+    }
+    if (dados.telefone_alternativo) {
+      payload.telefone_alternativo = normalizarTelefone(dados.telefone_alternativo);
+    }
+    if (dados.ano_fundacao !== undefined && dados.ano_fundacao !== null) {
+      payload.ano_fundacao = dados.ano_fundacao;
+    }
+    if (dados.bairro) {
+      payload.bairro = dados.bairro;
+    }
+    if (dados.endereco_completo) {
+      payload.endereco_completo = dados.endereco_completo;
+    }
+    if (dados.numero_edificio) {
+      payload.numero_edificio = dados.numero_edificio;
+    }
+    if (dados.latitude !== undefined && dados.latitude !== null) {
+      payload.latitude = dados.latitude;
+    }
+    if (dados.longitude !== undefined && dados.longitude !== null) {
+      payload.longitude = dados.longitude;
+    }
+    if (dados.website) {
+      payload.website = dados.website;
+    }
     if (dados.foto_perfil) {
       payload.foto_perfil = dados.foto_perfil;
     }
+    if (dados.certidao_comercial) {
+      payload.certidao_comercial = dados.certidao_comercial;
+    }
+    if (dados.aceitou_termos !== undefined) {
+      payload.aceitou_termos = Boolean(dados.aceitou_termos);
+    }
+    if (dados.representante_nome) payload.representante_nome = dados.representante_nome;
+    if (dados.representante_cargo) payload.representante_cargo = dados.representante_cargo;
+    if (dados.representante_bi) payload.representante_bi = dados.representante_bi;
+    if (dados.representante_nif) payload.representante_nif = dados.representante_nif;
+    if (dados.representante_telefone) {
+      payload.representante_telefone = normalizarTelefone(dados.representante_telefone);
+    }
+    if (dados.representante_email) payload.representante_email = dados.representante_email;
+    if (dados.iban) payload.iban = dados.iban;
+    if (dados.titular_conta) payload.titular_conta = dados.titular_conta;
+    if (dados.numero_express) payload.numero_express = dados.numero_express;
+    if (dados.paypay_entidade) payload.paypay_entidade = dados.paypay_entidade;
+    if (dados.paypay_referencia) payload.paypay_referencia = dados.paypay_referencia;
 
     const response = await postComToleranciaSchema('/auth/registar-empresa', payload);
 

@@ -1,3 +1,4 @@
+import './env.js';
 import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -69,6 +70,7 @@ export interface PerfilVendedor {
   whatsapp?: string | null;
   numero_bi?: string | null;
   foto_rosto_url?: string | null;
+  certidao_comercial_url?: string | null;
   aceitou_termos?: boolean;
   verificado: boolean;
   ativo: boolean;
@@ -333,6 +335,25 @@ export function saveBase64Image(base64Str: string, subDir: string, prefix: strin
     const targetDir = path.resolve(process.cwd(), 'imagens', safeSubDir);
     fs.mkdirSync(targetDir, { recursive: true });
     const filename = `${prefix}_${Date.now()}.${ext}`;
+    fs.writeFileSync(path.join(targetDir, filename), data);
+    return `/imagens/${safeSubDir}/${filename}`;
+  } catch {
+    return base64Str;
+  }
+}
+
+export function saveBase64Pdf(base64Str: string, subDir: string, prefix: string): string {
+  if (!base64Str || !base64Str.startsWith('data:application/pdf')) {
+    return base64Str;
+  }
+  try {
+    const matches = base64Str.match(/^data:application\/pdf[^;]*;base64,(.+)$/);
+    if (!matches) return base64Str;
+    const data = Buffer.from(matches[1], 'base64');
+    const safeSubDir = subDir.replace(/[^a-zA-Z0-9/_-]/g, '');
+    const targetDir = path.resolve(process.cwd(), 'imagens', safeSubDir);
+    fs.mkdirSync(targetDir, { recursive: true });
+    const filename = `${prefix}_${Date.now()}.pdf`;
     fs.writeFileSync(path.join(targetDir, filename), data);
     return `/imagens/${safeSubDir}/${filename}`;
   } catch {
