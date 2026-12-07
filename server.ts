@@ -23,6 +23,7 @@ import {
   saveBase64Pdf,
   StatusPedido,
 } from './src/store.js';
+import { parseNominatimAddress } from './src/utils/angolaGeo.js';
 
 const app = express();
 const PORT = 3000;
@@ -313,6 +314,32 @@ app.get('/api/v1/localidades/provincias/:provinciaId/municipios', (req, res) => 
   return res.json(muns);
 });
 
+app.get('/api/v1/localidades/reverse', async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lon = Number(req.query.lon);
+  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
+    return res.status(422).json({ detail: 'Coordenadas inválidas' });
+  }
+  const knownProvincias = store.provincias.map((p) => p.nome);
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=pt&addressdetails=1`;
+    const resp = await fetch(url, {
+      headers: { 'User-Agent': 'ByClick-Marketplace/1.0' },
+      signal: AbortSignal.timeout(3000),
+    });
+    if (resp.ok) {
+      const json = (await resp.json()) as {
+        address?: Record<string, string | undefined>;
+        display_name?: string;
+      };
+      return res.json(parseNominatimAddress(json, lat, lon, knownProvincias));
+    }
+  } catch {
+    // Fallback determinístico em Angola quando offline/limitado
+  }
+  return res.json(parseNominatimAddress(null, lat, lon, knownProvincias));
+});
+
 // ─────────────────────────── CATEGORIAS ───────────────────────────
 
 app.get('/api/v1/categorias', (req, res) => {
@@ -494,7 +521,7 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
     });
   }
 
-  const tipoLojaBruto = String(d.tipo_loja || 'produtos').toLowerCase();
+  const tipoLojaBruto = String(d.tipo_loja || 'ambos').toLowerCase();
   const tipoLojaNorm =
     tipoLojaBruto === 'imoveis' || tipoLojaBruto === 'imobiliaria'
       ? ('imobiliaria' as const)
@@ -564,13 +591,19 @@ app.post('/api/v1/auth/registar-vendedor', (req, res) => {
     criado_em: now,
   });
 
+  const tokenPayload = { sub: String(user.id), tipo: user.tipo_utilizador };
   return res.status(201).json({
-    mensagem: 'Registo efectuado com sucesso. Já pode iniciar sessão.',
+    mensagem: 'Registo efectuado com sucesso! A redirecionar para o painel do vendedor.',
     utilizador_id: id,
     tipo_utilizador: 'vendedor',
+    tipo_vendedor: 'individual',
+    tipo_loja: tipoLojaNorm,
     numero_telefone: telNorm,
     nome_loja: nomeLoja,
     email_enviado: false,
+    access_token: createToken(tokenPayload, '24h'),
+    refresh_token: createToken(tokenPayload, '7d'),
+    token_type: 'bearer',
   });
 });
 
@@ -1031,6 +1064,9 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
       const dono = donoByLoja(s.vendedor_id);
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const cat = store.categorias.find((c) => c.id === s.categoria_id);
+      const locaisTexto = Array.isArray(s.locais_prestacao)
+        ? s.locais_prestacao.flatMap((l) => [l.provincia, l.municipio]).filter(Boolean).join(' ')
+        : '';
       const textoBusca = [
         s.nome,
         s.descricao,
@@ -1039,6 +1075,7 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         end?.municipio,
         end?.provincia,
         end?.bairro,
+        locaisTexto,
       ]
         .filter(Boolean)
         .join(' ')
@@ -1047,6 +1084,16 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
       if (maxPreco !== null && !Number.isNaN(maxPreco) && s.preco_base > maxPreco) continue;
       const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
       if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
+        continue;
+      }
+      if (
+        lat !== null &&
+        lon !== null &&
+        s.raio_atuacao_km != null &&
+        s.raio_atuacao_km > 0 &&
+        dist !== null &&
+        dist > s.raio_atuacao_km
+      ) {
         continue;
       }
       resultados.push({
@@ -1272,6 +1319,14 @@ app.post('/api/v1/servicos', authMiddleware, (req: AuthRequest, res) => {
     return res.status(422).json({ detail: 'Nome e preço base positivo são obrigatórios' });
   }
   const id = store.genId('servico');
+  const locaisPrestacao = Array.isArray(d.locais_prestacao)
+    ? d.locais_prestacao
+        .filter((l: { provincia?: string }) => l && l.provincia)
+        .map((l: { provincia: string; municipio?: string | null }) => ({
+          provincia: String(l.provincia).trim(),
+          municipio: l.municipio ? String(l.municipio).trim() : null,
+        }))
+    : null;
   const servico = {
     id,
     vendedor_id: loja.id,
@@ -1280,6 +1335,8 @@ app.post('/api/v1/servicos', authMiddleware, (req: AuthRequest, res) => {
     descricao: d.descricao ?? null,
     preco_base: Number(d.preco_base),
     duracao_estimada: d.duracao_estimada ?? null,
+    raio_atuacao_km: d.raio_atuacao_km ? Number(d.raio_atuacao_km) : null,
+    locais_prestacao: locaisPrestacao && locaisPrestacao.length > 0 ? locaisPrestacao : null,
     disponivel_online: Boolean(d.disponivel_online),
     disponivel_presencial: d.disponivel_presencial !== false,
     ativo: true,
@@ -1308,6 +1365,12 @@ app.put('/api/v1/servicos/:id', authMiddleware, (req: AuthRequest, res) => {
   if (d.descricao !== undefined) servico.descricao = d.descricao;
   if (d.preco_base !== undefined) servico.preco_base = Number(d.preco_base);
   if (d.duracao_estimada !== undefined) servico.duracao_estimada = d.duracao_estimada;
+  if (d.raio_atuacao_km !== undefined) {
+    servico.raio_atuacao_km = d.raio_atuacao_km ? Number(d.raio_atuacao_km) : null;
+  }
+  if (d.locais_prestacao !== undefined) {
+    servico.locais_prestacao = Array.isArray(d.locais_prestacao) ? d.locais_prestacao : null;
+  }
   if (d.disponivel_online !== undefined) servico.disponivel_online = Boolean(d.disponivel_online);
   if (d.disponivel_presencial !== undefined) servico.disponivel_presencial = Boolean(d.disponivel_presencial);
   if (d.categoria_id !== undefined) servico.categoria_id = d.categoria_id ? Number(d.categoria_id) : null;
@@ -1333,6 +1396,7 @@ app.delete('/api/v1/servicos/:id', authMiddleware, (req: AuthRequest, res) => {
 function buildDashboardStats(vendedorId: number, avaliacaoMedia: number) {
   const prods = store.produtos.filter((p) => p.vendedor_id === vendedorId && p.ativo);
   const servs = store.servicos.filter((s) => s.vendedor_id === vendedorId && s.ativo);
+  const imoveis = store.imoveis.filter((i) => i.vendedor_id === vendedorId && i.ativo);
 
   const catMap = new Map<string, number>();
   for (const p of prods) {
@@ -1343,12 +1407,18 @@ function buildDashboardStats(vendedorId: number, avaliacaoMedia: number) {
     const c = store.categorias.find((cat) => cat.id === s.categoria_id)?.nome || 'Serviços';
     catMap.set(c, (catMap.get(c) || 0) + 1);
   }
+  if (imoveis.length > 0) {
+    catMap.set('Imóveis', (catMap.get('Imóveis') || 0) + imoveis.length);
+  }
 
   const pedidosProd = store.pedidos.filter((p) => p.itens.some((i) => i.vendedor_id === vendedorId));
   const pedidosServ = store.pedidosServico.filter((ps) => {
     const s = store.servicos.find((srv) => srv.id === ps.servico_id);
     return s?.vendedor_id === vendedorId;
   });
+  const imovelIds = new Set(imoveis.map((i) => i.id));
+  const propostasImov = store.propostasImovel.filter((pr) => imovelIds.has(pr.imovel_id));
+  const avaliacoesCount = store.avaliacoes.filter((a) => a.vendedor_id === vendedorId).length;
 
   const receitaMes =
     pedidosProd
@@ -1362,10 +1432,16 @@ function buildDashboardStats(vendedorId: number, avaliacaoMedia: number) {
 
   const catLabels = Array.from(catMap.keys());
   const catData = Array.from(catMap.values());
+  const totalSolicitacoes = pedidosProd.length + pedidosServ.length + propostasImov.length;
 
   return {
     produtos_count: prods.length,
     servicos_count: servs.length,
+    imoveis_count: imoveis.length,
+    anuncios_count: prods.length + servs.length + imoveis.length,
+    propostas_imoveis_count: propostasImov.length,
+    solicitacoes_count: totalSolicitacoes,
+    avaliacoes_count: avaliacoesCount,
     pedidos_mes: pedidosProd.length + pedidosServ.length,
     receita_mes: receitaMes,
     avaliacao_media: avaliacaoMedia || 0,
@@ -1373,7 +1449,7 @@ function buildDashboardStats(vendedorId: number, avaliacaoMedia: number) {
       pedidosProd.filter((p) => p.status === 'entregue').length +
       pedidosServ.filter((ps) => ps.status === 'entregue').length,
     grafico_vendas: [0, 0, 0, 0, 0, 0, 0, 0, receitaMes],
-    grafico_pedidos: [0, 0, 0, 0, 0, 0, pedidosProd.length + pedidosServ.length],
+    grafico_pedidos: [0, 0, 0, 0, 0, 0, totalSolicitacoes],
     grafico_categorias: {
       labels: catLabels.length ? catLabels : ['Sem categorias'],
       data: catData.length ? catData : [0],
@@ -2097,36 +2173,88 @@ app.post('/api/v1/imoveis', authMiddleware, (req: AuthRequest, res) => {
   const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
   if (!loja) return res.status(403).json({ detail: 'Apenas vendedores podem criar imóveis' });
   const d = req.body || {};
+  if (!d.titulo || !(Number(d.preco) > 0)) {
+    return res.status(422).json({ detail: 'Título e preço positivo são obrigatórios' });
+  }
+  const finalidadeRaw = String(d.finalidade || 'venda').toLowerCase();
+  const finalidadeNorm: 'venda' | 'aluguer' =
+    finalidadeRaw === 'arrendamento' || finalidadeRaw === 'aluguer' ? 'aluguer' : 'venda';
   const now = new Date().toISOString();
+  const imovelId = store.genId('imovel');
   const imovel = {
-    id: store.genId('imovel'),
+    id: imovelId,
     vendedor_id: loja.id,
-    titulo: d.titulo,
+    titulo: String(d.titulo).trim(),
     descricao: d.descricao ?? null,
     preco: Number(d.preco),
     moeda: d.moeda || 'AOA',
-    finalidade: d.finalidade || 'venda',
+    finalidade: finalidadeNorm,
     tipo_imovel: d.tipo_imovel || 'apartamento',
     tipologia: d.tipologia ?? null,
     quartos: d.quartos ?? null,
     casas_de_banho: d.casas_de_banho ?? null,
-    area_m2: d.area_m2 ?? null,
+    area_m2: d.area_m2 !== undefined && d.area_m2 !== null && d.area_m2 !== '' ? Number(d.area_m2) : null,
     provincia: d.provincia ?? null,
     municipio: d.municipio ?? null,
     bairro: d.bairro ?? null,
     endereco_completo: d.endereco_completo ?? null,
-    latitude: d.latitude ?? null,
-    longitude: d.longitude ?? null,
+    latitude: d.latitude !== undefined && d.latitude !== null && d.latitude !== '' ? Number(d.latitude) : null,
+    longitude: d.longitude !== undefined && d.longitude !== null && d.longitude !== '' ? Number(d.longitude) : null,
     ativo: true,
     destaque: false,
     avaliacao_media: 0,
     total_avaliacoes: 0,
     criado_em: now,
     atualizado_em: now,
-    imagens: [],
+    imagens: d.imagem
+      ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `imoveis/${imovelId}`, 'capa'), principal: true }]
+      : [],
   };
   store.imoveis.push(imovel);
+  return res.status(201).json(imovel);
+});
+
+app.put('/api/v1/imoveis/:id', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
+  const imovel = store.imoveis.find(
+    (im) => im.id === Number(req.params.id) && im.vendedor_id === loja.id && im.ativo
+  );
+  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado ou sem permissão' });
+
+  const d = req.body || {};
+  if (d.titulo !== undefined) imovel.titulo = String(d.titulo).trim();
+  if (d.descricao !== undefined) imovel.descricao = d.descricao;
+  if (d.preco !== undefined) imovel.preco = Number(d.preco);
+  if (d.finalidade !== undefined) {
+    const finalidadeRaw = String(d.finalidade).toLowerCase();
+    imovel.finalidade = finalidadeRaw === 'arrendamento' || finalidadeRaw === 'aluguer' ? 'aluguer' : 'venda';
+  }
+  if (d.tipo_imovel !== undefined) imovel.tipo_imovel = d.tipo_imovel;
+  if (d.tipologia !== undefined) imovel.tipologia = d.tipologia;
+  if (d.area_m2 !== undefined) imovel.area_m2 = d.area_m2 ? Number(d.area_m2) : null;
+  if (d.provincia !== undefined) imovel.provincia = d.provincia;
+  if (d.municipio !== undefined) imovel.municipio = d.municipio;
+  if (d.bairro !== undefined) imovel.bairro = d.bairro;
+  if (d.endereco_completo !== undefined) imovel.endereco_completo = d.endereco_completo;
+  if (d.latitude !== undefined) imovel.latitude = d.latitude ? Number(d.latitude) : null;
+  if (d.longitude !== undefined) imovel.longitude = d.longitude ? Number(d.longitude) : null;
+  if (d.imagem) {
+    imovel.imagens = [
+      { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `imoveis/${imovel.id}`, 'capa'), principal: true },
+    ];
+  }
+  imovel.atualizado_em = new Date().toISOString();
   return res.json(imovel);
+});
+
+app.delete('/api/v1/imoveis/:id', authMiddleware, (req: AuthRequest, res) => {
+  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
+  const imovel = store.imoveis.find((im) => im.id === Number(req.params.id) && im.vendedor_id === loja.id);
+  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado ou sem permissão' });
+  imovel.ativo = false;
+  return res.status(204).send();
 });
 
 app.post('/api/v1/imoveis/:id/propostas', authMiddleware, (req: AuthRequest, res) => {

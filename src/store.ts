@@ -116,6 +116,11 @@ export interface Produto {
   imagens: ImagemItem[];
 }
 
+export interface LocalPrestacao {
+  provincia: string;
+  municipio?: string | null;
+}
+
 export interface Servico {
   id: number;
   vendedor_id: number;
@@ -124,6 +129,8 @@ export interface Servico {
   descricao?: string | null;
   preco_base: number;
   duracao_estimada?: string | null;
+  raio_atuacao_km?: number | null;
+  locais_prestacao?: LocalPrestacao[] | null;
   disponivel_online: boolean;
   disponivel_presencial: boolean;
   ativo: boolean;

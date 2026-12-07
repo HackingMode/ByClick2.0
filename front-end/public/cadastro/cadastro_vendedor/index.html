@@ -173,11 +173,6 @@ globalThis.tailwind.config = {
     .step.active { display: flex; flex-direction: column; }
     .input-error { border-color: #BA1A1A !important; }
     .error-message { color: #BA1A1A; font-size: 12px; line-height: 16px; margin-top: 2px; }
-    .categoria-card input:checked ~ div .categoria-dot {
-      border-color: #A13303;
-      background-color: #A13303;
-      box-shadow: inset 0 0 0 2px #FFFFFF;
-    }
   </style>
 </head>
 <body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
@@ -337,8 +332,8 @@ globalThis.tailwind.config = {
           </div>
         </div>
 
-        <!-- ==================== PASSO 2: PERFIL DE ATUAÇÃO E FOTOGRAFIA ==================== -->
-        <div class="step w-full max-w-[680px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep2">
+        <!-- ==================== PASSO 2: PERFIL E FOTOGRAFIA ==================== -->
+        <div class="step w-full max-w-[600px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep2">
           <!-- Step Indicator -->
           <div class="flex flex-col gap-gutter-sm">
             <div class="flex items-center justify-between">
@@ -354,49 +349,14 @@ globalThis.tailwind.config = {
 
           <div class="flex flex-col gap-gutter-xs">
             <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
-              Perfil de atuação e fotografia
+              Perfil e fotografia
             </h2>
             <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Escolha sua categoria principal, apresente o que você oferece e adicione sua foto de perfil.
+              Apresente o que você oferece e adicione sua foto de perfil.
             </p>
           </div>
 
           <div class="flex flex-col gap-gutter-lg">
-            <!-- Categoria principal -->
-            <div class="input-group flex flex-col gap-gutter-sm">
-              <span class="font-label text-label-md text-light-on-surface">Categoria principal em que pretende atuar</span>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-                <label class="categoria-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
-                  <input type="radio" name="vendCategoria" value="produtos" checked class="sr-only">
-                  <div class="flex items-center justify-between">
-                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">inventory_2</span>
-                    <span class="categoria-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
-                  </div>
-                  <span class="font-headline text-title-md text-light-on-surface">Produtos</span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">Venda ou aluguel de itens e equipamentos.</span>
-                </label>
-
-                <label class="categoria-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
-                  <input type="radio" name="vendCategoria" value="servicos" class="sr-only">
-                  <div class="flex items-center justify-between">
-                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">handyman</span>
-                    <span class="categoria-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
-                  </div>
-                  <span class="font-headline text-title-md text-light-on-surface">Serviços</span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">Prestação de serviços segundo suas competências.</span>
-                </label>
-
-                <label class="categoria-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
-                  <input type="radio" name="vendCategoria" value="imoveis" class="sr-only">
-                  <div class="flex items-center justify-between">
-                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">home_work</span>
-                    <span class="categoria-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
-                  </div>
-                  <span class="font-headline text-title-md text-light-on-surface">Imóveis</span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">Venda ou aluguel de residência particular.</span>
-                </label>
-              </div>
-            </div>
 
             <!-- Descrição do perfil -->
             <div class="input-group flex flex-col gap-gutter-xs">
@@ -603,8 +563,8 @@ globalThis.tailwind.config = {
 
   <!-- Scripts essenciais para validacao e submissao -->
   <script src="../../js/toast.js"></script>
-  <script src="../../js/api.js"></script>
-  <script src="../../js/cadastros.js"></script>
+  <script src="../../js/api.js?v=20261207"></script>
+  <script src="../../js/cadastros.js?v=20261207b"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       // Alternar visibilidade das senhas (Passo 4)

@@ -1,0 +1,598 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Painel do Vendedor Individual</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Dark Slate Sidebar -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-light-inverse-surface text-dark-on-surface border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+
+        <!-- Brand -->
+        <a href="../byclick-vitrine/ByClickVitrine.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs" aria-label="ByClick Início">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrAoNlDfVrbA24S8kps1Kf3NPV4To1966LXypotugMIGrkddeQp39PNK_XANqjwedRD5kqUIz06ycjTNPckTLyehYvTZ2nyHg44MrPKEJBVSozJ5kqfcronxgKzsi6_h5YgJSTJwtpLDRj1XXjh0DBQ8cGrQGwzfdHJRBlrKDhZ4LEgyQp-ePUqhE31MUbfA1oGxBYXlb0n9VbwgWk5Z3H-4ySa5vi4oOa1YvCcFv0tiZVDXegvz7DD7SqRW" alt="ByClick" class="h-8 w-auto object-contain bg-light-surface rounded px-gutter-xs py-0.5">
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">ByClick</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Encontre. Conecte.</span>
+          </div>
+        </a>
+
+        <!-- Seller Profile Block -->
+        <div class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant">
+          <div class="w-10 h-10 shrink-0 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-md">
+            MD
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-dark-on-surface truncate" data-design-text-token="label-md">Mateus Domingos</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-primary" data-design-text-token="body-sm">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">verified</span>
+              Vendedor Individual
+            </span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Menu do vendedor" class="flex flex-col gap-gutter-xs">
+          <a href="#painel" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span>Painel Inicial</span>
+          </a>
+
+          <a href="#anuncios" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">campaign</span>
+            <span>Meus Anúncios</span>
+          </a>
+
+          <a href="#solicitacoes" class="nav-item flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications_active</span>
+              <span>Solicitações</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">3</span>
+          </a>
+
+          <a href="#agenda" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">calendar_month</span>
+            <span>Agenda de Serviços</span>
+          </a>
+
+          <a href="#avaliacoes" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
+            <span>Avaliações</span>
+          </a>
+
+          <a href="#mensagens" class="nav-item flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              <span>Mensagens</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-dark-tertiary text-dark-on-tertiary font-mono text-label-sm tabular-nums">2</span>
+          </a>
+
+          <a href="#estatisticas" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">bar_chart</span>
+            <span>Estatísticas</span>
+          </a>
+
+          <div class="my-gutter-xs border-t border-dark-outline-variant"></div>
+
+          <a href="#verificacao" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">verified_user</span>
+            <span>Verificação</span>
+          </a>
+
+          <a href="#favoritos" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+            <span>Favoritos</span>
+          </a>
+
+          <a href="#configuracoes" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span>Perfil e Definições</span>
+          </a>
+
+          <a href="#suporte" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">support_agent</span>
+            <span>Denúncias e Suporte</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom CTA & Logout -->
+      <div class="flex flex-col gap-gutter-sm pt-gutter-md border-t border-dark-outline-variant">
+        <button type="button" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded border border-dark-primary text-dark-primary hover:bg-light-primary hover:text-light-on-primary font-label text-label-md transition-colors duration-state-change">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_circle</span>
+          <span data-design-text-token="label-md">Criar Anúncio</span>
+        </button>
+
+        <a href="../byclick-login/ByClickLogin.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded text-dark-error hover:bg-dark-surface-container font-label text-label-md transition-colors" data-design-text-token="label-md">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span>Terminar Sessão</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Painel Inicial</span>
+          <span class="text-light-outline">|</span>
+          <span class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">Vendedor Individual</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <span class="hidden sm:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-label-md text-light-on-surface-variant tabular-nums" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">calendar_today</span>
+            7 Dez 2026 • Talatona
+          </span>
+
+          <button type="button" aria-label="Notificações" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">3</span>
+          </button>
+
+          <a href="../byclick-vitrine/ByClickVitrine.html" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">public</span>
+            <span data-design-text-token="label-md">Ver Vitrine</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Dashboard Content -->
+      <main id="painel" class="flex-1 p-gutter-lg flex flex-col gap-gutter-lg max-w-[1200px] w-full mx-auto">
+
+        <!-- Welcome Banner (Intermediary Model) -->
+        <section class="rounded-md border border-light-outline-variant bg-light-primary-container p-gutter-lg flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs">
+            <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-primary-container" data-design-text-token="headline-md">
+              Olá, Mateus Domingos!
+            </h1>
+            <p class="font-body text-body-md text-light-on-primary-container max-w-prose" data-design-text-token="body-md">
+              Aqui estão os clientes perto de si que solicitaram seus produtos, agendaram serviços ou demonstraram interesse nos seus imóveis.
+            </p>
+          </div>
+          <div class="flex items-center gap-gutter-sm shrink-0">
+            <button type="button" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+              <span data-design-text-token="label-lg">Novo Anúncio</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 4 KPI Cards (No direct sales/payments, purely intermediary metrics) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Meus Anúncios</span>
+              <span class="w-9 h-9 rounded bg-light-primary-container text-light-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">campaign</span>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-mono text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">8</span>
+              <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">+1 este mês</span>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Produtos, serviços e imóveis activos</span>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Solicitações Recebidas</span>
+              <span class="w-9 h-9 rounded bg-light-tertiary-container text-light-tertiary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications_active</span>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-mono text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">12</span>
+              <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">3 novas hoje</span>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Clientes interessados perto de si</span>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Visualizações</span>
+              <span class="w-9 h-9 rounded bg-light-primary-container text-light-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-mono text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">2.450</span>
+              <span class="font-label text-label-sm text-success" data-design-text-token="label-sm">+40% este mês</span>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Alcance por geolocalização</span>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col justify-between gap-gutter-sm">
+            <div class="flex items-center justify-between">
+              <span class="font-label text-label-md text-light-on-surface-variant" data-design-text-token="label-md">Avaliação Média</span>
+              <span class="w-9 h-9 rounded bg-warning-container text-on-warning-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+              </span>
+            </div>
+            <div class="flex items-baseline gap-gutter-sm">
+              <span class="font-mono text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">4,8</span>
+              <span class="font-label text-label-sm text-accent-ochre" data-design-text-token="label-sm">★★★★★</span>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Com base em 32 avaliações</span>
+          </div>
+        </section>
+
+        <!-- Middle Row: Performance Chart + Quick Actions & Seller Status -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Chart Card -->
+          <div id="estatisticas" class="lg:col-span-8 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col justify-between gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">trending_up</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Desempenho dos Meus Anúncios</h2>
+              </div>
+              <div class="flex items-center gap-gutter-md">
+                <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span>
+                  Visualizações
+                </span>
+                <span class="inline-flex items-center gap-1.5 font-label text-label-sm text-light-on-surface-variant" data-design-text-token="label-sm">
+                  <span class="w-2.5 h-2.5 rounded-full bg-light-tertiary"></span>
+                  Solicitações
+                </span>
+                <select class="rounded border border-light-outline-variant bg-light-surface-container-low px-gutter-sm py-1 font-label text-label-sm text-light-on-surface">
+                  <option>Últimos 30 dias</option>
+                  <option>Últimos 7 dias</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Clean Responsive SVG Line Chart -->
+            <div class="w-full h-52 flex flex-col justify-end">
+              <svg viewBox="0 0 600 180" class="w-full h-full overflow-visible" aria-label="Gráfico de visualizações e solicitações">
+                <line x1="0" y1="30" x2="600" y2="30" stroke="#DCE1E9" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="0" y1="80" x2="600" y2="80" stroke="#DCE1E9" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="0" y1="130" x2="600" y2="130" stroke="#DCE1E9" stroke-dasharray="4 4" stroke-width="1"></line>
+                <line x1="0" y1="160" x2="600" y2="160" stroke="#DCE1E9" stroke-width="1"></line>
+
+                <!-- Visualizações (Terracotta) -->
+                <polyline fill="none" stroke="#A13303" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="10,120 75,126 140,104 205,108 270,84 335,96 400,68 465,78 530,52 590,34"></polyline>
+                <circle cx="590" cy="34" r="5" fill="#A13303"></circle>
+
+                <!-- Solicitações (Tertiary Blue) -->
+                <polyline fill="none" stroke="#005D90" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" points="10,148 75,146 140,140 205,136 270,128 335,132 400,122 465,124 530,114 590,106"></polyline>
+                <circle cx="590" cy="106" r="4.5" fill="#005D90"></circle>
+              </svg>
+              <div class="flex items-center justify-between pt-gutter-xs font-mono text-label-sm text-light-on-surface-variant tabular-nums">
+                <span>1 Nov</span>
+                <span>8 Nov</span>
+                <span>15 Nov</span>
+                <span>22 Nov</span>
+                <span>30 Nov</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Column: Quick Actions + Profile Card -->
+          <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">bolt</span>
+                <h2 class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Ações Rápidas</h2>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary hover:bg-light-primary-container transition-colors">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">add_circle</span>
+                  <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Criar Anúncio</span>
+                </button>
+                <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary hover:bg-light-primary-container transition-colors">
+                  <span class="material-symbols-outlined text-title-lg text-light-tertiary" aria-hidden="true">event_available</span>
+                  <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Definir Agenda</span>
+                </button>
+                <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary hover:bg-light-primary-container transition-colors">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">storefront</span>
+                  <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Meus Anúncios</span>
+                </button>
+                <button type="button" class="flex flex-col items-center justify-center gap-gutter-xs p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary hover:bg-light-primary-container transition-colors">
+                  <span class="material-symbols-outlined text-title-lg text-accent-ochre" aria-hidden="true">headset_mic</span>
+                  <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Suporte</span>
+                </button>
+              </div>
+            </div>
+
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col gap-gutter-sm flex-1 justify-between">
+              <div class="flex items-center justify-between">
+                <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Meu Perfil</span>
+                <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">verified</span>
+                  Identidade Verificada
+                </span>
+              </div>
+              <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
+                <div class="flex flex-col">
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Utilizador</span>
+                  <span class="font-mono text-mono-md text-light-on-surface" data-design-text-token="mono-md">@mateussilva</span>
+                </div>
+                <div class="flex flex-col">
+                  <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Localização</span>
+                  <span class="font-label text-label-md text-light-on-surface" data-design-text-token="label-md">Talatona, Luanda</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Row: Meus Anúncios Recentes + Solicitações de Clientes -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Meus Anúncios Recentes -->
+          <div id="anuncios" class="lg:col-span-6 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">inventory_2</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Meus Anúncios Recentes</h2>
+              </div>
+              <a href="#anuncios" class="font-label text-label-md text-light-primary hover:underline" data-design-text-token="label-md">Ver todos</a>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <!-- Listing 1: Imóvel -->
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrAd7Zixxi3X3sMUEYdNjewODe33LGu0zgkZVLyZvushYciIRobN3BNfgl6DTgV-ehc9D1ZUKLZcQMFUrkXbFSHkIXvXSdwZCMdSl_S7m35QsaWORcr_nr37zDpSyBzBuHI6bvC-J5fNS_GjFt4JFfjJBMQh03WUrXHhuqhTLY8MbfbLxnnV1yklxK97ULmAU-Gis8fvPnKfgN70eFid4HuwA9G-O1s4hCw6fKsJp0m9vYXZsnO_EfsbMSJRaQ" alt="Apartamento T2 no Kilamba" class="w-14 h-14 rounded object-cover shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <div class="flex items-center gap-gutter-xs">
+                      <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Apartamento T2 no Kilamba</span>
+                      <span class="px-2 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm" data-design-text-token="label-sm">Imóvel</span>
+                    </div>
+                    <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">350.000 Kz/mês • 1.250 visualizações</span>
+                  </div>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Activo</span>
+              </div>
+
+              <!-- Listing 2: Serviço -->
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDkK8ZRg6XTwoAtSXjRQGVXF7QHoYFFaeJsoG3KM3R2Ko6JyLU3uXH2FGWzJVP3mtA6S2YuRm1vJGG5UziXeTIYOPa536wJkzyZ0RdyH8FP4iVawcNuZ_t45qr5eX8TkMjIExfgc4mNX2iPpkGiSdt7CnBuG9AOFFzZNfc4l-bypFPTEmEvpdRYe67N7qrYXIqekhOxvwVI3S0YSzZd1pl6Qvrut0-kuhgX6wmC01lDh0jNoAxZ_4g8XulOv0A" alt="Instalação Elétrica" class="w-14 h-14 rounded object-cover shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <div class="flex items-center gap-gutter-xs">
+                      <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Instalação Elétrica e Automação</span>
+                      <span class="px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">Serviço</span>
+                    </div>
+                    <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">15.000 Kz/hora • 680 visualizações</span>
+                  </div>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Activo</span>
+              </div>
+
+              <!-- Listing 3: Produto -->
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDauRK7E5OkZbhsMYqJ72BHaorHgag5nBV1TKEFn5ukueuY9xKpBfAsRUbz1llqxgwh5RJDE7AnsqoVEZhQ8TuZ9WHmDfVS6ZrVrY0FjFr68wayyh53evccIvHfqhpDmph2WIrMpjm4odeb17xoxZZhdjtZVbzDR_-HBFnAOWU67tqHCans_xb5TYgpmhnkx343_a2xo6Vf84N0mc5-3J8uIK995c-ukmckAy6hZwKglKkctn2cYt5vhLATVQ" alt="Fone Wireless Studio ANC" class="w-14 h-14 rounded object-cover shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <div class="flex items-center gap-gutter-xs">
+                      <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Fone Wireless Studio ANC</span>
+                      <span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">Produto</span>
+                    </div>
+                    <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums" data-design-text-token="body-sm">95.000 Kz • 520 visualizações</span>
+                  </div>
+                </div>
+                <span class="shrink-0 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Activo</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Solicitações / Clientes Interessados Recentes -->
+          <div id="solicitacoes" class="lg:col-span-6 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">person_search</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Clientes Interessados Recentes</h2>
+              </div>
+              <a href="#solicitacoes" class="font-label text-label-md text-light-primary hover:underline" data-design-text-token="label-md">Ver todas</a>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <!-- Client Request 1: Imóvel -->
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-11 h-11 rounded-full bg-light-primary-container text-light-on-primary-container flex items-center justify-center font-headline text-title-md shrink-0">MS</div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Maria Silva • 180 m de si</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Interessada em alugar Apartamento T2 • Hoje, 10:24</span>
+                  </div>
+                </div>
+                <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors">Responder</button>
+              </div>
+
+              <!-- Client Request 2: Serviço -->
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-11 h-11 rounded-full bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-center font-headline text-title-md shrink-0">PC</div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Paulo Costa • 320 m de si</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Solicitou serviço de Instalação Elétrica • Hoje, 09:15</span>
+                  </div>
+                </div>
+                <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors">Confirmar</button>
+              </div>
+
+              <!-- Client Request 3: Produto -->
+              <div class="flex items-center justify-between gap-gutter-md p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low">
+                <div class="flex items-center gap-gutter-md min-w-0">
+                  <div class="w-11 h-11 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center font-headline text-title-md shrink-0">AL</div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">Ana Lopes • 450 m de si</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Solicitou Fone Wireless Studio ANC • Ontem, 18:40</span>
+                  </div>
+                </div>
+                <button type="button" class="shrink-0 px-gutter-md py-gutter-xs rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">Mensagem</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

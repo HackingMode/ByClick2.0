@@ -104,12 +104,16 @@ document.addEventListener('DOMContentLoaded', function() {
 
         mostrarToast('Login realizado com sucesso!', 'success');
 
-        // Guardar perfil do utilizador autenticado e redirecionar para a Vitrine
+        // Guardar perfil do utilizador autenticado e definir destino por perfil
         const perfilResult = await obterMeuPerfil();
         let redirecionamento = '../vitrine/';
 
         if (perfilResult.success && perfilResult.data) {
           localStorage.setItem('usuario', JSON.stringify(perfilResult.data));
+          const u = perfilResult.data;
+          if (u.tipo_utilizador === 'vendedor' && u.tipo_vendedor !== 'empresa') {
+            redirecionamento = '../paineis/painel_vendedor/painel_vendedor.html';
+          }
         }
 
         // Retomar o checkout quando o login foi iniciado durante uma compra.

@@ -706,7 +706,7 @@ function tipoLojaPorCategoria(categoria) {
     return 'servicos';
   }
 
-  if (valor.includes('imov')) {
+  if (valor.includes('imov') || valor.includes('imóv')) {
     return 'imobiliaria';
   }
 
@@ -762,7 +762,8 @@ function coletarDadosComprador() {
 }
 
 function coletarDadosVendedor() {
-  const categoriaSelecionada = document.querySelector('input[name="vendCategoria"]:checked')?.value || 'produtos';
+  const categoriaEl = document.querySelector('input[name="vendCategoria"]:checked');
+  const tipoLoja = categoriaEl ? tipoLojaPorCategoria(categoriaEl.value) : 'ambos';
   const termosEl = document.getElementById('vendTermosPlataforma');
   const privacidadeEl = document.getElementById('vendPoliticaPrivacidade');
 
@@ -781,7 +782,7 @@ function coletarDadosVendedor() {
     numero_bi: valorPorId('vendBi'),
     nome_loja: valorPorId('vendNomeUtilizador'),
     descricao_loja: valorPorId('vendDescricao') || null,
-    tipo_loja: tipoLojaPorCategoria(categoriaSelecionada),
+    tipo_loja: tipoLoja,
     foto_perfil: getBase64FromImage('sellerProfilePreview'),
     foto_rosto: valorPorId('facePhotoData') || getBase64FromImage('facePreview'),
     aceitou_termos: termosEl && privacidadeEl ? (termosEl.checked && privacidadeEl.checked) : true,
@@ -1126,11 +1127,36 @@ function validarFormularioEmpresa() {
   return erros;
 }
 
-function finalizarCadastro(resultado) {
-  const enviado = resultado.data?.email_enviado;
+async function finalizarCadastro(resultado, dados = null, ehVendedor = false) {
+  const data = resultado.data || {};
+  const enviado = data.email_enviado;
+
+  if (ehVendedor && !enviado) {
+    if (data.access_token) {
+      localStorage.setItem('access_token', data.access_token);
+      if (data.refresh_token) localStorage.setItem('refresh_token', data.refresh_token);
+      localStorage.setItem('token_type', data.token_type || 'bearer');
+      localStorage.setItem('login_timestamp', String(Date.now()));
+    } else if (dados?.email && dados?.senha && typeof login === 'function') {
+      await login(dados.email, dados.senha);
+    }
+
+    if (estaAutenticado() && typeof obterMeuPerfil === 'function') {
+      const perfil = await obterMeuPerfil();
+      if (perfil.success && perfil.data) {
+        localStorage.setItem('usuario', JSON.stringify(perfil.data));
+      }
+      mostrarToast(resultado.mensagem || 'Conta de vendedor criada com sucesso!', 'success', 3000);
+      setTimeout(() => {
+        window.location.href = '../../paineis/painel_vendedor/painel_vendedor.html';
+      }, 900);
+      return;
+    }
+  }
+
   mostrarToast(resultado.mensagem || 'Registo efectuado.', enviado ? 'success' : 'warning', 4000);
   setTimeout(() => {
-    window.location.href = enviado ? `/verificar-email/?id=${encodeURIComponent(resultado.utilizador_id)}` : '/login/';
+    window.location.href = enviado ? `/verificar-email/?id=${encodeURIComponent(resultado.utilizador_id)}` : '../../login/';
   }, enviado ? 1200 : 3500);
 }
 
@@ -1149,10 +1175,12 @@ async function submeterCadastro(event, botao, config) {
   mostrarLoading(true);
 
   try {
-    const resultado = await config.registar(config.coletar());
+    const dados = config.coletar();
+    const resultado = await config.registar(dados);
 
     if (resultado.success) {
-      finalizarCadastro(resultado);
+      const ehVendedor = window.location.pathname.includes('cadastro_vendedor');
+      await finalizarCadastro(resultado, dados, ehVendedor);
       return;
     }
 
