@@ -57,10 +57,6 @@ export async function getOrCreateUser(uid: string, email: string, nomeCompleto?:
         criado_em: now,
         ultimo_login: now,
       })
-      .onConflictDoUpdate({
-        target: utilizadores.uid,
-        set: { email: email.toLowerCase(), ultimo_login: now },
-      })
       .returning();
 
     return inserted[0];

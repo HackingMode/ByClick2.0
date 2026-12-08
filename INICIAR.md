@@ -75,11 +75,14 @@ SQL_ADMIN_USER=postgres
 SQL_ADMIN_PASSWORD=a_sua_password
 ```
 
-Em seguida, crie ou atualize as tabelas no PostgreSQL executando uma única vez:
+Em seguida, instale as dependências do projeto e crie as tabelas no PostgreSQL executando:
 
-```bash
-npx drizzle-kit push --config=src/db/drizzle.config.ts
+```powershell
+npm.cmd install
+npm.cmd run db:push
 ```
+
+> **Se usar uma versão mais antiga do PostgreSQL (ex.: PostgreSQL 9.4 / pgAdmin III)** e o `db:push` parar em `Pulling schema from database...`, use `npm.cmd run db:migrate` (ou gere a migração com `npx.cmd drizzle-kit generate --config=src/db/drizzle.config.ts` e aplique o ficheiro `.sql` da pasta `drizzle/`).
 
 Na primeira chamada à API com a base de dados vazia, o servidor insere automaticamente os dados iniciais de demonstração; a partir daí, todas as contas e anúncios criados permanecem guardados mesmo após reiniciar o servidor.
 
