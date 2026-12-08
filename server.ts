@@ -26,7 +26,7 @@ import {
 import { parseNominatimAddress } from './src/utils/angolaGeo.js';
 
 const app = express();
-const PORT = 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
 app.use(cors());
 app.use(express.json({ limit: '15mb' }));
@@ -2305,5 +2305,5 @@ app.use('/api', (_req, res) => {
 });
 
 app.listen(PORT, '0.0.0.0', () => {
-  console.log(`ByClick Marketplace running on http://0.0.0.0:${PORT}`);
+  console.log(`ByClick Marketplace running on http://localhost:${PORT}`);
 });

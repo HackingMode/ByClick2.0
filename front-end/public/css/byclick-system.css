@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Serif+Display:ital@0;1&display=swap');
+@import url('./byclick-fonts.css');
 :root{--primary:#bd4c2b;--primary-dark:#963a22;--primary-light:#f8ebe3;--terra:#bd4c2b;--bg:#f7f6f1;--bg-light:#f7f6f1;--bg-dark:#242820;--bg-sidebar:#242820;--text-dark:#24251f;--text-mid:#55594f;--text-muted:#73766b;--text-light:#73766b;--ink:#24251f;--ink-soft:#73766b;--border:#deded5;--white:#fff;--blue:#bd4c2b;--blue-light:#f8ebe3;--radius:7px;--radius-sm:4px;--shadow-sm:none;--shadow:0 6px 25px rgba(32,35,27,.04);--shadow-md:0 8px 28px rgba(32,35,27,.08);--font:'DM Sans',Arial,sans-serif;--display:'DM Serif Display',Georgia,serif}
 body,input,button,select,textarea{font-family:var(--font)}button,a,input,select,textarea{outline-offset:3px}:focus-visible{outline:2px solid #bd4c2b!important}
 /* Comércio público */

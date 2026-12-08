@@ -64,22 +64,22 @@ body{
 }
 
 .choice-left{
-  background-image:url('https://images.unsplash.com/photo-1556742111-a301076d9d18?q=80&w=1200&auto=format&fit=crop');
+  background-image:url('../images/marketplace-africa.jpg');
   background-position:center center;
 }
 
 .buyer-image{
-  background-image:url('https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=1200&auto=format&fit=crop');
+  background-image:url('../images/marketplace-africa.jpg');
   background-position:center center;
 }
 
 .seller-image{
-  background-image:url('https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?q=80&w=1200&auto=format&fit=crop');
+  background-image:url('../images/marketplace-africa.jpg');
   background-position:center top;
 }
 
 .company-image{
-  background-image:url('https://images.unsplash.com/photo-1497366754035-f200968a6e72?q=80&w=1200&auto=format&fit=crop');
+  background-image:url('../images/marketplace-africa.jpg');
   background-position:center top;
 }
 

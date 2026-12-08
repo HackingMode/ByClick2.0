@@ -1,0 +1,584 @@
+/* ByClick Local Typography & Icon Fonts (sem dependências externas) */
+
+/* instrument-sans-latin-ext-400-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-400-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-400-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-ext-500-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-ext-500-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-500-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-500-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-ext-600-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-600-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-600-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-ext-700-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-ext-700-normal.woff2') format('woff2');
+}
+
+/* instrument-sans-latin-700-normal */
+@font-face {
+  font-family: 'Instrument Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/instrument-sans/instrument-sans-latin-700-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-ext-400-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-400-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-400-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-ext-500-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-ext-500-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-500-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-500-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-ext-600-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-600-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-600-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-ext-700-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-ext-700-normal.woff2') format('woff2');
+}
+
+/* red-hat-text-latin-700-normal */
+@font-face {
+  font-family: 'Red Hat Text';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/red-hat-text/red-hat-text-latin-700-normal.woff2') format('woff2');
+}
+
+/* red-hat-mono-latin-ext-400-normal */
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/red-hat-mono/red-hat-mono-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* red-hat-mono-latin-400-normal */
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/red-hat-mono/red-hat-mono-latin-400-normal.woff2') format('woff2');
+}
+
+/* red-hat-mono-latin-ext-500-normal */
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/red-hat-mono/red-hat-mono-latin-ext-500-normal.woff2') format('woff2');
+}
+
+/* red-hat-mono-latin-500-normal */
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/red-hat-mono/red-hat-mono-latin-500-normal.woff2') format('woff2');
+}
+
+/* red-hat-mono-latin-ext-600-normal */
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/red-hat-mono/red-hat-mono-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* red-hat-mono-latin-600-normal */
+@font-face {
+  font-family: 'Red Hat Mono';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/red-hat-mono/red-hat-mono-latin-600-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-ext-300-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-300-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-300-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-300-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-ext-400-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-400-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-400-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-ext-500-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-500-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-500-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-500-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-ext-600-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-600-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-600-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-ext-700-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-700-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-700-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-700-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-ext-800-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-ext-800-normal.woff2') format('woff2');
+}
+
+/* plus-jakarta-sans-latin-800-normal */
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 800;
+  src: url('../fonts/plus-jakarta-sans/plus-jakarta-sans-latin-800-normal.woff2') format('woff2');
+}
+
+/* fraunces-latin-ext-400-normal */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/fraunces/fraunces-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* fraunces-latin-400-normal */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/fraunces/fraunces-latin-400-normal.woff2') format('woff2');
+}
+
+/* fraunces-latin-ext-600-normal */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/fraunces/fraunces-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* fraunces-latin-600-normal */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/fraunces/fraunces-latin-600-normal.woff2') format('woff2');
+}
+
+/* fraunces-latin-ext-700-normal */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/fraunces/fraunces-latin-ext-700-normal.woff2') format('woff2');
+}
+
+/* fraunces-latin-700-normal */
+@font-face {
+  font-family: 'Fraunces';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/fraunces/fraunces-latin-700-normal.woff2') format('woff2');
+}
+
+/* inter-latin-ext-300-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300;
+  src: url('../fonts/inter/inter-latin-ext-300-normal.woff2') format('woff2');
+}
+
+/* inter-latin-300-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 300;
+  src: url('../fonts/inter/inter-latin-300-normal.woff2') format('woff2');
+}
+
+/* inter-latin-ext-400-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/inter/inter-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* inter-latin-400-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/inter/inter-latin-400-normal.woff2') format('woff2');
+}
+
+/* inter-latin-ext-500-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/inter/inter-latin-ext-500-normal.woff2') format('woff2');
+}
+
+/* inter-latin-500-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/inter/inter-latin-500-normal.woff2') format('woff2');
+}
+
+/* inter-latin-ext-600-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/inter/inter-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* inter-latin-600-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/inter/inter-latin-600-normal.woff2') format('woff2');
+}
+
+/* inter-latin-ext-700-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/inter/inter-latin-ext-700-normal.woff2') format('woff2');
+}
+
+/* inter-latin-700-normal */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/inter/inter-latin-700-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-ext-400-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/dm-sans/dm-sans-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-400-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/dm-sans/dm-sans-latin-400-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-ext-500-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/dm-sans/dm-sans-latin-ext-500-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-500-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 500;
+  src: url('../fonts/dm-sans/dm-sans-latin-500-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-ext-600-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/dm-sans/dm-sans-latin-ext-600-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-600-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 600;
+  src: url('../fonts/dm-sans/dm-sans-latin-600-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-ext-700-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/dm-sans/dm-sans-latin-ext-700-normal.woff2') format('woff2');
+}
+
+/* dm-sans-latin-700-normal */
+@font-face {
+  font-family: 'DM Sans';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('../fonts/dm-sans/dm-sans-latin-700-normal.woff2') format('woff2');
+}
+
+/* dm-serif-display-latin-ext-400-normal */
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/dm-serif-display/dm-serif-display-latin-ext-400-normal.woff2') format('woff2');
+}
+
+/* dm-serif-display-latin-400-normal */
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/dm-serif-display/dm-serif-display-latin-400-normal.woff2') format('woff2');
+}
+
+/* dm-serif-display-latin-ext-400-italic */
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/dm-serif-display/dm-serif-display-latin-ext-400-italic.woff2') format('woff2');
+}
+
+/* dm-serif-display-latin-400-italic */
+@font-face {
+  font-family: 'DM Serif Display';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400;
+  src: url('../fonts/dm-serif-display/dm-serif-display-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-style: normal;
+  font-weight: 100 700;
+  font-display: block;
+  src: url("../fonts/material-symbols-outlined.woff2") format("woff2");
+}
+.material-symbols-outlined {
+  font-family: "Material Symbols Outlined";
+  font-weight: normal;
+  font-style: normal;
+  font-size: 24px;
+  line-height: 1;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "liga";
+}

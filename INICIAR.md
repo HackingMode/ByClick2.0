@@ -1,74 +1,66 @@
-# ByClick2.0 — versão revista
+# ByClick Marketplace — Execução Local
 
-## Executar com kitanda_db
+Esta aplicação corre localmente num único servidor **Node.js + Express (`server.ts`)** que serve tanto a API (`/api/v1/*`) como todo o frontend e ficheiros CSS/fontes locais.
 
-Requisitos: Python 3.12 e PostgreSQL 15 ou superior disponível. Os comandos seguintes são para PowerShell, na pasta deste projeto.
+> **Nota importante:** A pasta antiga `back-end/` (Python / `uvicorn`) já não existe nesta versão. Execute todos os comandos na **raiz do projeto** (ex.: `C:\xampp\htdocs\ByClick2.0`).
 
-```powershell
-cd back-end
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements-dev.txt
-Copy-Item .env.example .env
-python -c "import secrets; print(secrets.token_urlsafe(48))"
-```
+---
 
-Edite `.env`: coloque o segredo gerado em `SECRET_KEY` e configure `DATABASE_URL` com o utilizador, a palavra-passe e o servidor reais, terminando em `/kitanda_db`. Caracteres especiais na palavra-passe devem ser codificados como URL. O valor `CHANGE_ME` é intencionalmente recusado.
+## Pré-requisitos
 
-Se a base ainda não existir, crie-a com a sua ferramenta PostgreSQL ou execute, numa sessão administrativa:
+- **Node.js 20+** (inclui `npm`) instalado no computador.
 
-```sql
-CREATE DATABASE kitanda_db;
-```
+---
 
-Para uma base existente, faça uma cópia de segurança antes da atualização. Depois execute:
+## Arranque rápido no Windows
+
+Pode simplesmente fazer duplo clique no ficheiro `iniciar-local.bat` na raiz do projeto, ou executar no PowerShell:
 
 ```powershell
-python -m alembic current
-python -m alembic upgrade head
-python -m alembic current
-python -m alembic check
-python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
+cd C:\xampp\htdocs\ByClick2.0
+Copy-Item .env.example .env -ErrorAction SilentlyContinue
+npm.cmd install
+npm.cmd run dev
 ```
 
-A revisão final esperada é `71b26f9c804d`. Consulte `http://localhost:8000/health` e `http://localhost:8000/docs`.
+> **Se o PowerShell bloquear `npm` (`npm.ps1 cannot be loaded`):** use `npm.cmd install` e `npm.cmd run dev` (como acima), execute no **Prompt de Comando (CMD)**, ou libere scripts uma única vez no PowerShell com:
+> `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`
 
-Não importe os antigos `schema.sql` sobre as migrações. Não use `stamp head` para ocultar erros: isso não cria tabelas nem colunas. Se a base já foi criada por `create_all` ou por um dump, compare a estrutura com as migrações antes de estabelecer uma revisão de partida. A validação aqui não confirma o estado da sua base existente.
+Em seguida, abra no navegador:
 
-## Frontend
+- **http://localhost:3000**
 
-Num segundo terminal, na raiz do projeto:
+---
 
-```powershell
-python -m http.server 5500 --directory front-end/public --bind 127.0.0.1
+## Arranque rápido no macOS / Linux
+
+```bash
+chmod +x iniciar-local.sh
+./iniciar-local.sh
 ```
 
-Abra `http://localhost:5500`. Para alojamento separado, defina antes de carregar `api.js`:
+Ou manualmente:
 
-```html
-<script>window.BYCLICK_API_BASE_URL = 'https://api.exemplo.ao/api/v1';</script>
+```bash
+cp -n .env.example .env
+npm install
+npm run dev
 ```
 
-Configure também `BASE_URL` com a origem pública do backend e `CORS_ORIGINS` com a origem exata do frontend. Em alojamento com a mesma origem, o cliente utiliza `/api/v1`. A aplicação foi testada por API; os fluxos visuais no navegador não foram validados nesta sessão.
+---
 
-## Testes
+## Estilos CSS e recursos offline
 
-Na pasta `back-end`, com as dependências de desenvolvimento instaladas:
+Todos os estilos CSS (`byclick-fonts.css`, `byclick-tailwind.css`, Font Awesome, Leaflet e Chart.js) já estão guardados localmente dentro de `front-end/public/css/`, `front-end/public/fonts/` e `front-end/public/vendor/`.
 
-```powershell
-python -m unittest discover -s tests -v
+Se alterar classes Tailwind nos ficheiros HTML/JS, pode recompilar o CSS local com:
+
+```bash
+npm run build:css
 ```
 
-O teste PostgreSQL fica explicitamente ignorado sem `TEST_DATABASE_URL`. Para o executar, a partir da raiz e com o ambiente virtual ativo:
+---
 
-```powershell
-.\VALIDAR_POSTGRESQL.ps1 -TestDatabaseUrl 'postgresql+psycopg2://utilizador:senha@localhost:5432/kitanda_db'
-```
+## Variáveis de ambiente (`.env`)
 
-O teste cria e elimina apenas um schema temporário `byclick_test_<uuid>`, verificando upgrade, downgrade, novo upgrade, enums e preservação do chat. A conta precisa de autorização para criar schemas. Use preferencialmente uma base de testes.
-
-## Limites desta entrega
-
-Os testes locais de API e estrutura passaram, mas o PostgreSQL real não ficou acessível neste ambiente. Portanto, `python -m alembic upgrade head` em `kitanda_db` continua por validar. Não foi feita qualquer alteração à sua base.
-
-A revisão de segurança identificou pontos adicionais descritos em `REVISAO_TECNICA.md`. Esta versão corrige falhas concretas; não representa uma certificação de segurança ou uma validação completa de produção.
+O ficheiro `.env` é opcional para uso local básico (o servidor usa a porta `3000` por defeito). Caso queira alterar a porta ou configurar envio real de e-mail (SMTP) ou SMS (Twilio), copie `.env.example` para `.env` e preencha os valores desejados.

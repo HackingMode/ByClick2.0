@@ -1,3 +1,12 @@
-# Executar a versão revista
+# Como executar o ByClick localmente
 
-Consulte [INICIAR.md](INICIAR.md), que substitui este guia. A base de dados alvo é `kitanda_db`.
+A aplicação funciona agora inteiramente em **Node.js + TypeScript** (não utiliza mais a antiga pasta `back-end` em Python nem `uvicorn`).
+
+Consulte o guia rápido em [INICIAR.md](INICIAR.md) ou execute diretamente na raiz do projeto:
+
+```bash
+npm install
+npm run dev
+```
+
+Depois abra **http://localhost:3000** no navegador.

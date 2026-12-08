@@ -1,0 +1,74 @@
+/* Base tokens e utilitários locais para páginas de imóveis */
+:root {
+  --primary-color: #C24B1D;
+  --primary-dark: #A13303;
+  --secondary-color: #141B29;
+  --text-color: #141B29;
+  --bg-color: #FAF7F2;
+  --gray-100: #F8F9FB;
+  --gray-200: #E9ECF1;
+  --gray-300: #DCE1E9;
+  --gray-500: #717C8E;
+  --gray-600: #4B5565;
+  --spacing-xs: 6px;
+  --spacing-sm: 12px;
+  --spacing-md: 18px;
+  --spacing-lg: 24px;
+  --spacing-xl: 36px;
+  --border-radius-sm: 6px;
+  --border-radius-md: 10px;
+  --border-radius-lg: 14px;
+  --shadow-sm: 0 2px 6px rgba(20, 27, 41, 0.06);
+  --shadow-md: 0 8px 20px rgba(20, 27, 41, 0.1);
+  --shadow-lg: 0 14px 32px rgba(20, 27, 41, 0.14);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: 'Inter', 'Red Hat Text', sans-serif;
+  color: var(--text-color);
+  background: var(--bg-color);
+  line-height: 1.5;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 20px;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--primary-color);
+  color: #FFFFFF;
+  border: 0;
+  border-radius: var(--border-radius-md);
+  font-weight: 600;
+  font-size: 0.95rem;
+  cursor: pointer;
+  padding: 10px 18px;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.btn-primary:hover {
+  background: var(--primary-dark);
+}
+
+.w-100 {
+  width: 100%;
+}
+
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--gray-600);
+}
