@@ -59,8 +59,32 @@ Se alterar classes Tailwind nos ficheiros HTML/JS, pode recompilar o CSS local c
 npm run build:css
 ```
 
+## Base de dados PostgreSQL (persistência)
+
+Os utilizadores, empresas, vendedores, produtos, serviços, imóveis, localizações e pedidos ficam guardados de forma permanente em **PostgreSQL** via **Drizzle ORM** (substituindo as migrações antigas em Python/Alembic).
+
+No ambiente local, instale o PostgreSQL, crie uma base de dados (ex.: `byclick`) e configure as variáveis no `.env`:
+
+```env
+SECRET_KEY=uma_chave_secreta_longa
+SQL_HOST=localhost
+SQL_USER=postgres
+SQL_PASSWORD=a_sua_password
+SQL_DB_NAME=byclick
+SQL_ADMIN_USER=postgres
+SQL_ADMIN_PASSWORD=a_sua_password
+```
+
+Em seguida, crie ou atualize as tabelas no PostgreSQL executando uma única vez:
+
+```bash
+npx drizzle-kit push --config=src/db/drizzle.config.ts
+```
+
+Na primeira chamada à API com a base de dados vazia, o servidor insere automaticamente os dados iniciais de demonstração; a partir daí, todas as contas e anúncios criados permanecem guardados mesmo após reiniciar o servidor.
+
 ---
 
 ## Variáveis de ambiente (`.env`)
 
-O ficheiro `.env` é opcional para uso local básico (o servidor usa a porta `3000` por defeito). Caso queira alterar a porta ou configurar envio real de e-mail (SMTP) ou SMS (Twilio), copie `.env.example` para `.env` e preencha os valores desejados.
+O ficheiro `.env` permite configurar a porta (`3000` por defeito), a chave `SECRET_KEY` para manter sessões válidas entre reinícios, as credenciais PostgreSQL (`SQL_*`) e os provedores reais de e-mail (SMTP) ou SMS (Twilio). Copie `.env.example` para `.env` e preencha os valores desejados.

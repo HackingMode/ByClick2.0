@@ -43,6 +43,7 @@ export interface Endereco {
 
 export interface Utilizador {
   id: number;
+  uid?: string | null;
   nome_completo: string;
   nome_utilizador: string;
   email: string;
@@ -434,6 +435,79 @@ class Store {
 
   genId(key: keyof typeof this.nextIds): number {
     return this.nextIds[key]++;
+  }
+
+  hydrate(data: {
+    provincias: Provincia[];
+    municipios: Municipio[];
+    utilizadores: Utilizador[];
+    enderecos: Endereco[];
+    perfisVendedor: PerfilVendedor[];
+    categorias: Categoria[];
+    produtos: Produto[];
+    servicos: Servico[];
+    pedidos: Pedido[];
+    pedidosServico: PedidoServico[];
+    avaliacoes: Avaliacao[];
+    notificacoes: Notificacao[];
+    pedidosPromocao: PedidoPromocao[];
+    codigosVerificacao: CodigoVerificacao[];
+    codigosPreRegisto: CodigoPreRegisto[];
+    imoveis: Imovel[];
+    propostasImovel: PropostaImovel[];
+  }): void {
+    this.provincias = data.provincias;
+    this.municipios = data.municipios;
+    this.utilizadores = data.utilizadores;
+    this.enderecos = data.enderecos;
+    this.perfisVendedor = data.perfisVendedor;
+    this.categorias = data.categorias;
+    this.produtos = data.produtos;
+    this.servicos = data.servicos;
+    this.pedidos = data.pedidos;
+    this.pedidosServico = data.pedidosServico;
+    this.avaliacoes = data.avaliacoes;
+    this.notificacoes = data.notificacoes;
+    this.pedidosPromocao = data.pedidosPromocao;
+    this.codigosVerificacao = data.codigosVerificacao;
+    this.codigosPreRegisto = data.codigosPreRegisto;
+    this.imoveis = data.imoveis;
+    this.propostasImovel = data.propostasImovel;
+
+    const maxId = (items: Array<{ id: number }>) =>
+      items.reduce((acc, item) => (item.id > acc ? item.id : acc), 0) + 1;
+
+    const maxImgId =
+      [
+        ...data.produtos.flatMap((p) => p.imagens || []),
+        ...data.servicos.flatMap((s) => s.imagens || []),
+        ...data.imoveis.flatMap((i) => i.imagens || []),
+      ].reduce((acc, img) => (img.id > acc ? img.id : acc), 0) + 1;
+
+    const maxItemPedidoId =
+      data.pedidos
+        .flatMap((p) => p.itens || [])
+        .reduce((acc, item) => (item.id > acc ? item.id : acc), 0) + 1;
+
+    this.nextIds = {
+      utilizador: maxId(data.utilizadores),
+      endereco: maxId(data.enderecos),
+      vendedor: maxId(data.perfisVendedor),
+      categoria: maxId(data.categorias),
+      produto: maxId(data.produtos),
+      servico: maxId(data.servicos),
+      imagem: maxImgId,
+      pedido: maxId(data.pedidos),
+      itemPedido: maxItemPedidoId,
+      pedidoServico: maxId(data.pedidosServico),
+      avaliacao: maxId(data.avaliacoes),
+      notificacao: maxId(data.notificacoes),
+      promocao: maxId(data.pedidosPromocao),
+      codigo: maxId(data.codigosVerificacao),
+      preCodigo: maxId(data.codigosPreRegisto),
+      imovel: maxId(data.imoveis),
+      proposta: maxId(data.propostasImovel),
+    };
   }
 
   private seed() {

@@ -1,0 +1,1050 @@
+import { eq } from 'drizzle-orm';
+import { db, hasSqlConfig } from './index.js';
+import {
+  avaliacoes,
+  categorias,
+  codigosPreRegisto,
+  codigosVerificacao,
+  enderecos,
+  imoveis,
+  municipios,
+  notificacoes,
+  pedidos,
+  pedidosPromocao,
+  pedidosServico,
+  perfisVendedor,
+  produtos,
+  propostasImovel,
+  provincias,
+  servicos,
+  utilizadores,
+} from './schema.js';
+import type {
+  Avaliacao,
+  Categoria,
+  CodigoPreRegisto,
+  CodigoVerificacao,
+  Endereco,
+  Imovel,
+  Notificacao,
+  PagamentoInfo,
+  Pedido,
+  PedidoPromocao,
+  PedidoServico,
+  PerfilVendedor,
+  Produto,
+  PropostaImovel,
+  Servico,
+  StatusPagamento,
+  StatusPedido,
+  TipoLoja,
+  TipoUtilizador,
+  TipoVendedor,
+  Utilizador,
+  store as StoreInstance,
+} from '../store.js';
+
+let initPromise: Promise<void> | null = null;
+let initialized = false;
+
+export function isDbPersistenceEnabled(): boolean {
+  return hasSqlConfig();
+}
+
+function mapUtilizadorRow(row: typeof utilizadores.$inferSelect): Utilizador {
+  return {
+    id: row.id,
+    uid: row.uid ?? null,
+    nome_completo: row.nome_completo,
+    nome_utilizador: row.nome_utilizador,
+    email: row.email,
+    numero_telefone: row.numero_telefone,
+    senha_hash: row.senha_hash,
+    data_nascimento: row.data_nascimento ?? null,
+    genero: row.genero ?? null,
+    foto_perfil_url: row.foto_perfil_url ?? null,
+    tipo_utilizador: row.tipo_utilizador as TipoUtilizador,
+    ativo: row.ativo,
+    email_verificado: row.email_verificado,
+    telefone_verificado: row.telefone_verificado,
+    criado_em: row.criado_em,
+    ultimo_login: row.ultimo_login ?? null,
+  };
+}
+
+function mapPerfilVendedorRow(row: typeof perfisVendedor.$inferSelect): PerfilVendedor {
+  return {
+    id: row.id,
+    utilizador_id: row.utilizador_id,
+    nome_loja: row.nome_loja,
+    descricao_loja: row.descricao_loja ?? null,
+    logo_loja_url: row.logo_loja_url ?? null,
+    tipo_vendedor: row.tipo_vendedor as TipoVendedor,
+    tipo_loja: row.tipo_loja as TipoLoja,
+    whatsapp: row.whatsapp ?? null,
+    numero_bi: row.numero_bi ?? null,
+    foto_rosto_url: row.foto_rosto_url ?? null,
+    certidao_comercial_url: row.certidao_comercial_url ?? null,
+    aceitou_termos: row.aceitou_termos ?? true,
+    verificado: row.verificado,
+    ativo: row.ativo,
+    avaliacao_media: row.avaliacao_media,
+    total_vendas: row.total_vendas,
+    iban: row.iban ?? null,
+    criado_em: row.criado_em,
+  };
+}
+
+function mapPagamento(p: typeof pedidos.$inferSelect.pagamento): PagamentoInfo | null {
+  if (!p) return null;
+  return {
+    metodo: p.metodo,
+    valor: p.valor,
+    moeda: p.moeda,
+    status: p.status as StatusPagamento,
+    comprovativo_url: p.comprovativo_url ?? null,
+  };
+}
+
+async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
+  const existingProvs = await db.select().from(provincias);
+  if (existingProvs.length === 0 && store.provincias.length > 0) {
+    const provMap = new Map<number, number>();
+    const insertedProvs = await db
+      .insert(provincias)
+      .values(store.provincias.map((p) => ({ nome: p.nome })))
+      .returning();
+    store.provincias.forEach((p, idx) => {
+      if (insertedProvs[idx]) provMap.set(p.id, insertedProvs[idx].id);
+    });
+
+    if (store.municipios.length > 0) {
+      await db.insert(municipios).values(
+        store.municipios.map((m) => ({
+          provincia_id: provMap.get(m.provincia_id) ?? m.provincia_id,
+          nome: m.nome,
+        }))
+      );
+    }
+  }
+
+  const catMap = new Map<number, number>();
+  const existingCats = await db.select().from(categorias);
+  if (existingCats.length === 0 && store.categorias.length > 0) {
+    const insertedCats = await db
+      .insert(categorias)
+      .values(
+        store.categorias.map((c) => ({
+          nome: c.nome,
+          descricao: c.descricao ?? null,
+          icone_url: c.icone_url ?? null,
+          tipo: c.tipo,
+          categoria_pai_id: c.categoria_pai_id ?? null,
+          status: c.status,
+          ordem: c.ordem,
+        }))
+      )
+      .returning();
+    store.categorias.forEach((c, idx) => {
+      if (insertedCats[idx]) catMap.set(c.id, insertedCats[idx].id);
+    });
+  } else {
+    for (const sc of store.categorias) {
+      const match = existingCats.find((ec) => ec.nome === sc.nome && ec.tipo === sc.tipo);
+      if (match) catMap.set(sc.id, match.id);
+    }
+  }
+
+  const existingUsers = await db.select().from(utilizadores);
+  if (existingUsers.length > 0) {
+    return;
+  }
+
+  const userMap = new Map<number, number>();
+  if (store.utilizadores.length > 0) {
+    const insertedUsers = await db
+      .insert(utilizadores)
+      .values(
+        store.utilizadores.map((u) => ({
+          uid: u.uid ?? null,
+          nome_completo: u.nome_completo,
+          nome_utilizador: u.nome_utilizador,
+          email: u.email,
+          numero_telefone: u.numero_telefone,
+          senha_hash: u.senha_hash,
+          data_nascimento: u.data_nascimento ?? null,
+          genero: u.genero ?? null,
+          foto_perfil_url: u.foto_perfil_url ?? null,
+          tipo_utilizador: u.tipo_utilizador,
+          ativo: u.ativo,
+          email_verificado: u.email_verificado,
+          telefone_verificado: u.telefone_verificado,
+          criado_em: u.criado_em,
+          ultimo_login: u.ultimo_login ?? null,
+        }))
+      )
+      .returning();
+    store.utilizadores.forEach((u, idx) => {
+      if (insertedUsers[idx]) userMap.set(u.id, insertedUsers[idx].id);
+    });
+  }
+
+  if (store.enderecos.length > 0) {
+    await db.insert(enderecos).values(
+      store.enderecos.map((e) => ({
+        utilizador_id: userMap.get(e.utilizador_id) ?? e.utilizador_id,
+        provincia: e.provincia,
+        municipio: e.municipio,
+        bairro: e.bairro ?? null,
+        endereco_completo: e.endereco_completo ?? null,
+        latitude: e.latitude ?? null,
+        longitude: e.longitude ?? null,
+        nif: e.nif ?? null,
+        criado_em: e.criado_em,
+      }))
+    );
+  }
+
+  const vendedorMap = new Map<number, number>();
+  if (store.perfisVendedor.length > 0) {
+    const insertedVends = await db
+      .insert(perfisVendedor)
+      .values(
+        store.perfisVendedor.map((v) => ({
+          utilizador_id: userMap.get(v.utilizador_id) ?? v.utilizador_id,
+          nome_loja: v.nome_loja,
+          descricao_loja: v.descricao_loja ?? null,
+          logo_loja_url: v.logo_loja_url ?? null,
+          tipo_vendedor: v.tipo_vendedor,
+          tipo_loja: v.tipo_loja,
+          whatsapp: v.whatsapp ?? null,
+          numero_bi: v.numero_bi ?? null,
+          foto_rosto_url: v.foto_rosto_url ?? null,
+          certidao_comercial_url: v.certidao_comercial_url ?? null,
+          aceitou_termos: v.aceitou_termos ?? true,
+          verificado: v.verificado,
+          ativo: v.ativo,
+          avaliacao_media: v.avaliacao_media,
+          total_vendas: v.total_vendas,
+          iban: v.iban ?? null,
+          criado_em: v.criado_em,
+        }))
+      )
+      .returning();
+    store.perfisVendedor.forEach((v, idx) => {
+      if (insertedVends[idx]) vendedorMap.set(v.id, insertedVends[idx].id);
+    });
+  }
+
+  const prodMap = new Map<number, number>();
+  if (store.produtos.length > 0) {
+    const insertedProds = await db
+      .insert(produtos)
+      .values(
+        store.produtos.map((p) => ({
+          vendedor_id: vendedorMap.get(p.vendedor_id) ?? p.vendedor_id,
+          categoria_id: p.categoria_id ? (catMap.get(p.categoria_id) ?? p.categoria_id) : null,
+          nome: p.nome,
+          descricao: p.descricao ?? null,
+          preco: p.preco,
+          preco_promocional: p.preco_promocional ?? null,
+          stock: p.stock,
+          sku: p.sku ?? null,
+          ativo: p.ativo,
+          destaque: p.destaque,
+          avaliacao_media: p.avaliacao_media,
+          total_avaliacoes: p.total_avaliacoes,
+          criado_em: p.criado_em,
+          imagens: p.imagens,
+        }))
+      )
+      .returning();
+    store.produtos.forEach((p, idx) => {
+      if (insertedProds[idx]) prodMap.set(p.id, insertedProds[idx].id);
+    });
+  }
+
+  const servMap = new Map<number, number>();
+  if (store.servicos.length > 0) {
+    const insertedServs = await db
+      .insert(servicos)
+      .values(
+        store.servicos.map((s) => ({
+          vendedor_id: vendedorMap.get(s.vendedor_id) ?? s.vendedor_id,
+          categoria_id: s.categoria_id ? (catMap.get(s.categoria_id) ?? s.categoria_id) : null,
+          nome: s.nome,
+          descricao: s.descricao ?? null,
+          preco_base: s.preco_base,
+          duracao_estimada: s.duracao_estimada ?? null,
+          raio_atuacao_km: s.raio_atuacao_km ?? null,
+          locais_prestacao: s.locais_prestacao ?? null,
+          disponivel_online: s.disponivel_online,
+          disponivel_presencial: s.disponivel_presencial,
+          ativo: s.ativo,
+          destaque: s.destaque,
+          avaliacao_media: s.avaliacao_media,
+          total_avaliacoes: s.total_avaliacoes,
+          criado_em: s.criado_em,
+          imagens: s.imagens,
+        }))
+      )
+      .returning();
+    store.servicos.forEach((s, idx) => {
+      if (insertedServs[idx]) servMap.set(s.id, insertedServs[idx].id);
+    });
+  }
+
+  if (store.imoveis.length > 0) {
+    await db.insert(imoveis).values(
+      store.imoveis.map((im) => ({
+        vendedor_id: vendedorMap.get(im.vendedor_id) ?? im.vendedor_id,
+        titulo: im.titulo,
+        descricao: im.descricao ?? null,
+        preco: im.preco,
+        moeda: im.moeda,
+        finalidade: im.finalidade,
+        tipo_imovel: im.tipo_imovel,
+        tipologia: im.tipologia ?? null,
+        quartos: im.quartos ?? null,
+        casas_de_banho: im.casas_de_banho ?? null,
+        area_m2: im.area_m2 ?? null,
+        provincia: im.provincia ?? null,
+        municipio: im.municipio ?? null,
+        bairro: im.bairro ?? null,
+        endereco_completo: im.endereco_completo ?? null,
+        latitude: im.latitude ?? null,
+        longitude: im.longitude ?? null,
+        ativo: im.ativo,
+        destaque: im.destaque,
+        avaliacao_media: im.avaliacao_media,
+        total_avaliacoes: im.total_avaliacoes,
+        criado_em: im.criado_em,
+        atualizado_em: im.atualizado_em,
+        imagens: im.imagens,
+      }))
+    );
+  }
+
+  if (store.notificacoes.length > 0) {
+    await db.insert(notificacoes).values(
+      store.notificacoes.map((n) => ({
+        utilizador_id: userMap.get(n.utilizador_id) ?? n.utilizador_id,
+        titulo: n.titulo,
+        mensagem: n.mensagem,
+        lida: n.lida,
+        tipo: n.tipo,
+        criado_em: n.criado_em,
+      }))
+    );
+  }
+
+  if (store.avaliacoes.length > 0) {
+    await db.insert(avaliacoes).values(
+      store.avaliacoes.map((a) => ({
+        avaliador_id: userMap.get(a.avaliador_id) ?? a.avaliador_id,
+        vendedor_id: vendedorMap.get(a.vendedor_id) ?? a.vendedor_id,
+        produto_id: a.produto_id ? (prodMap.get(a.produto_id) ?? a.produto_id) : null,
+        servico_id: a.servico_id ? (servMap.get(a.servico_id) ?? a.servico_id) : null,
+        nota: a.nota,
+        comentario: a.comentario ?? null,
+        criado_em: a.criado_em,
+      }))
+    );
+  }
+}
+
+export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<void> {
+  const [
+    provRows,
+    munRows,
+    userRows,
+    endRows,
+    vendRows,
+    catRows,
+    prodRows,
+    servRows,
+    pedRows,
+    pedServRows,
+    avalRows,
+    notifRows,
+    promoRows,
+    codVerRows,
+    codPreRows,
+    imovRows,
+    propImovRows,
+  ] = await Promise.all([
+    db.select().from(provincias),
+    db.select().from(municipios),
+    db.select().from(utilizadores),
+    db.select().from(enderecos),
+    db.select().from(perfisVendedor),
+    db.select().from(categorias),
+    db.select().from(produtos),
+    db.select().from(servicos),
+    db.select().from(pedidos),
+    db.select().from(pedidosServico),
+    db.select().from(avaliacoes),
+    db.select().from(notificacoes),
+    db.select().from(pedidosPromocao),
+    db.select().from(codigosVerificacao),
+    db.select().from(codigosPreRegisto),
+    db.select().from(imoveis),
+    db.select().from(propostasImovel),
+  ]);
+
+  store.hydrate({
+    provincias: provRows,
+    municipios: munRows,
+    utilizadores: userRows.map(mapUtilizadorRow),
+    enderecos: endRows,
+    perfisVendedor: vendRows.map(mapPerfilVendedorRow),
+    categorias: catRows.map((c) => ({
+      id: c.id,
+      nome: c.nome,
+      descricao: c.descricao ?? null,
+      icone_url: c.icone_url ?? null,
+      tipo: c.tipo === 'servico' ? 'servico' : 'produto',
+      categoria_pai_id: c.categoria_pai_id ?? null,
+      status: c.status === 'inativo' ? 'inativo' : 'ativo',
+      ordem: c.ordem,
+    })),
+    produtos: prodRows.map((p) => ({
+      ...p,
+      imagens: p.imagens || [],
+    })),
+    servicos: servRows.map((s) => ({
+      ...s,
+      imagens: s.imagens || [],
+    })),
+    pedidos: pedRows.map((p) => ({
+      ...p,
+      status: p.status as StatusPedido,
+      status_pagamento: p.status_pagamento as StatusPagamento,
+      itens: p.itens || [],
+      pagamento: mapPagamento(p.pagamento),
+    })),
+    pedidosServico: pedServRows.map((ps) => ({
+      ...ps,
+      status: ps.status as StatusPedido,
+      status_pagamento: ps.status_pagamento as StatusPagamento,
+      pagamento: mapPagamento(ps.pagamento),
+    })),
+    avaliacoes: avalRows,
+    notificacoes: notifRows,
+    pedidosPromocao: promoRows.map((pp) => ({
+      ...pp,
+      status: pp.status as 'pendente' | 'aprovado' | 'rejeitado',
+    })),
+    codigosVerificacao: codVerRows.map((cv) => ({
+      ...cv,
+      tipo: cv.tipo as 'email' | 'telefone' | 'reset_senha',
+    })),
+    codigosPreRegisto: codPreRows.map((cp) => ({
+      ...cp,
+      tipo: cp.tipo as 'sms' | 'email',
+    })),
+    imoveis: imovRows.map((im) => ({
+      ...im,
+      finalidade: im.finalidade === 'aluguer' ? 'aluguer' : 'venda',
+      imagens: im.imagens || [],
+    })),
+    propostasImovel: propImovRows,
+  });
+}
+
+export async function ensureDbReady(store: typeof StoreInstance): Promise<void> {
+  if (!hasSqlConfig() || initialized) return;
+  if (!initPromise) {
+    initPromise = (async () => {
+      try {
+        await seedIfEmpty(store);
+        await loadAllFromPostgres(store);
+        initialized = true;
+      } catch (error) {
+        initPromise = null;
+        console.error('Failed to initialize PostgreSQL persistence:', error);
+        throw new Error('Database initialization failed. Please try again later.', { cause: error });
+      }
+    })();
+  }
+  await initPromise;
+}
+
+export async function dbCreateCategoria(data: Omit<Categoria, 'id'>, fallbackId: number): Promise<Categoria> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(categorias)
+      .values({
+        nome: data.nome,
+        descricao: data.descricao ?? null,
+        icone_url: data.icone_url ?? null,
+        tipo: data.tipo,
+        categoria_pai_id: data.categoria_pai_id ?? null,
+        status: data.status,
+        ordem: data.ordem,
+      })
+      .returning();
+    return {
+      ...row,
+      tipo: row.tipo === 'servico' ? 'servico' : 'produto',
+      status: row.status === 'inativo' ? 'inativo' : 'ativo',
+    };
+  } catch (error) {
+    console.error('dbCreateCategoria failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbCreateUtilizador(data: Omit<Utilizador, 'id'>, fallbackId: number): Promise<Utilizador> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(utilizadores)
+      .values({
+        uid: data.uid ?? null,
+        nome_completo: data.nome_completo,
+        nome_utilizador: data.nome_utilizador,
+        email: data.email,
+        numero_telefone: data.numero_telefone,
+        senha_hash: data.senha_hash,
+        data_nascimento: data.data_nascimento ?? null,
+        genero: data.genero ?? null,
+        foto_perfil_url: data.foto_perfil_url ?? null,
+        tipo_utilizador: data.tipo_utilizador,
+        ativo: data.ativo,
+        email_verificado: data.email_verificado,
+        telefone_verificado: data.telefone_verificado,
+        criado_em: data.criado_em,
+        ultimo_login: data.ultimo_login ?? null,
+      })
+      .returning();
+    return mapUtilizadorRow(row);
+  } catch (error) {
+    console.error('dbCreateUtilizador failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateUtilizador(
+  id: number,
+  patch: Partial<Omit<Utilizador, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(utilizadores).set(patch).where(eq(utilizadores.id, id));
+  } catch (error) {
+    console.error('dbUpdateUtilizador failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateEndereco(data: Omit<Endereco, 'id'>, fallbackId: number): Promise<Endereco> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(enderecos)
+      .values({
+        utilizador_id: data.utilizador_id,
+        provincia: data.provincia,
+        municipio: data.municipio,
+        bairro: data.bairro ?? null,
+        endereco_completo: data.endereco_completo ?? null,
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
+        nif: data.nif ?? null,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    console.error('dbCreateEndereco failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateEndereco(id: number, patch: Partial<Omit<Endereco, 'id'>>): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(enderecos).set(patch).where(eq(enderecos.id, id));
+  } catch (error) {
+    console.error('dbUpdateEndereco failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreatePerfilVendedor(
+  data: Omit<PerfilVendedor, 'id'>,
+  fallbackId: number
+): Promise<PerfilVendedor> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(perfisVendedor)
+      .values({
+        utilizador_id: data.utilizador_id,
+        nome_loja: data.nome_loja,
+        descricao_loja: data.descricao_loja ?? null,
+        logo_loja_url: data.logo_loja_url ?? null,
+        tipo_vendedor: data.tipo_vendedor,
+        tipo_loja: data.tipo_loja,
+        whatsapp: data.whatsapp ?? null,
+        numero_bi: data.numero_bi ?? null,
+        foto_rosto_url: data.foto_rosto_url ?? null,
+        certidao_comercial_url: data.certidao_comercial_url ?? null,
+        aceitou_termos: data.aceitou_termos ?? true,
+        verificado: data.verificado,
+        ativo: data.ativo,
+        avaliacao_media: data.avaliacao_media,
+        total_vendas: data.total_vendas,
+        iban: data.iban ?? null,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return mapPerfilVendedorRow(row);
+  } catch (error) {
+    console.error('dbCreatePerfilVendedor failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdatePerfilVendedor(
+  id: number,
+  patch: Partial<Omit<PerfilVendedor, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(perfisVendedor).set(patch).where(eq(perfisVendedor.id, id));
+  } catch (error) {
+    console.error('dbUpdatePerfilVendedor failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateProduto(data: Omit<Produto, 'id'>, fallbackId: number): Promise<Produto> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(produtos)
+      .values({
+        vendedor_id: data.vendedor_id,
+        categoria_id: data.categoria_id ?? null,
+        nome: data.nome,
+        descricao: data.descricao ?? null,
+        preco: data.preco,
+        preco_promocional: data.preco_promocional ?? null,
+        stock: data.stock,
+        sku: data.sku ?? null,
+        ativo: data.ativo,
+        destaque: data.destaque,
+        avaliacao_media: data.avaliacao_media,
+        total_avaliacoes: data.total_avaliacoes,
+        criado_em: data.criado_em,
+        imagens: data.imagens,
+      })
+      .returning();
+    return { ...row, imagens: row.imagens || [] };
+  } catch (error) {
+    console.error('dbCreateProduto failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateProduto(id: number, patch: Partial<Omit<Produto, 'id'>>): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(produtos).set(patch).where(eq(produtos.id, id));
+  } catch (error) {
+    console.error('dbUpdateProduto failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateServico(data: Omit<Servico, 'id'>, fallbackId: number): Promise<Servico> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(servicos)
+      .values({
+        vendedor_id: data.vendedor_id,
+        categoria_id: data.categoria_id ?? null,
+        nome: data.nome,
+        descricao: data.descricao ?? null,
+        preco_base: data.preco_base,
+        duracao_estimada: data.duracao_estimada ?? null,
+        raio_atuacao_km: data.raio_atuacao_km ?? null,
+        locais_prestacao: data.locais_prestacao ?? null,
+        disponivel_online: data.disponivel_online,
+        disponivel_presencial: data.disponivel_presencial,
+        ativo: data.ativo,
+        destaque: data.destaque,
+        avaliacao_media: data.avaliacao_media,
+        total_avaliacoes: data.total_avaliacoes,
+        criado_em: data.criado_em,
+        imagens: data.imagens,
+      })
+      .returning();
+    return { ...row, imagens: row.imagens || [] };
+  } catch (error) {
+    console.error('dbCreateServico failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateServico(id: number, patch: Partial<Omit<Servico, 'id'>>): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(servicos).set(patch).where(eq(servicos.id, id));
+  } catch (error) {
+    console.error('dbUpdateServico failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateImovel(data: Omit<Imovel, 'id'>, fallbackId: number): Promise<Imovel> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(imoveis)
+      .values({
+        vendedor_id: data.vendedor_id,
+        titulo: data.titulo,
+        descricao: data.descricao ?? null,
+        preco: data.preco,
+        moeda: data.moeda,
+        finalidade: data.finalidade,
+        tipo_imovel: data.tipo_imovel,
+        tipologia: data.tipologia ?? null,
+        quartos: data.quartos ?? null,
+        casas_de_banho: data.casas_de_banho ?? null,
+        area_m2: data.area_m2 ?? null,
+        provincia: data.provincia ?? null,
+        municipio: data.municipio ?? null,
+        bairro: data.bairro ?? null,
+        endereco_completo: data.endereco_completo ?? null,
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
+        ativo: data.ativo,
+        destaque: data.destaque,
+        avaliacao_media: data.avaliacao_media,
+        total_avaliacoes: data.total_avaliacoes,
+        criado_em: data.criado_em,
+        atualizado_em: data.atualizado_em,
+        imagens: data.imagens,
+      })
+      .returning();
+    return {
+      ...row,
+      finalidade: row.finalidade === 'aluguer' ? 'aluguer' : 'venda',
+      imagens: row.imagens || [],
+    };
+  } catch (error) {
+    console.error('dbCreateImovel failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateImovel(id: number, patch: Partial<Omit<Imovel, 'id'>>): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(imoveis).set(patch).where(eq(imoveis.id, id));
+  } catch (error) {
+    console.error('dbUpdateImovel failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreatePedido(data: Omit<Pedido, 'id'>, fallbackId: number): Promise<Pedido> {
+  if (!hasSqlConfig()) {
+    return {
+      id: fallbackId,
+      ...data,
+      itens: data.itens.map((item) => ({ ...item, pedido_id: fallbackId })),
+    };
+  }
+  try {
+    const [row] = await db
+      .insert(pedidos)
+      .values({
+        comprador_id: data.comprador_id,
+        numero_pedido: data.numero_pedido,
+        status: data.status,
+        status_pagamento: data.status_pagamento,
+        valor_subtotal: data.valor_subtotal,
+        valor_entrega: data.valor_entrega,
+        valor_total: data.valor_total,
+        moeda: data.moeda,
+        endereco_entrega_provincia: data.endereco_entrega_provincia ?? null,
+        endereco_entrega_municipio: data.endereco_entrega_municipio ?? null,
+        endereco_entrega_bairro: data.endereco_entrega_bairro ?? null,
+        notas: data.notas ?? null,
+        criado_em: data.criado_em,
+        atualizado_em: data.atualizado_em,
+        itens: data.itens,
+        pagamento: data.pagamento ?? null,
+      })
+      .returning();
+
+    const fixedItens = (row.itens || []).map((item) => ({ ...item, pedido_id: row.id }));
+    if (fixedItens.length > 0) {
+      await db.update(pedidos).set({ itens: fixedItens }).where(eq(pedidos.id, row.id));
+    }
+
+    return {
+      ...row,
+      status: row.status as StatusPedido,
+      status_pagamento: row.status_pagamento as StatusPagamento,
+      itens: fixedItens,
+      pagamento: mapPagamento(row.pagamento),
+    };
+  } catch (error) {
+    console.error('dbCreatePedido failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdatePedido(id: number, patch: Partial<Omit<Pedido, 'id'>>): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(pedidos).set(patch).where(eq(pedidos.id, id));
+  } catch (error) {
+    console.error('dbUpdatePedido failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreatePedidoServico(
+  data: Omit<PedidoServico, 'id'>,
+  fallbackId: number
+): Promise<PedidoServico> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(pedidosServico)
+      .values({
+        comprador_id: data.comprador_id,
+        servico_id: data.servico_id,
+        numero_pedido: data.numero_pedido,
+        status: data.status,
+        status_pagamento: data.status_pagamento,
+        data_agendada: data.data_agendada ?? null,
+        descricao_necessidade: data.descricao_necessidade ?? null,
+        valor_acordado: data.valor_acordado,
+        moeda: data.moeda,
+        criado_em: data.criado_em,
+        atualizado_em: data.atualizado_em,
+        pagamento: data.pagamento ?? null,
+      })
+      .returning();
+    return {
+      ...row,
+      status: row.status as StatusPedido,
+      status_pagamento: row.status_pagamento as StatusPagamento,
+      pagamento: mapPagamento(row.pagamento),
+    };
+  } catch (error) {
+    console.error('dbCreatePedidoServico failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdatePedidoServico(
+  id: number,
+  patch: Partial<Omit<PedidoServico, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(pedidosServico).set(patch).where(eq(pedidosServico.id, id));
+  } catch (error) {
+    console.error('dbUpdatePedidoServico failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateAvaliacao(data: Omit<Avaliacao, 'id'>, fallbackId: number): Promise<Avaliacao> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(avaliacoes)
+      .values({
+        avaliador_id: data.avaliador_id,
+        vendedor_id: data.vendedor_id,
+        produto_id: data.produto_id ?? null,
+        servico_id: data.servico_id ?? null,
+        nota: data.nota,
+        comentario: data.comentario ?? null,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    console.error('dbCreateAvaliacao failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbCreateNotificacao(
+  data: Omit<Notificacao, 'id'>,
+  fallbackId: number
+): Promise<Notificacao> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(notificacoes)
+      .values({
+        utilizador_id: data.utilizador_id,
+        titulo: data.titulo,
+        mensagem: data.mensagem,
+        lida: data.lida,
+        tipo: data.tipo,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    console.error('dbCreateNotificacao failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateNotificacao(id: number, patch: Partial<Omit<Notificacao, 'id'>>): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(notificacoes).set(patch).where(eq(notificacoes.id, id));
+  } catch (error) {
+    console.error('dbUpdateNotificacao failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreatePedidoPromocao(
+  data: Omit<PedidoPromocao, 'id'>,
+  fallbackId: number
+): Promise<PedidoPromocao> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(pedidosPromocao)
+      .values({
+        vendedor_id: data.vendedor_id,
+        mensagem_solicitacao: data.mensagem_solicitacao ?? null,
+        status: data.status,
+        observacoes_admin: data.observacoes_admin ?? null,
+        criado_em: data.criado_em,
+        atualizado_em: data.atualizado_em,
+      })
+      .returning();
+    return {
+      ...row,
+      status: row.status as 'pendente' | 'aprovado' | 'rejeitado',
+    };
+  } catch (error) {
+    console.error('dbCreatePedidoPromocao failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbCreateCodigoVerificacao(
+  data: Omit<CodigoVerificacao, 'id'>,
+  fallbackId: number
+): Promise<CodigoVerificacao> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(codigosVerificacao)
+      .values({
+        utilizador_id: data.utilizador_id,
+        codigo: data.codigo,
+        tipo: data.tipo,
+        expira_em: data.expira_em,
+        usado: data.usado,
+      })
+      .returning();
+    return {
+      ...row,
+      tipo: row.tipo as 'email' | 'telefone' | 'reset_senha',
+    };
+  } catch (error) {
+    console.error('dbCreateCodigoVerificacao failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateCodigoVerificacao(
+  id: number,
+  patch: Partial<Omit<CodigoVerificacao, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(codigosVerificacao).set(patch).where(eq(codigosVerificacao.id, id));
+  } catch (error) {
+    console.error('dbUpdateCodigoVerificacao failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateCodigoPreRegisto(
+  data: Omit<CodigoPreRegisto, 'id'>,
+  fallbackId: number
+): Promise<CodigoPreRegisto> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(codigosPreRegisto)
+      .values({
+        tipo: data.tipo,
+        destino: data.destino,
+        codigo_hash: data.codigo_hash,
+        expira_em: data.expira_em,
+        tentativas: data.tentativas,
+        verificado: data.verificado,
+        usado: data.usado,
+      })
+      .returning();
+    return {
+      ...row,
+      tipo: row.tipo as 'sms' | 'email',
+    };
+  } catch (error) {
+    console.error('dbCreateCodigoPreRegisto failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateCodigoPreRegisto(
+  id: number,
+  patch: Partial<Omit<CodigoPreRegisto, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(codigosPreRegisto).set(patch).where(eq(codigosPreRegisto.id, id));
+  } catch (error) {
+    console.error('dbUpdateCodigoPreRegisto failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreatePropostaImovel(
+  data: Omit<PropostaImovel, 'id'>,
+  fallbackId: number
+): Promise<PropostaImovel> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(propostasImovel)
+      .values({
+        imovel_id: data.imovel_id,
+        comprador_id: data.comprador_id,
+        mensagem: data.mensagem,
+        valor_proposto: data.valor_proposto ?? null,
+        status: data.status,
+        criado_em: data.criado_em,
+        atualizado_em: data.atualizado_em,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    console.error('dbCreatePropostaImovel failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
