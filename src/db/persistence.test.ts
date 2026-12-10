@@ -1,6 +1,34 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { store } from '../store.js';
+import { needsProvinciasSync } from './persistence.js';
+
+test('store seeds all 21 provinces and 326 municipalities cleanly', () => {
+  assert.equal(store.provincias.length, 21);
+  assert.equal(store.municipios.length, 326);
+  const demoVendor = store.enderecos.find((e) => e.utilizador_id === 2);
+  assert.equal(demoVendor?.municipio, 'Ingombota');
+});
+
+test('needsProvinciasSync detects legacy 18-province data and skips sync when up-to-date', () => {
+  const expectedProvs = store.provincias;
+  const expectedMuns = store.municipios;
+
+  assert.equal(needsProvinciasSync(expectedProvs, expectedMuns, expectedProvs, expectedMuns), false);
+  assert.equal(
+    needsProvinciasSync(
+      expectedProvs.slice(0, 18),
+      expectedMuns.slice(0, 164),
+      expectedProvs,
+      expectedMuns
+    ),
+    true
+  );
+
+  // Same counts, different municipality name -> still triggers sync
+  const alteredMuns = expectedMuns.map((m, idx) => (idx === 0 ? { ...m, nome: 'Antigo' } : m));
+  assert.equal(needsProvinciasSync(expectedProvs, alteredMuns, expectedProvs, expectedMuns), true);
+});
 
 test('store.hydrate updates collections and computes safe nextIds across tables and nested arrays', () => {
   const snapshot = {

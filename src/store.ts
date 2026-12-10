@@ -3,6 +3,9 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { ANGOLA_PROVINCIAS } from './data/angolaDivisao.js';
+
+export { ANGOLA_PROVINCIAS };
 
 export type TipoUtilizador = 'comprador' | 'vendedor' | 'admin';
 export type TipoVendedor = 'individual' | 'empresa';
@@ -369,26 +372,6 @@ export function saveBase64Pdf(base64Str: string, subDir: string, prefix: string)
   }
 }
 
-const ANGOLA_PROVINCIAS: Record<string, string[]> = {
-  Bengo: ['Dande', 'Bula Atumba', 'Dembos', 'Nambuangongo', 'Pango Aluquém', 'Caxito'],
-  Benguela: ['Benguela', 'Baía Farta', 'Balombo', 'Bocoio', 'Caimbambo', 'Catumbela', 'Chongorói', 'Cubal', 'Ganda', 'Lobito'],
-  Bié: ['Kuito', 'Andulo', 'Camacupa', 'Catabola', 'Chinguar', 'Chitembo', 'Cuemba', 'Cunhinga', "N'harea"],
-  Cabinda: ['Cabinda', 'Belize', 'Buco-Zau', 'Cacongo'],
-  'Cuando Cubango': ['Menongue', 'Calai', 'Cuangar', 'Cuchi', 'Cuito Cuanavale', 'Dirico', 'Mavinga', 'Nancova', 'Rivungo'],
-  'Cuanza Norte': ['Cazengo', 'Ambaca', 'Banga', 'Bolongongo', 'Cambambe', 'Golungo Alto', 'Gonguembo', 'Lucala', 'Quiculungo', 'Samba Caju'],
-  'Cuanza Sul': ['Sumbe', 'Amboim', 'Cassongue', 'Cela', 'Conda', 'Ebo', 'Libolo', 'Mussende', 'Porto Amboim', 'Quibala', 'Quilenda', 'Seles'],
-  Cunene: ['Cuanhama', 'Cahama', 'Curoca', 'Cuvelai', 'Namacunde', 'Ombadja'],
-  Huambo: ['Huambo', 'Bailundo', 'Caála', 'Catchiungo', 'Chicala-Choloanga', 'Chinjenje', 'Ecunha', 'Longonjo', 'Londuimbali', 'Mungo', 'Ucuma'],
-  Huíla: ['Lubango', 'Caconda', 'Cacula', 'Caluquembe', 'Gambos', 'Chibia', 'Chicomba', 'Chipindo', 'Cuvango', 'Humpata', 'Jamba', 'Matala', 'Quilengues', 'Quipungo'],
-  Luanda: ['Luanda', 'Belas', 'Cacuaco', 'Cazenga', 'Ícolo e Bengo', 'Kilamba Kiaxi', 'Quiçama', 'Talatona', 'Viana'],
-  'Lunda Norte': ['Chitato', 'Cambulo', 'Capenda-Camulemba', 'Caungula', 'Cuango', 'Cuílo', 'Lóvua', 'Lubalo', 'Lucapa', 'Xá-Muteba'],
-  'Lunda Sul': ['Saurimo', 'Cacolo', 'Dala', 'Muconda'],
-  Malanje: ['Malanje', 'Cacuso', 'Calandula', 'Cambundi-Catembo', 'Cangandala', 'Caombo', 'Cuaba Nzogo', 'Cunda-Dia-Baze', 'Luquembo', 'Marimba', 'Massango', 'Mucari', 'Quela', 'Quirima'],
-  Moxico: ['Moxico', 'Alto Zambeze', 'Bundas', 'Camanongue', 'Léua', 'Luau', 'Luacano', 'Luchazes'],
-  Namibe: ['Moçâmedes', 'Bibala', 'Camucuio', 'Tômbwa', 'Virei'],
-  Uíge: ['Uíge', 'Alto Cauale', 'Ambuila', 'Bembe', 'Buengas', 'Bungo', 'Damba', 'Maquela do Zombo', 'Milunga', 'Mucaba', 'Negage', 'Puri', 'Quimbele', 'Quitexe', 'Sanza Pombo', 'Songo'],
-  Zaire: ["M'banza Kongo", 'Cuimba', 'Nóqui', "N'zeto", 'Soyo', 'Tomboco'],
-};
 
 class Store {
   provincias: Provincia[] = [];
@@ -630,7 +613,7 @@ class Store {
         id: this.genId('endereco'),
         utilizador_id: uVendedorDemo.id,
         provincia: 'Luanda',
-        municipio: 'Luanda',
+        municipio: 'Ingombota',
         bairro: 'Ingombota',
         endereco_completo: 'Ingombota, Luanda',
         latitude: -8.8147,

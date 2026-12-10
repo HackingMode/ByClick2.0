@@ -16,11 +16,11 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const TAXAS_POR_PROVINCIA = {
-  'Luanda': 1500, 'Bengo': 3000, 'Benguela': 4000, 'Bié': 5000,
-  'Cabinda': 6000, 'Cunene': 5500, 'Huambo': 4500, 'Huíla': 5000,
-  'Cuando Cubango': 7000, 'Cuanza Norte': 3500, 'Cuanza Sul': 4000,
-  'Lunda Norte': 7000, 'Lunda Sul': 7000, 'Malanje': 4500,
-  'Moxico': 7500, 'Namibe': 5500, 'Uíge': 4000, 'Zaire': 5000,
+  'Luanda': 1500, 'Icolo e Bengo': 2500, 'Bengo': 3000, 'Benguela': 4000,
+  'Bié': 5000, 'Cabinda': 6000, 'Cunene': 5500, 'Huambo': 4500, 'Huíla': 5000,
+  'Cubango': 7000, 'Cuando': 7500, 'Cuanza-Norte': 3500, 'Cuanza-Sul': 4000,
+  'Lunda-Norte': 7000, 'Lunda-Sul': 7000, 'Malanje': 4500,
+  'Moxico': 7500, 'Moxico Leste': 8000, 'Namibe': 5500, 'Uíge': 4000, 'Zaire': 5000,
 };
 
 async function carregarProvincias() {

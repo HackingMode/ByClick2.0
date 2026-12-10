@@ -8,15 +8,16 @@ export interface AngolaGeoFallbackPoint {
 }
 
 export const ANGOLA_REFERENCE_POINTS: AngolaGeoFallbackPoint[] = [
-  { provincia: 'Luanda', municipio: 'Luanda', bairro: 'Ingombota', rua: 'Avenida 4 de Fevereiro', lat: -8.8147, lon: 13.2302 },
-  { provincia: 'Luanda', municipio: 'Luanda', bairro: 'Maianga', rua: 'Avenida Comandante Gika', lat: -8.8399, lon: 13.2494 },
+  { provincia: 'Luanda', municipio: 'Ingombota', bairro: 'Ingombota', rua: 'Avenida 4 de Fevereiro', lat: -8.8147, lon: 13.2302 },
+  { provincia: 'Luanda', municipio: 'Maianga', bairro: 'Maianga', rua: 'Avenida Comandante Gika', lat: -8.8399, lon: 13.2494 },
   { provincia: 'Luanda', municipio: 'Talatona', bairro: 'Talatona', rua: 'Via S8, Talatona', lat: -8.916, lon: 13.186 },
   { provincia: 'Luanda', municipio: 'Talatona', bairro: 'Benfica', rua: 'Estrada da Samba', lat: -8.944, lon: 13.164 },
-  { provincia: 'Luanda', municipio: 'Belas', bairro: 'Kilamba', rua: 'Centralidade do Kilamba', lat: -9.001, lon: 13.266 },
+  { provincia: 'Luanda', municipio: 'Kilamba', bairro: 'Kilamba', rua: 'Centralidade do Kilamba', lat: -9.001, lon: 13.266 },
   { provincia: 'Luanda', municipio: 'Viana', bairro: 'Viana', rua: 'Estrada de Catete, KM 18', lat: -8.903, lon: 13.374 },
   { provincia: 'Luanda', municipio: 'Cacuaco', bairro: 'Cacuaco', rua: 'Via Expressa Cacuaco', lat: -8.778, lon: 13.372 },
   { provincia: 'Luanda', municipio: 'Cazenga', bairro: 'Cazenga', rua: 'Avenida Ngola Kiluanje', lat: -8.828, lon: 13.297 },
   { provincia: 'Luanda', municipio: 'Kilamba Kiaxi', bairro: 'Nova Vida', rua: 'Projeto Nova Vida, Rua 42', lat: -8.894, lon: 13.241 },
+  { provincia: 'Icolo e Bengo', municipio: 'Catete', bairro: 'Catete', rua: 'Estrada Nacional 230, Catete', lat: -9.1167, lon: 13.7 },
   { provincia: 'Benguela', municipio: 'Benguela', bairro: 'Praia Morena', rua: 'Avenida Fausto Frazão', lat: -12.5763, lon: 13.4055 },
   { provincia: 'Benguela', municipio: 'Lobito', bairro: 'Restinga', rua: 'Avenida da Restinga', lat: -12.35, lon: 13.5333 },
   { provincia: 'Huambo', municipio: 'Huambo', bairro: 'Cidade Alta', rua: 'Avenida Norton de Matos', lat: -12.7761, lon: 15.7392 },
@@ -27,14 +28,16 @@ export const ANGOLA_REFERENCE_POINTS: AngolaGeoFallbackPoint[] = [
   { provincia: 'Uíge', municipio: 'Uíge', bairro: 'Centro', rua: 'Rua 1º de Agosto', lat: -7.6087, lon: 15.0613 },
   { provincia: 'Zaire', municipio: 'Soyo', bairro: 'Kifuma', rua: 'Estrada Principal do Soyo', lat: -6.1349, lon: 12.3689 },
   { provincia: 'Bengo', municipio: 'Dande', bairro: 'Caxito', rua: 'Rua Principal de Caxito', lat: -8.5785, lon: 13.6642 },
-  { provincia: 'Cuanza Sul', municipio: 'Sumbe', bairro: 'Chingo', rua: 'Marginal do Sumbe', lat: -11.2061, lon: 13.8437 },
-  { provincia: 'Cuanza Norte', municipio: 'Cazengo', bairro: 'Ndalatando', rua: 'Avenida 28 de Maio', lat: -9.2978, lon: 14.9116 },
-  { provincia: 'Bié', municipio: 'Kuito', bairro: 'Kunje', rua: 'Rua Artur de Paiva', lat: -12.3833, lon: 16.9333 },
-  { provincia: 'Lunda Sul', municipio: 'Saurimo', bairro: 'Txizainga', rua: 'Avenida Deolinda Rodrigues', lat: -9.6608, lon: 20.3916 },
-  { provincia: 'Lunda Norte', municipio: 'Chitato', bairro: 'Dundo', rua: 'Avenida 4 de Fevereiro, Dundo', lat: -7.38, lon: 20.83 },
-  { provincia: 'Moxico', municipio: 'Moxico', bairro: 'Luena', rua: 'Rua 11 de Novembro, Luena', lat: -11.7833, lon: 19.9167 },
+  { provincia: 'Cuanza-Sul', municipio: 'Sumbe', bairro: 'Chingo', rua: 'Marginal do Sumbe', lat: -11.2061, lon: 13.8437 },
+  { provincia: 'Cuanza-Norte', municipio: 'Cazengo', bairro: 'Ndalatando', rua: 'Avenida 28 de Maio', lat: -9.2978, lon: 14.9116 },
+  { provincia: 'Bié', municipio: 'Cuito', bairro: 'Kunje', rua: 'Rua Artur de Paiva', lat: -12.3833, lon: 16.9333 },
+  { provincia: 'Lunda-Sul', municipio: 'Saurimo', bairro: 'Txizainga', rua: 'Avenida Deolinda Rodrigues', lat: -9.6608, lon: 20.3916 },
+  { provincia: 'Lunda-Norte', municipio: 'Chitato', bairro: 'Dundo', rua: 'Avenida 4 de Fevereiro, Dundo', lat: -7.38, lon: 20.83 },
+  { provincia: 'Moxico', municipio: 'Luena', bairro: 'Luena', rua: 'Rua 11 de Novembro, Luena', lat: -11.7833, lon: 19.9167 },
+  { provincia: 'Moxico Leste', municipio: 'Cazombo', bairro: 'Cazombo', rua: 'Centro de Cazombo', lat: -11.9, lon: 22.9 },
   { provincia: 'Cunene', municipio: 'Cuanhama', bairro: 'Ondjiva', rua: 'Avenida Agostinho Neto, Ondjiva', lat: -17.0667, lon: 15.7333 },
-  { provincia: 'Cuando Cubango', municipio: 'Menongue', bairro: 'Paz', rua: 'Avenida 4 de Abril, Menongue', lat: -14.6585, lon: 17.691 },
+  { provincia: 'Cubango', municipio: 'Menongue', bairro: 'Paz', rua: 'Avenida 4 de Abril, Menongue', lat: -14.6585, lon: 17.691 },
+  { provincia: 'Cuando', municipio: 'Cuito Cuanavale', bairro: 'Cuito Cuanavale', rua: 'Sede de Cuito Cuanavale', lat: -15.1667, lon: 19.1667 },
 ];
 
 export interface ReverseAddressResult {
@@ -68,16 +71,38 @@ export function findNearestAngolaPoint(lat: number, lon: number): AngolaGeoFallb
 }
 
 function stripAccents(value: string): string {
-  return value.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .trim();
 }
 
-export function normalizeProvinciaName(raw: string | undefined | null, knownProvincias: string[], fallbackProvincia: string): string {
+export function normalizeProvinciaName(
+  raw: string | undefined | null,
+  knownProvincias: string[],
+  fallbackProvincia: string
+): string {
   const val = String(raw || '').trim();
   if (!val) return fallbackProvincia;
   const clean = stripAccents(val).replace(/^provincia (do|da|de) /, '');
-  const matched = knownProvincias.find((p) => {
+
+  const exact = knownProvincias.find((p) => stripAccents(p) === clean);
+  if (exact) return exact;
+
+  if (clean === 'cuando cubango') {
+    const cubango = knownProvincias.find((p) => stripAccents(p) === 'cubango');
+    if (cubango) return cubango;
+  }
+
+  const sortedKnown = [...knownProvincias].sort(
+    (a, b) => stripAccents(b).length - stripAccents(a).length
+  );
+  const matched = sortedKnown.find((p) => {
     const norm = stripAccents(p);
-    return clean === norm || clean.includes(norm) || norm.includes(clean);
+    return clean.includes(norm) || norm.includes(clean);
   });
   return matched || val;
 }

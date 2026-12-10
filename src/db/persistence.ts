@@ -106,26 +106,63 @@ function mapPagamento(p: typeof pedidos.$inferSelect.pagamento): PagamentoInfo |
   };
 }
 
+export function needsProvinciasSync(
+  dbProvs: Array<{ id: number; nome: string }>,
+  dbMuns: Array<{ id: number; provincia_id: number; nome: string }>,
+  expectedProvs: Array<{ id: number; nome: string }>,
+  expectedMuns: Array<{ id: number; provincia_id: number; nome: string }>
+): boolean {
+  if (dbProvs.length !== expectedProvs.length || dbMuns.length !== expectedMuns.length) {
+    return true;
+  }
+
+  const dbProvNameById = new Map(dbProvs.map((p) => [p.id, p.nome]));
+  const expectedProvNameById = new Map(expectedProvs.map((p) => [p.id, p.nome]));
+
+  const buildPairSet = (
+    muns: Array<{ provincia_id: number; nome: string }>,
+    provMap: Map<number, string>
+  ) => new Set(muns.map((m) => `${provMap.get(m.provincia_id) ?? ''}::${m.nome}`));
+
+  const dbPairs = buildPairSet(dbMuns, dbProvNameById);
+  const expectedPairs = buildPairSet(expectedMuns, expectedProvNameById);
+
+  if (dbPairs.size !== expectedPairs.size) return true;
+  for (const pair of expectedPairs) {
+    if (!dbPairs.has(pair)) return true;
+  }
+  return false;
+}
+
 async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
   const existingProvs = await db.select().from(provincias);
-  if (existingProvs.length === 0 && store.provincias.length > 0) {
-    const provMap = new Map<number, number>();
-    const insertedProvs = await db
-      .insert(provincias)
-      .values(store.provincias.map((p) => ({ nome: p.nome })))
-      .returning();
-    store.provincias.forEach((p, idx) => {
-      if (insertedProvs[idx]) provMap.set(p.id, insertedProvs[idx].id);
-    });
+  const existingMuns = await db.select().from(municipios);
+  if (
+    store.provincias.length > 0 &&
+    needsProvinciasSync(existingProvs, existingMuns, store.provincias, store.municipios)
+  ) {
+    await db.transaction(async (tx) => {
+      await tx.delete(municipios);
+      await tx.delete(provincias);
 
-    if (store.municipios.length > 0) {
-      await db.insert(municipios).values(
-        store.municipios.map((m) => ({
-          provincia_id: provMap.get(m.provincia_id) ?? m.provincia_id,
-          nome: m.nome,
-        }))
-      );
-    }
+      const provMap = new Map<number, number>();
+      const insertedProvs = await tx
+        .insert(provincias)
+        .values(store.provincias.map((p) => ({ nome: p.nome })))
+        .returning();
+      store.provincias.forEach((p, idx) => {
+        if (insertedProvs[idx]) provMap.set(p.id, insertedProvs[idx].id);
+      });
+
+      if (store.municipios.length > 0) {
+        await tx.insert(municipios).values(
+          store.municipios.map((m) => ({
+            provincia_id: provMap.get(m.provincia_id) ?? m.provincia_id,
+            nome: m.nome,
+          }))
+        );
+      }
+    });
   }
 
   const catMap = new Map<number, number>();
