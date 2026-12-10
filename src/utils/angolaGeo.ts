@@ -107,6 +107,49 @@ export function normalizeProvinciaName(
   return matched || val;
 }
 
+export function normalizeMunicipioName(
+  candidates: Array<string | undefined | null>,
+  knownMunicipios: string[] | undefined,
+  fallbackMunicipio: string
+): string {
+  const cleaned = candidates
+    .map((c) =>
+      String(c || '')
+        .replace(/^Munic[ií]pio (do|da|de) /i, '')
+        .replace(/^(Distrito Urbano|Comuna) (do|da|de) /i, '')
+        .trim()
+    )
+    .filter(Boolean);
+
+  if (!knownMunicipios || knownMunicipios.length === 0) {
+    return cleaned[0] || fallbackMunicipio;
+  }
+
+  for (const cand of cleaned) {
+    const clean = stripAccents(cand);
+    const exact = knownMunicipios.find((m) => stripAccents(m) === clean);
+    if (exact) return exact;
+  }
+
+  const sortedKnown = [...knownMunicipios].sort(
+    (a, b) => stripAccents(b).length - stripAccents(a).length
+  );
+  for (const cand of cleaned) {
+    const clean = stripAccents(cand);
+    if (!clean) continue;
+    const partial = sortedKnown.find((m) => {
+      const norm = stripAccents(m);
+      return clean.includes(norm) || norm.includes(clean);
+    });
+    if (partial) return partial;
+  }
+
+  const exactFallback = knownMunicipios.find(
+    (m) => stripAccents(m) === stripAccents(fallbackMunicipio)
+  );
+  return exactFallback || knownMunicipios[0] || fallbackMunicipio;
+}
+
 export function parseNominatimAddress(
   nominatimJson: {
     address?: Record<string, string | undefined>;
@@ -114,14 +157,16 @@ export function parseNominatimAddress(
   } | null,
   lat: number,
   lon: number,
-  knownProvincias: string[]
+  knownProvincias: string[],
+  municipiosByProvincia?: Record<string, string[]>
 ): ReverseAddressResult {
   const nearest = findNearestAngolaPoint(lat, lon);
   const addr = nominatimJson?.address;
   if (!addr) {
+    const provMuns = municipiosByProvincia?.[nearest.provincia];
     return {
       provincia: nearest.provincia,
-      municipio: nearest.municipio,
+      municipio: normalizeMunicipioName([nearest.municipio], provMuns, nearest.municipio),
       bairro: nearest.bairro,
       endereco_completo: nearest.rua,
       latitude: lat,
@@ -132,17 +177,21 @@ export function parseNominatimAddress(
 
   const rawState = addr.state || addr.region || addr.province || '';
   const provincia = normalizeProvinciaName(rawState, knownProvincias, nearest.provincia);
+  const provMuns = municipiosByProvincia?.[provincia];
 
-  const rawMunicipio =
-    addr.municipality ||
-    addr.county ||
-    addr.city_district ||
-    addr.city ||
-    addr.town ||
-    '';
-  const municipio = rawMunicipio
-    ? rawMunicipio.replace(/^Município (do|da|de) /i, '').trim()
-    : nearest.municipio;
+  const municipio = normalizeMunicipioName(
+    [
+      addr.municipality,
+      addr.city_district,
+      addr.county,
+      addr.suburb,
+      addr.city,
+      addr.town,
+      nearest.provincia === provincia ? nearest.municipio : '',
+    ],
+    provMuns,
+    nearest.municipio
+  );
 
   const bairro =
     addr.suburb ||
@@ -150,6 +199,7 @@ export function parseNominatimAddress(
     addr.quarter ||
     addr.village ||
     addr.hamlet ||
+    addr.city_district ||
     addr.city ||
     addr.town ||
     nearest.bairro;

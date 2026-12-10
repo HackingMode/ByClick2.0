@@ -5,7 +5,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const conta = document.getElementById('btnPainel');
     conta.style.display = 'inline-flex';
     let user = {}; try { user = JSON.parse(localStorage.getItem('usuario') || '{}'); } catch (_) {}
-    conta.href = user.tipo_utilizador === 'vendedor' ? '../paineis/painel_vendedor/painel_vendedor.html' : '../paineis/painel_comprador/painel_comprador.html';
+    conta.href = typeof resolverUrlPainelUsuario === 'function'
+      ? resolverUrlPainelUsuario(user, '../paineis/')
+      : (user.tipo_utilizador === 'vendedor' ? '../paineis/painel_vendedor/painel_vendedor.html' : '../paineis/painel_comprador/painel_comprador.html');
   }
   const search = document.getElementById('landingSearch');
   search?.addEventListener('keydown', e => { if (e.key === 'Enter') location.href = '../vitrine/?q=' + encodeURIComponent(search.value.trim()); });

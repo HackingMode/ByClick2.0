@@ -106,20 +106,35 @@ document.addEventListener('DOMContentLoaded', function() {
 
         // Guardar perfil do utilizador autenticado e definir destino por perfil
         const perfilResult = await obterMeuPerfil();
-        let redirecionamento = '../vitrine/';
+        const usuarioPerfil =
+          perfilResult.success && perfilResult.data
+            ? perfilResult.data
+            : resultado.data?.user || null;
 
-        if (perfilResult.success && perfilResult.data) {
-          localStorage.setItem('usuario', JSON.stringify(perfilResult.data));
-          const u = perfilResult.data;
-          if (u.tipo_utilizador === 'vendedor' && u.tipo_vendedor !== 'empresa') {
+        const requestedRedirect = new URLSearchParams(window.location.search).get('redirect');
+        let redirecionamento = resultado.data?.redirect_path || '../vitrine/';
+
+        if (usuarioPerfil) {
+          localStorage.setItem('usuario', JSON.stringify(usuarioPerfil));
+          if (typeof resolverDestinoPosLogin === 'function') {
+            redirecionamento = resolverDestinoPosLogin(usuarioPerfil, requestedRedirect);
+          } else if (
+            usuarioPerfil.tipo_utilizador === 'empresa' ||
+            usuarioPerfil.tipo_vendedor === 'empresa' ||
+            usuarioPerfil.perfil_vendedor?.tipo_vendedor === 'empresa'
+          ) {
+            redirecionamento = '../paineis/painel_empresa/painel_empresa.html';
+          } else if (requestedRedirect === '../checkout/') {
+            redirecionamento = '../checkout/';
+          } else if (usuarioPerfil.tipo_utilizador === 'admin') {
+            redirecionamento = '../paineis/painel_admin/painel_admin.html';
+          } else if (usuarioPerfil.tipo_utilizador === 'vendedor') {
             redirecionamento = '../paineis/painel_vendedor/painel_vendedor.html';
           }
-        }
-
-        // Retomar o checkout quando o login foi iniciado durante uma compra.
-        if (new URLSearchParams(window.location.search).get('redirect') === '../checkout/') {
+        } else if (requestedRedirect === '../checkout/') {
           redirecionamento = '../checkout/';
         }
+
         // Redirecionar após breve feedback visual
         setTimeout(() => {
           window.location.href = redirecionamento;

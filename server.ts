@@ -18,12 +18,16 @@ import {
   normalizarTelefoneAngola,
   pareceTelefone,
   variantesTelefoneAngola,
-  calcularDistanciaKm,
   saveBase64Image,
   saveBase64Pdf,
   StatusPedido,
 } from './src/store.js';
 import { parseNominatimAddress } from './src/utils/angolaGeo.js';
+import {
+  clampRadiusMeters,
+  evaluateOfferGeoAndPrivacy,
+} from './src/utils/vitrineGeo.js';
+import { resolvePostLoginRedirect } from './src/utils/authRedirect.js';
 import {
   ensureDbReady,
   dbCreateAvaliacao,
@@ -134,14 +138,20 @@ function serializeProduto(p: (typeof store.produtos)[number]) {
   const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
   const dono = loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
   const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+  const isEmpresa = loja?.tipo_vendedor === 'empresa';
   return {
     ...p,
     vendedor_nome: loja?.nome_loja ?? null,
+    vendedor_tipo: loja?.tipo_vendedor ?? 'individual',
     vendedor_telefone: dono?.numero_telefone ?? null,
-    vendedor_latitude: end?.latitude ?? null,
-    vendedor_longitude: end?.longitude ?? null,
+    vendedor_latitude: isEmpresa ? (end?.latitude ?? null) : null,
+    vendedor_longitude: isEmpresa ? (end?.longitude ?? null) : null,
     vendedor_desde: dono?.criado_em ?? null,
-    localizacao: end ? [end.municipio, end.provincia].filter(Boolean).join(', ') : null,
+    localizacao: isEmpresa
+      ? end
+        ? [end.municipio, end.provincia].filter(Boolean).join(', ')
+        : null
+      : 'Vendedor individual · Entrega combinada',
   };
 }
 
@@ -374,6 +384,12 @@ app.get('/api/v1/localidades/reverse', async (req, res) => {
     return res.status(422).json({ detail: 'Coordenadas inválidas' });
   }
   const knownProvincias = store.provincias.map((p) => p.nome);
+  const municipiosByProvincia: Record<string, string[]> = {};
+  for (const prov of store.provincias) {
+    municipiosByProvincia[prov.nome] = store.municipios
+      .filter((m) => m.provincia_id === prov.id)
+      .map((m) => m.nome);
+  }
   try {
     const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&accept-language=pt&addressdetails=1`;
     const resp = await fetch(url, {
@@ -385,12 +401,12 @@ app.get('/api/v1/localidades/reverse', async (req, res) => {
         address?: Record<string, string | undefined>;
         display_name?: string;
       };
-      return res.json(parseNominatimAddress(json, lat, lon, knownProvincias));
+      return res.json(parseNominatimAddress(json, lat, lon, knownProvincias, municipiosByProvincia));
     }
   } catch {
     // Fallback determinístico em Angola quando offline/limitado
   }
-  return res.json(parseNominatimAddress(null, lat, lon, knownProvincias));
+  return res.json(parseNominatimAddress(null, lat, lon, knownProvincias, municipiosByProvincia));
 });
 
 // ─────────────────────────── CATEGORIAS ───────────────────────────
@@ -858,10 +874,13 @@ app.post('/api/v1/auth/login', async (req, res) => {
   user.ultimo_login = new Date().toISOString();
   await dbUpdateUtilizador(user.id, { ultimo_login: user.ultimo_login });
   const payload = { sub: String(user.id), tipo: user.tipo_utilizador };
+  const serializedUser = serializeUser(user);
   return res.json({
     access_token: createToken(payload, '24h'),
     refresh_token: createToken(payload, '7d'),
     token_type: 'bearer',
+    user: serializedUser,
+    redirect_path: resolvePostLoginRedirect(serializedUser),
   });
 });
 
@@ -898,11 +917,13 @@ app.post('/api/v1/auth/firebase', requireAuth, async (req: FirebaseAuthRequest, 
       localUser.ultimo_login = dbUser.ultimo_login ?? localUser.ultimo_login;
     }
     const payload = { sub: String(localUser.id), tipo: localUser.tipo_utilizador };
+    const serializedUser = serializeUser(localUser);
     return res.json({
       access_token: createToken(payload, '24h'),
       refresh_token: createToken(payload, '7d'),
       token_type: 'bearer',
-      user: serializeUser(localUser),
+      user: serializedUser,
+      redirect_path: resolvePostLoginRedirect(serializedUser),
     });
   } catch (err) {
     console.error('Erro no login Firebase:', err);
@@ -1150,17 +1171,22 @@ function normalizarTipoFiltro(raw: string): string {
 function pesquisarVitrineHandler(req: Request, res: Response) {
   const q = String(req.query.q || '').trim().toLowerCase();
   const tipo = normalizarTipoFiltro(String(req.query.tipo || ''));
-  const lat = req.query.lat !== undefined && req.query.lat !== '' ? Number(req.query.lat) : null;
-  const lon = req.query.lon !== undefined && req.query.lon !== '' ? Number(req.query.lon) : null;
+  const latRaw = req.query.lat !== undefined && req.query.lat !== '' ? Number(req.query.lat) : null;
+  const lonRaw = req.query.lon !== undefined && req.query.lon !== '' ? Number(req.query.lon) : null;
+  const lat = latRaw !== null && Number.isFinite(latRaw) ? latRaw : null;
+  const lon = lonRaw !== null && Number.isFinite(lonRaw) ? lonRaw : null;
+  const buyerProvincia = req.query.buyer_provincia ? String(req.query.buyer_provincia).trim() : null;
+  const buyerMunicipio = req.query.buyer_municipio ? String(req.query.buyer_municipio).trim() : null;
+  const minPreco =
+    req.query.min_preco !== undefined && req.query.min_preco !== ''
+      ? Number(req.query.min_preco)
+      : null;
   const maxPreco =
     req.query.max_preco !== undefined && req.query.max_preco !== ''
       ? Number(req.query.max_preco)
       : null;
-  const raioMeters =
-    req.query.raio_m !== undefined && req.query.raio_m !== ''
-      ? Number(req.query.raio_m)
-      : null;
-  const limit = req.query.limit ? Number(req.query.limit) : 100;
+  const raioMeters = clampRadiusMeters(req.query.raio_m as string | undefined);
+  const limit = req.query.limit ? Math.min(200, Math.max(1, Number(req.query.limit))) : 100;
 
   const resultados: Array<{
     id: number;
@@ -1171,23 +1197,35 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
     avaliacao_media: number;
     vendedor_id: number;
     vendedor_nome: string | null;
+    tipo_vendedor: 'individual' | 'empresa';
     vendedor_municipio: string | null;
     vendedor_provincia: string | null;
     imagem_url: string | null;
     categoria: string | null;
     duracao_estimada?: string | null;
+    disponivel_online?: boolean;
+    disponivel_presencial?: boolean;
+    raio_atuacao_km?: number | null;
+    em_area_atendimento?: boolean;
     finalidade?: 'venda' | 'aluguer' | null;
     area_m2?: number | null;
     quartos?: number | null;
     tipologia?: string | null;
     endereco_completo?: string | null;
+    ocultar_localizacao: boolean;
+    pode_exibir_no_mapa: boolean;
+    latitude: number | null;
+    longitude: number | null;
+    localizacao_resumo: string;
     distancia_km: number | null;
+    distancia_m: number | null;
   }> = [];
 
   if (!tipo || tipo === 'produto') {
     for (const p of store.produtos) {
       if (!p.ativo) continue;
       const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
+      const tipoVendedor = loja?.tipo_vendedor === 'empresa' ? 'empresa' : 'individual';
       const dono = donoByLoja(p.vendedor_id);
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const cat = store.categorias.find((c) => c.id === p.categoria_id);
@@ -1196,19 +1234,35 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         p.descricao,
         cat?.nome,
         loja?.nome_loja,
-        end?.municipio,
-        end?.provincia,
-        end?.bairro,
+        tipoVendedor === 'empresa' ? end?.municipio : null,
+        tipoVendedor === 'empresa' ? end?.provincia : null,
+        tipoVendedor === 'empresa' ? end?.bairro : null,
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       if (q && !textoBusca.includes(q)) continue;
+      if (minPreco !== null && !Number.isNaN(minPreco) && p.preco < minPreco) continue;
       if (maxPreco !== null && !Number.isNaN(maxPreco) && p.preco > maxPreco) continue;
-      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
-      if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
-        continue;
-      }
+
+      const geo = evaluateOfferGeoAndPrivacy({
+        tipo: 'produto',
+        tipoVendedor,
+        buyerLat: lat,
+        buyerLon: lon,
+        buyerProvincia,
+        buyerMunicipio,
+        searchRadiusMeters: raioMeters,
+        itemLat: end?.latitude ?? null,
+        itemLon: end?.longitude ?? null,
+        itemProvincia: end?.provincia ?? null,
+        itemMunicipio: end?.municipio ?? null,
+        itemBairro: end?.bairro ?? null,
+        itemEndereco: end?.endereco_completo ?? null,
+      });
+
+      if (!geo.included) continue;
+
       resultados.push({
         id: p.id,
         tipo: 'produto',
@@ -1218,11 +1272,21 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         avaliacao_media: p.avaliacao_media,
         vendedor_id: p.vendedor_id,
         vendedor_nome: loja?.nome_loja ?? null,
-        vendedor_municipio: end?.municipio ?? null,
-        vendedor_provincia: end?.provincia ?? null,
+        tipo_vendedor: tipoVendedor,
+        vendedor_municipio: geo.publicMunicipio,
+        vendedor_provincia: geo.publicProvincia,
         imagem_url: p.imagens[0]?.url ?? null,
         categoria: cat?.nome ?? null,
-        distancia_km: dist,
+        disponivel_presencial: tipoVendedor === 'empresa',
+        disponivel_online: true,
+        ocultar_localizacao: geo.ocultarLocalizacao,
+        pode_exibir_no_mapa: geo.podeExibirNoMapa,
+        latitude: geo.publicLatitude,
+        longitude: geo.publicLongitude,
+        endereco_completo: geo.publicEndereco,
+        localizacao_resumo: geo.localizacaoResumo,
+        distancia_km: geo.distanciaKm,
+        distancia_m: geo.distanciaMetros,
       });
     }
   }
@@ -1231,6 +1295,7 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
     for (const s of store.servicos) {
       if (!s.ativo) continue;
       const loja = store.perfisVendedor.find((v) => v.id === s.vendedor_id);
+      const tipoVendedor = loja?.tipo_vendedor === 'empresa' ? 'empresa' : 'individual';
       const dono = donoByLoja(s.vendedor_id);
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const cat = store.categorias.find((c) => c.id === s.categoria_id);
@@ -1242,30 +1307,37 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         s.descricao,
         cat?.nome,
         loja?.nome_loja,
-        end?.municipio,
-        end?.provincia,
-        end?.bairro,
+        tipoVendedor === 'empresa' ? end?.municipio : null,
+        tipoVendedor === 'empresa' ? end?.provincia : null,
         locaisTexto,
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       if (q && !textoBusca.includes(q)) continue;
+      if (minPreco !== null && !Number.isNaN(minPreco) && s.preco_base < minPreco) continue;
       if (maxPreco !== null && !Number.isNaN(maxPreco) && s.preco_base > maxPreco) continue;
-      const dist = calcularDistanciaKm(lat, lon, end?.latitude, end?.longitude);
-      if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
-        continue;
-      }
-      if (
-        lat !== null &&
-        lon !== null &&
-        s.raio_atuacao_km != null &&
-        s.raio_atuacao_km > 0 &&
-        dist !== null &&
-        dist > s.raio_atuacao_km
-      ) {
-        continue;
-      }
+
+      const geo = evaluateOfferGeoAndPrivacy({
+        tipo: 'servico',
+        tipoVendedor,
+        buyerLat: lat,
+        buyerLon: lon,
+        buyerProvincia,
+        buyerMunicipio,
+        searchRadiusMeters: raioMeters,
+        itemLat: end?.latitude ?? null,
+        itemLon: end?.longitude ?? null,
+        itemProvincia: end?.provincia ?? null,
+        itemMunicipio: end?.municipio ?? null,
+        itemBairro: end?.bairro ?? null,
+        itemEndereco: end?.endereco_completo ?? null,
+        serviceRaioAtuacaoKm: s.raio_atuacao_km ?? null,
+        serviceLocaisPrestacao: s.locais_prestacao ?? null,
+      });
+
+      if (!geo.included) continue;
+
       resultados.push({
         id: s.id,
         tipo: 'servico',
@@ -1275,12 +1347,24 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         avaliacao_media: s.avaliacao_media,
         vendedor_id: s.vendedor_id,
         vendedor_nome: loja?.nome_loja ?? null,
-        vendedor_municipio: end?.municipio ?? null,
-        vendedor_provincia: end?.provincia ?? null,
+        tipo_vendedor: tipoVendedor,
+        vendedor_municipio: geo.publicMunicipio,
+        vendedor_provincia: geo.publicProvincia,
         imagem_url: s.imagens[0]?.url ?? null,
         categoria: cat?.nome ?? null,
         duracao_estimada: s.duracao_estimada ?? null,
-        distancia_km: dist,
+        disponivel_online: s.disponivel_online,
+        disponivel_presencial: s.disponivel_presencial,
+        raio_atuacao_km: s.raio_atuacao_km ?? null,
+        em_area_atendimento: geo.emAreaAtendimento,
+        ocultar_localizacao: geo.ocultarLocalizacao,
+        pode_exibir_no_mapa: geo.podeExibirNoMapa,
+        latitude: geo.publicLatitude,
+        longitude: geo.publicLongitude,
+        endereco_completo: geo.publicEndereco,
+        localizacao_resumo: geo.localizacaoResumo,
+        distancia_km: geo.distanciaKm,
+        distancia_m: geo.distanciaMetros,
       });
     }
   }
@@ -1289,6 +1373,7 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
     for (const im of store.imoveis) {
       if (!im.ativo) continue;
       const loja = store.perfisVendedor.find((v) => v.id === im.vendedor_id);
+      const tipoVendedor = loja?.tipo_vendedor === 'empresa' ? 'empresa' : 'individual';
       const dono = donoByLoja(im.vendedor_id);
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const textoBusca = [
@@ -1307,16 +1392,27 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         .join(' ')
         .toLowerCase();
       if (q && !textoBusca.includes(q)) continue;
+      if (minPreco !== null && !Number.isNaN(minPreco) && im.preco < minPreco) continue;
       if (maxPreco !== null && !Number.isNaN(maxPreco) && im.preco > maxPreco) continue;
-      const dist = calcularDistanciaKm(
-        lat,
-        lon,
-        im.latitude ?? end?.latitude,
-        im.longitude ?? end?.longitude
-      );
-      if (raioMeters !== null && !Number.isNaN(raioMeters) && dist !== null && dist * 1000 > raioMeters) {
-        continue;
-      }
+
+      const geo = evaluateOfferGeoAndPrivacy({
+        tipo: 'imovel',
+        tipoVendedor,
+        buyerLat: lat,
+        buyerLon: lon,
+        buyerProvincia,
+        buyerMunicipio,
+        searchRadiusMeters: raioMeters,
+        itemLat: im.latitude ?? end?.latitude ?? null,
+        itemLon: im.longitude ?? end?.longitude ?? null,
+        itemProvincia: im.provincia ?? end?.provincia ?? null,
+        itemMunicipio: im.municipio ?? end?.municipio ?? null,
+        itemBairro: im.bairro ?? end?.bairro ?? null,
+        itemEndereco: im.endereco_completo ?? null,
+      });
+
+      if (!geo.included) continue;
+
       resultados.push({
         id: im.id,
         tipo: 'imovel',
@@ -1326,16 +1422,25 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         avaliacao_media: im.avaliacao_media,
         vendedor_id: im.vendedor_id,
         vendedor_nome: loja?.nome_loja ?? null,
-        vendedor_municipio: im.municipio ?? end?.municipio ?? null,
-        vendedor_provincia: im.provincia ?? end?.provincia ?? null,
+        tipo_vendedor: tipoVendedor,
+        vendedor_municipio: geo.publicMunicipio,
+        vendedor_provincia: geo.publicProvincia,
         imagem_url: im.imagens[0]?.url ?? null,
         categoria: im.tipo_imovel || 'Imóvel',
         finalidade: im.finalidade,
         area_m2: im.area_m2 ?? null,
         quartos: im.quartos ?? null,
         tipologia: im.tipologia ?? null,
-        endereco_completo: im.endereco_completo ?? null,
-        distancia_km: dist,
+        disponivel_presencial: true,
+        disponivel_online: false,
+        ocultar_localizacao: false,
+        pode_exibir_no_mapa: geo.podeExibirNoMapa,
+        latitude: geo.publicLatitude,
+        longitude: geo.publicLongitude,
+        endereco_completo: geo.publicEndereco,
+        localizacao_resumo: geo.localizacaoResumo,
+        distancia_km: geo.distanciaKm,
+        distancia_m: geo.distanciaMetros,
       });
     }
   }

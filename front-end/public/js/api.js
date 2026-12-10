@@ -533,6 +533,44 @@ function obterToken() {
   return localStorage.getItem('access_token');
 }
 
+function isContaEmpresa(userData) {
+  if (!userData || typeof userData !== 'object') return false;
+  return (
+    userData.tipo_utilizador === 'empresa' ||
+    userData.tipo_vendedor === 'empresa' ||
+    userData.perfil_vendedor?.tipo_vendedor === 'empresa'
+  );
+}
+
+function resolverUrlPainelUsuario(userData, prefixoPaineis = '../paineis/') {
+  if (isContaEmpresa(userData)) {
+    return `${prefixoPaineis}painel_empresa/painel_empresa.html`;
+  }
+  if (userData?.tipo_utilizador === 'admin') {
+    return `${prefixoPaineis}painel_admin/painel_admin.html`;
+  }
+  if (userData?.tipo_utilizador === 'vendedor') {
+    return `${prefixoPaineis}painel_vendedor/painel_vendedor.html`;
+  }
+  return `${prefixoPaineis}painel_comprador/painel_comprador.html`;
+}
+
+function resolverDestinoPosLogin(userData, requestedRedirect = null) {
+  if (requestedRedirect === '../checkout/' && !isContaEmpresa(userData)) {
+    return '../checkout/';
+  }
+  if (isContaEmpresa(userData)) {
+    return '../paineis/painel_empresa/painel_empresa.html';
+  }
+  if (userData?.tipo_utilizador === 'admin') {
+    return '../paineis/painel_admin/painel_admin.html';
+  }
+  if (userData?.tipo_utilizador === 'vendedor') {
+    return '../paineis/painel_vendedor/painel_vendedor.html';
+  }
+  return '../vitrine/';
+}
+
 function validarEmail(email) {
   const regex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   return regex.test(String(email || '').trim());

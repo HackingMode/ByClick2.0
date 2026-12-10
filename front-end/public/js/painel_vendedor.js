@@ -247,6 +247,14 @@ async function carregarDadosPainel() {
       window.location.href = '../painel_comprador/painel_comprador.html';
       return;
     }
+    if (
+      state.usuario.tipo_utilizador === 'empresa' ||
+      state.usuario.tipo_vendedor === 'empresa' ||
+      state.usuario.perfil_vendedor?.tipo_vendedor === 'empresa'
+    ) {
+      window.location.href = '../painel_empresa/painel_empresa.html';
+      return;
+    }
   }
 
   if (lojaRes.status === 'fulfilled' && lojaRes.value.success && lojaRes.value.data) {

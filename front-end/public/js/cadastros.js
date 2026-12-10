@@ -1301,12 +1301,71 @@ async function carregarMunicipios(provinciaId) {
   }
 }
 
+let municipiosSelectSeq = 0;
+let empresaReverseSeq = 0;
+const provinciasSelectPromises = {};
+
+function normalizarTextoGeo(valor) {
+  return String(valor || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-_]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase()
+    .trim();
+}
+
+function encontrarMelhorOption(selectEl, alvoTexto) {
+  if (!selectEl || !alvoTexto) return null;
+  const normAlvo = normalizarTextoGeo(alvoTexto);
+  const options = Array.from(selectEl.options).filter((o) => o.value);
+  let match = options.find((o) => normalizarTextoGeo(o.value) === normAlvo);
+  if (match) return match;
+  match = options.find((o) => {
+    const normOpt = normalizarTextoGeo(o.value);
+    return normAlvo.includes(normOpt) || normOpt.includes(normAlvo);
+  });
+  return match || null;
+}
+
+async function carregarEPopularMunicipios(provinciaId, municipioSelect, municipioParaSelecionar = '') {
+  if (!municipioSelect) return;
+  const seq = ++municipiosSelectSeq;
+  municipioSelect.innerHTML = '<option value="">A carregar...</option>';
+  municipioSelect.disabled = true;
+
+  if (!provinciaId) {
+    municipioSelect.innerHTML = '<option value="">Selecione uma província primeiro</option>';
+    return;
+  }
+
+  const municipios = await carregarMunicipios(provinciaId);
+  if (seq !== municipiosSelectSeq) return;
+
+  municipioSelect.innerHTML = '<option value="">Selecione um município</option>';
+  municipioSelect.disabled = false;
+  municipios.forEach(m => {
+    const option = document.createElement('option');
+    option.value = m.nome;
+    option.textContent = m.nome;
+    municipioSelect.appendChild(option);
+  });
+
+  if (municipioParaSelecionar) {
+    const matchMun = encontrarMelhorOption(municipioSelect, municipioParaSelecionar);
+    if (matchMun) {
+      municipioSelect.value = matchMun.value;
+      limparErroInput(municipioSelect);
+    }
+  }
+}
+
 function popularSelectProvincias(selectId, municipioSelectId) {
   const select = document.getElementById(selectId);
   const municipioSelect = document.getElementById(municipioSelectId);
   if (!select) return;
 
-  carregarProvincias().then(provincias => {
+  provinciasSelectPromises[selectId] = carregarProvincias().then(provincias => {
     select.innerHTML = '<option value="">Selecione uma província</option>';
     provincias.forEach(p => {
       const option = document.createElement('option');
@@ -1315,32 +1374,98 @@ function popularSelectProvincias(selectId, municipioSelectId) {
       option.textContent = p.nome;
       select.appendChild(option);
     });
+    return provincias;
   });
 
   if (municipioSelect) {
-    select.addEventListener('change', function(e) {
+    select.addEventListener('change', function() {
       const selectedOption = this.options[this.selectedIndex];
-      const provinciaId = selectedOption.dataset.id;
-      
-      municipioSelect.innerHTML = '<option value="">A carregar...</option>';
-      municipioSelect.disabled = true;
-
-      if (!provinciaId) {
-        municipioSelect.innerHTML = '<option value="">Selecione uma província primeiro</option>';
-        return;
-      }
-
-      carregarMunicipios(provinciaId).then(municipios => {
-        municipioSelect.innerHTML = '<option value="">Selecione um município</option>';
-        municipioSelect.disabled = false;
-        municipios.forEach(m => {
-          const option = document.createElement('option');
-          option.value = m.nome; // Mantemos como string pois a BD espera o nome
-          option.textContent = m.nome;
-          municipioSelect.appendChild(option);
-        });
-      });
+      const provinciaId = selectedOption?.dataset?.id;
+      carregarEPopularMunicipios(provinciaId, municipioSelect);
     });
+  }
+}
+
+async function selecionarProvinciaEMunicipioEmpresa(provinciaNome, municipioNome) {
+  const provSelect = document.getElementById('companyProvince');
+  const munSelect = document.getElementById('companyMunicipality');
+  if (!provSelect) return;
+
+  if (provinciasSelectPromises.companyProvince) {
+    await provinciasSelectPromises.companyProvince;
+  } else if (provSelect.options.length <= 1) {
+    const provincias = await carregarProvincias();
+    provSelect.innerHTML = '<option value="">Selecione uma província</option>';
+    provincias.forEach(p => {
+      const option = document.createElement('option');
+      option.value = p.nome;
+      option.dataset.id = p.id;
+      option.textContent = p.nome;
+      provSelect.appendChild(option);
+    });
+  }
+
+  const matchProv = encontrarMelhorOption(provSelect, provinciaNome);
+  if (!matchProv) return;
+
+  provSelect.value = matchProv.value;
+  limparErroInput(provSelect);
+
+  if (munSelect) {
+    await carregarEPopularMunicipios(matchProv.dataset.id, munSelect, municipioNome);
+  }
+}
+
+async function preencherEnderecoEmpresaPorCoordenadas(lat, lng) {
+  const provEl = document.getElementById('companyProvince');
+  const districtEl = document.getElementById('companyDistrict');
+  const streetEl = document.getElementById('companyStreet');
+  const statusEl = document.getElementById('empresaMapStatus');
+  if (!provEl && !districtEl && !streetEl) return;
+
+  if (statusEl) {
+    statusEl.textContent = `A identificar província, município, distrito/bairro e rua (${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)})...`;
+    statusEl.classList.remove('text-success');
+    statusEl.classList.add('text-light-on-surface-variant');
+  }
+
+  const seq = ++empresaReverseSeq;
+  try {
+    const resp = await fetch(
+      `${API_BASE_URL}/localidades/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`
+    );
+    if (!resp.ok) throw new Error('Falha na geocodificação reversa');
+    const geo = await resp.json();
+    if (seq !== empresaReverseSeq) return;
+
+    if (districtEl && geo.bairro) {
+      districtEl.value = geo.bairro;
+      limparErroInput(districtEl);
+    }
+    if (streetEl && geo.endereco_completo) {
+      streetEl.value = geo.endereco_completo;
+      limparErroInput(streetEl);
+    }
+    if (geo.provincia) {
+      await selecionarProvinciaEMunicipioEmpresa(geo.provincia, geo.municipio || '');
+    }
+
+    if (seq === empresaReverseSeq && statusEl) {
+      const resumo = [geo.endereco_completo, geo.bairro, geo.municipio, geo.provincia]
+        .filter(Boolean)
+        .join(' • ');
+      statusEl.textContent = resumo
+        ? `Endereço preenchido automaticamente: ${resumo}`
+        : `Coordenadas selecionadas: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+      statusEl.classList.remove('text-light-on-surface-variant');
+      statusEl.classList.add('text-success');
+    }
+  } catch {
+    if (seq === empresaReverseSeq && statusEl) {
+      statusEl.textContent = `Coordenadas selecionadas: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}. Complete ou ajuste os campos de endereço abaixo.`;
+      statusEl.classList.remove('text-success');
+      statusEl.classList.add('text-light-on-surface-variant');
+    }
   }
 }
 
@@ -1377,22 +1502,25 @@ function initLeafletMap(mapId, latId, lngId, defaultLat = -8.839988, defaultLng 
 
   const marker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(map);
 
-  const syncPosition = (lat, lng) => {
+  const syncPosition = (lat, lng, shouldReverse = false) => {
     const latInput = document.getElementById(latId);
     const lngInput = document.getElementById(lngId);
     if (latInput) latInput.value = lat;
     if (lngInput) lngInput.value = lng;
     atualizarCoordsTexto(lat, lng);
+    if (shouldReverse && mapId === 'empresaMap') {
+      preencherEnderecoEmpresaPorCoordenadas(lat, lng);
+    }
   };
 
   marker.on('dragend', function () {
     const position = marker.getLatLng();
-    syncPosition(position.lat, position.lng);
+    syncPosition(position.lat, position.lng, true);
   });
 
   map.on('click', function (e) {
     marker.setLatLng(e.latlng);
-    syncPosition(e.latlng.lat, e.latlng.lng);
+    syncPosition(e.latlng.lat, e.latlng.lng, true);
   });
 
   return { map, marker };
@@ -1411,6 +1539,9 @@ function obterMinhaLocalizacao(mapObj, latId, lngId) {
         if (latInput) latInput.value = lat;
         if (lngInput) lngInput.value = lng;
         atualizarCoordsTexto(lat, lng);
+        if (latId === 'companyLatitude') {
+          preencherEnderecoEmpresaPorCoordenadas(lat, lng);
+        }
         mostrarToast('Localização obtida com sucesso!', 'success');
       },
       () => {

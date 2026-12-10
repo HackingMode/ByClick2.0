@@ -103,3 +103,25 @@ test('parseNominatimAddress falls back safely when Nominatim payload is null', (
   assert.ok(parsed.bairro.length > 0);
   assert.ok(parsed.endereco_completo.length > 0);
 });
+
+test('parseNominatimAddress resolves valid Luanda municipality when Nominatim county is Luanda', () => {
+  const parsed = parseNominatimAddress(
+    {
+      address: {
+        state: 'Luanda',
+        county: 'Luanda',
+        city_district: 'Ingombota',
+        suburb: 'Ingombota',
+        road: 'Avenida 4 de Fevereiro',
+      },
+    },
+    -8.8147,
+    13.2302,
+    PROVINCIAS,
+    ANGOLA_PROVINCIAS
+  );
+  assert.equal(parsed.provincia, 'Luanda');
+  assert.equal(parsed.municipio, 'Ingombota');
+  assert.equal(parsed.bairro, 'Ingombota');
+  assert.equal(parsed.endereco_completo, 'Avenida 4 de Fevereiro');
+});

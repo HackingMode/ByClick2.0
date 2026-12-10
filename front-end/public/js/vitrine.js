@@ -1,27 +1,51 @@
 /**
  * Vitrine ByClick — Pesquisa em tempo real de Produtos, Serviços e Imóveis
+ * Com geolocalização contínua, raio estrito (10 m – 15 km), mapa interactivo e privacidade de vendedores individuais.
  */
 
 (function () {
   const ITENS_POR_PAGINA = 12;
   const FAVORITOS_KEY = 'byclick_favoritos';
   const RATINGS_KEY = 'byclick_vitrine_ratings';
+  const MIN_RADIUS_M = 10;
+  const MAX_RADIUS_M = 15000;
+  const DEFAULT_ACTIVE_RADIUS_M = 15000;
+  const DEFAULT_LUANDA = { lat: -8.8147, lon: 13.2302, provincia: 'Luanda', municipio: 'Ingombota', label: 'Ingombota, Luanda' };
 
   let todasAsOfertas = [];
   let ofertasFiltradas = [];
-  let currentTab = 'todos'; // 'todos' | 'produtos' | 'servicos' | 'imoveis'
+  let baseRadiusSetting = 'all'; // 'all' | number (10..15000)
+  let effectiveRadiusMeters = null; // numeric when active (10..15000) or null for Toda Angola
+  let selectedCategories = new Set(['produto', 'servico', 'imovel']);
   let apenasFavoritos = false;
+  let apenasNoMapa = false;
   let paginaAtual = 1;
   let searchTimeout = null;
   let ultimaPesquisa = 0;
+  let mapVisible = true;
 
-  let userCoords = null; // { lat: number, lon: number, label: string }
+  let userCoords = null; // { lat, lon, provincia, municipio, label }
+  let prevMovementCoords = null; // { lat, lon }
+  let lastReverseCoords = null; // { lat, lon }
+  let movementInfo = { isMoving: false, directionLabel: null, displacementMeters: 0 };
+  let watchId = null;
 
-  const tabMapSingular = {
-    todos: '',
-    produtos: 'produto',
-    servicos: 'servico',
-    imoveis: 'imovel',
+  let mainMap = null;
+  let mainBuyerMarker = null;
+  let mainRadiusCircle = null;
+  let mainOffersLayer = null;
+  let mainDistanceLine = null;
+  const markerByOfferKey = new Map();
+
+  let miniMap = null;
+  let miniBuyerMarker = null;
+  let miniRadiusCircle = null;
+
+  const tabToCategories = {
+    todos: ['produto', 'servico', 'imovel'],
+    produtos: ['produto'],
+    servicos: ['servico'],
+    imoveis: ['imovel'],
   };
 
   const tabMapFromParam = {
@@ -41,8 +65,16 @@
     atualizarBadgeFavoritos();
     inicializarCoordenadasGuardadas();
     aplicarParametrosUrl();
+    inicializarMapas();
     bindEventos();
+    sincronizarControlesRaio();
+    sincronizarBotoesTab();
+    sincronizarCheckboxesCategoria();
     await carregarOfertas();
+  });
+
+  window.addEventListener('beforeunload', () => {
+    pararMonitorizacaoMovimento();
   });
 
   function initMobileMenu() {
@@ -58,9 +90,7 @@
       if (icon) icon.textContent = open ? 'close' : 'menu';
     };
 
-    btn.addEventListener('click', () => {
-      setOpen(menu.classList.contains('hidden'));
-    });
+    btn.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
     menu.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => setOpen(false));
     });
@@ -116,11 +146,17 @@
     try {
       const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
       if (userData?.endereco?.latitude && userData?.endereco?.longitude) {
+        const provincia = userData.endereco.provincia || null;
+        const municipio = userData.endereco.municipio || null;
         userCoords = {
           lat: Number(userData.endereco.latitude),
           lon: Number(userData.endereco.longitude),
-          label: [userData.endereco.municipio, userData.endereco.provincia].filter(Boolean).join(', ') || 'Localização da conta',
+          provincia,
+          municipio,
+          label: [municipio, provincia].filter(Boolean).join(', ') || 'Localização da conta',
         };
+        baseRadiusSetting = DEFAULT_ACTIVE_RADIUS_M;
+        effectiveRadiusMeters = DEFAULT_ACTIVE_RADIUS_M;
         atualizarLabelsLocalizacao();
       }
     } catch {
@@ -134,34 +170,84 @@
     const catParam = (params.get('categoria') || '').trim();
     const qParam = (params.get('q') || '').trim();
     const maxPrecoParam = (params.get('max_preco') || '').trim();
+    const raioParam = (params.get('raio_m') || '').trim();
 
     if (tipoParam && tabMapFromParam[tipoParam]) {
-      currentTab = tabMapFromParam[tipoParam];
+      const mapped = tabMapFromParam[tipoParam];
+      selectedCategories = new Set(tabToCategories[mapped] || ['produto', 'servico', 'imovel']);
     } else if (catParam && tabMapFromParam[catParam.toLowerCase()]) {
-      currentTab = tabMapFromParam[catParam.toLowerCase()];
+      const mapped = tabMapFromParam[catParam.toLowerCase()];
+      selectedCategories = new Set(tabToCategories[mapped] || ['produto', 'servico', 'imovel']);
     }
 
     const searchInput = document.getElementById('search-query');
     if (searchInput) {
-      if (qParam) {
-        searchInput.value = qParam;
-      } else if (catParam && !tabMapFromParam[catParam.toLowerCase()]) {
-        searchInput.value = catParam;
-      }
+      if (qParam) searchInput.value = qParam;
+      else if (catParam && !tabMapFromParam[catParam.toLowerCase()]) searchInput.value = catParam;
     }
 
-    const maxPriceInput = document.getElementById('max-price-input');
-    if (maxPriceInput && maxPrecoParam) {
-      maxPriceInput.value = maxPrecoParam;
+    if (maxPrecoParam) {
+      setMaxPriceInputs(maxPrecoParam);
     }
 
-    sincronizarBotoesTab();
+    if (raioParam && raioParam !== 'all' && Number.isFinite(Number(raioParam))) {
+      baseRadiusSetting = clampRadius(Number(raioParam));
+      effectiveRadiusMeters = baseRadiusSetting;
+    }
+  }
+
+  function clampRadius(meters) {
+    return Math.min(MAX_RADIUS_M, Math.max(MIN_RADIUS_M, Math.round(Number(meters))));
+  }
+
+  function calcularHaversineKm(lat1, lon1, lat2, lon2) {
+    if (lat1 == null || lon1 == null || lat2 == null || lon2 == null) return null;
+    const R = 6371;
+    const toRad = (deg) => (deg * Math.PI) / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLon = toRad(lon2 - lon1);
+    const a =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function calcularDirecaoCardinal(lat1, lon1, lat2, lon2) {
+    if (lat1 === lat2 && lon1 === lon2) return null;
+    const toRad = (d) => (d * Math.PI) / 180;
+    const toDeg = (r) => (r * 180) / Math.PI;
+    const phi1 = toRad(lat1);
+    const phi2 = toRad(lat2);
+    const dLon = toRad(lon2 - lon1);
+    const y = Math.sin(dLon) * Math.cos(phi2);
+    const x = Math.cos(phi1) * Math.sin(phi2) - Math.sin(phi1) * Math.cos(phi2) * Math.cos(dLon);
+    const deg = (toDeg(Math.atan2(y, x)) + 360) % 360;
+    const dirs = ['Norte', 'Nordeste', 'Este', 'Sudeste', 'Sul', 'Sudoeste', 'Oeste', 'Noroeste'];
+    return dirs[Math.round(deg / 45) % 8];
   }
 
   function bindEventos() {
+    // Top tabs synchronized with sidebar checkboxes
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
-        setActiveTab(btn.dataset.tab || 'todos');
+        const tab = btn.dataset.tab || 'todos';
+        selectedCategories = new Set(tabToCategories[tab] || ['produto', 'servico', 'imovel']);
+        sincronizarBotoesTab();
+        sincronizarCheckboxesCategoria();
+        carregarOfertas();
+      });
+    });
+
+    // Sidebar checkboxes
+    document.querySelectorAll('.cat-checkbox').forEach((cb) => {
+      cb.addEventListener('change', () => {
+        const next = new Set();
+        document.querySelectorAll('.cat-checkbox:checked').forEach((checked) => {
+          if (checked.dataset.catCheck) next.add(checked.dataset.catCheck);
+        });
+        selectedCategories = next;
+        sincronizarBotoesTab();
+        carregarOfertas();
       });
     });
 
@@ -177,132 +263,444 @@
     if (searchQueryInput) {
       searchQueryInput.addEventListener('input', () => {
         clearTimeout(searchTimeout);
-        searchTimeout = setTimeout(() => aplicarFiltros(), 180);
+        searchTimeout = setTimeout(() => carregarOfertas(), 180);
       });
     }
 
-    const maxPriceInput = document.getElementById('max-price-input');
-    if (maxPriceInput) {
-      maxPriceInput.addEventListener('input', () => aplicarFiltros());
-    }
+    // Price inputs synced between top bar and sidebar
+    const topMax = document.getElementById('max-price-input');
+    const sideMax = document.getElementById('sidebar-max-price-input');
+    const minPriceInput = document.getElementById('min-price-input');
 
-    const radiusSelect = document.getElementById('radius-select');
-    if (radiusSelect) {
-      radiusSelect.addEventListener('change', async () => {
-        if (radiusSelect.value !== 'all' && !userCoords) {
-          await ativarLocalizacaoTempoReal(true);
-        } else {
-          atualizarLabelsLocalizacao();
-          aplicarFiltros();
-        }
-      });
-    }
+    topMax?.addEventListener('input', () => {
+      if (sideMax && sideMax.value !== topMax.value) sideMax.value = topMax.value;
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => carregarOfertas(), 180);
+    });
+    sideMax?.addEventListener('input', () => {
+      if (topMax && topMax.value !== sideMax.value) topMax.value = sideMax.value;
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => carregarOfertas(), 180);
+    });
+    minPriceInput?.addEventListener('input', () => {
+      clearTimeout(searchTimeout);
+      searchTimeout = setTimeout(() => carregarOfertas(), 180);
+    });
 
-    const sortSelect = document.getElementById('sort-select');
-    if (sortSelect) {
-      sortSelect.addEventListener('change', () => aplicarFiltros());
-    }
+    // Radius controls: select, range slider, presets
+    document.getElementById('radius-select')?.addEventListener('change', async (e) => {
+      await definirRaio(e.target.value);
+    });
 
-    document.querySelectorAll('.quick-chip').forEach((chip) => {
-      chip.addEventListener('click', async () => {
-        const radiusVal = chip.dataset.quickRadius;
-        const priceVal = chip.dataset.quickPrice;
-        const tabVal = chip.dataset.quickTab || 'todos';
+    document.getElementById('radius-slider')?.addEventListener('input', (e) => {
+      const val = clampRadius(e.target.value);
+      baseRadiusSetting = val;
+      effectiveRadiusMeters = val;
+      sincronizarControlesRaio();
+      atualizarLabelsLocalizacao();
+      atualizarCamadaRaioMapa();
+    });
+    document.getElementById('radius-slider')?.addEventListener('change', async (e) => {
+      await definirRaio(e.target.value);
+    });
 
-        if (radiusSelect && radiusVal) {
-          radiusSelect.value = radiusVal;
-          if (radiusVal !== 'all' && !userCoords) {
-            await ativarLocalizacaoTempoReal(true);
-          }
-        }
-        if (maxPriceInput) {
-          maxPriceInput.value = priceVal || '';
-        }
-        apenasFavoritos = false;
-        atualizarEstadoBotaoFavoritos();
-        setActiveTab(tabVal);
+    document.querySelectorAll('.radius-preset-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        await definirRaio(btn.dataset.radiusPreset || 'all');
       });
     });
 
-    const clearHandler = () => limparTodosFiltros();
-    document.getElementById('btn-clear-filters')?.addEventListener('click', clearHandler);
-    document.getElementById('btn-reset-empty')?.addEventListener('click', clearHandler);
+    // Availability & Favorites checkboxes
+    document.getElementById('filter-only-map')?.addEventListener('change', (e) => {
+      apenasNoMapa = !!e.target.checked;
+      aplicarFiltrosLocais();
+    });
 
+    const syncFavCheckbox = (checked) => {
+      apenasFavoritos = !!checked;
+      const favCb = document.getElementById('filter-only-fav');
+      if (favCb) favCb.checked = apenasFavoritos;
+      atualizarEstadoBotaoFavoritos();
+      aplicarFiltrosLocais();
+    };
+
+    document.getElementById('filter-only-fav')?.addEventListener('change', (e) => {
+      syncFavCheckbox(e.target.checked);
+    });
+
+    document.getElementById('header-fav-btn')?.addEventListener('click', () => {
+      syncFavCheckbox(!apenasFavoritos);
+    });
+
+    document.getElementById('sort-select')?.addEventListener('change', () => aplicarFiltrosLocais());
+
+    // Live tracking toggles
+    document.getElementById('toggle-live-tracking')?.addEventListener('change', (e) => {
+      if (e.target.checked && userCoords) {
+        iniciarMonitorizacaoMovimento();
+      } else {
+        pararMonitorizacaoMovimento();
+      }
+      atualizarLabelsLocalizacao();
+    });
+    document.getElementById('toggle-adaptive-radius')?.addEventListener('change', () => {
+      if (baseRadiusSetting !== 'all') {
+        effectiveRadiusMeters = clampRadius(baseRadiusSetting);
+        sincronizarControlesRaio();
+        carregarOfertas();
+      }
+    });
+
+    // Geo activation buttons
     document.getElementById('header-geo-btn')?.addEventListener('click', () => ativarLocalizacaoTempoReal(false));
     document.getElementById('hero-geo-btn')?.addEventListener('click', () => ativarLocalizacaoTempoReal(false));
+    document.getElementById('sidebar-geo-btn')?.addEventListener('click', () => ativarLocalizacaoTempoReal(false));
     document.getElementById('mobile-geo-btn')?.addEventListener('click', () => {
       document.getElementById('mobileMenu')?.classList.add('hidden');
       ativarLocalizacaoTempoReal(false);
     });
 
-    document.getElementById('header-fav-btn')?.addEventListener('click', () => {
-      apenasFavoritos = !apenasFavoritos;
-      atualizarEstadoBotaoFavoritos();
-      aplicarFiltros();
+    // Clear & widen buttons
+    const clearHandler = () => limparTodosFiltros();
+    document.getElementById('btn-clear-filters')?.addEventListener('click', clearHandler);
+    document.getElementById('btn-reset-empty')?.addEventListener('click', clearHandler);
+    document.getElementById('btn-widen-15km')?.addEventListener('click', () => definirRaio('15000'));
+
+    // Map toggle & mobile sidebar toggle
+    document.getElementById('btn-toggle-map')?.addEventListener('click', () => {
+      setMapVisible(!mapVisible);
     });
+    document.getElementById('btn-focus-main-map')?.addEventListener('click', () => {
+      setMapVisible(true);
+      document.getElementById('vitrine-map-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    });
+    document.getElementById('btn-mobile-filters')?.addEventListener('click', (e) => {
+      const aside = document.getElementById('sidebar-filters');
+      if (!aside) return;
+      const isHidden = aside.classList.contains('hidden');
+      aside.classList.toggle('hidden', !isHidden);
+      aside.classList.toggle('flex', isHidden);
+      e.currentTarget.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+      if (isHidden && miniMap) {
+        setTimeout(() => miniMap.invalidateSize(), 120);
+      }
+    });
+  }
+
+  function setMapVisible(visible) {
+    mapVisible = visible;
+    const section = document.getElementById('vitrine-map-section');
+    const btn = document.getElementById('btn-toggle-map');
+    const lbl = document.getElementById('btn-toggle-map-label');
+    if (section) section.classList.toggle('hidden', !visible);
+    if (btn) btn.setAttribute('aria-expanded', visible ? 'true' : 'false');
+    if (lbl) lbl.textContent = visible ? 'Ocultar mapa' : 'Mostrar mapa';
+    if (visible && mainMap) {
+      setTimeout(() => mainMap.invalidateSize(), 120);
+    }
+  }
+
+  function setMaxPriceInputs(val) {
+    const topMax = document.getElementById('max-price-input');
+    const sideMax = document.getElementById('sidebar-max-price-input');
+    if (topMax) topMax.value = val;
+    if (sideMax) sideMax.value = val;
+  }
+
+  async function definirRaio(rawValue) {
+    if (rawValue === 'all' || rawValue === '' || rawValue == null) {
+      baseRadiusSetting = 'all';
+      effectiveRadiusMeters = null;
+      sincronizarControlesRaio();
+      atualizarLabelsLocalizacao();
+      await carregarOfertas();
+      return;
+    }
+
+    const clamped = clampRadius(rawValue);
+    baseRadiusSetting = clamped;
+    effectiveRadiusMeters = clamped;
+    sincronizarControlesRaio();
+
+    if (!userCoords) {
+      await ativarLocalizacaoTempoReal(true, clamped);
+      return;
+    }
+
+    atualizarLabelsLocalizacao();
+    await carregarOfertas();
   }
 
   function limparTodosFiltros() {
     const searchInput = document.getElementById('search-query');
-    const maxPriceInput = document.getElementById('max-price-input');
-    const radiusSelect = document.getElementById('radius-select');
+    const minPriceInput = document.getElementById('min-price-input');
     const sortSelect = document.getElementById('sort-select');
+    const onlyMapCb = document.getElementById('filter-only-map');
+    const onlyFavCb = document.getElementById('filter-only-fav');
+
     if (searchInput) searchInput.value = '';
-    if (maxPriceInput) maxPriceInput.value = '';
-    if (radiusSelect) radiusSelect.value = 'all';
+    if (minPriceInput) minPriceInput.value = '';
+    setMaxPriceInputs('');
     if (sortSelect) sortSelect.value = 'relevancia';
+    if (onlyMapCb) onlyMapCb.checked = false;
+    if (onlyFavCb) onlyFavCb.checked = false;
+
+    apenasNoMapa = false;
     apenasFavoritos = false;
+    selectedCategories = new Set(['produto', 'servico', 'imovel']);
+
+    if (userCoords) {
+      baseRadiusSetting = DEFAULT_ACTIVE_RADIUS_M;
+      effectiveRadiusMeters = DEFAULT_ACTIVE_RADIUS_M;
+    } else {
+      baseRadiusSetting = 'all';
+      effectiveRadiusMeters = null;
+    }
+
     atualizarEstadoBotaoFavoritos();
+    sincronizarBotoesTab();
+    sincronizarCheckboxesCategoria();
+    sincronizarControlesRaio();
     atualizarLabelsLocalizacao();
-    setActiveTab('todos');
+    carregarOfertas();
   }
 
-  function setActiveTab(target) {
-    currentTab = target || 'todos';
-    sincronizarBotoesTab();
-    aplicarFiltros();
+  function getActiveTabName() {
+    if (selectedCategories.size === 3 || selectedCategories.size === 0) return 'todos';
+    if (selectedCategories.size === 1) {
+      const only = Array.from(selectedCategories)[0];
+      if (only === 'produto') return 'produtos';
+      if (only === 'servico') return 'servicos';
+      if (only === 'imovel') return 'imoveis';
+    }
+    return 'personalizado';
   }
 
   function sincronizarBotoesTab() {
+    const activeTab = getActiveTabName();
     document.querySelectorAll('.tab-btn').forEach((btn) => {
-      const active = (btn.dataset.tab || 'todos') === currentTab;
+      const active = (btn.dataset.tab || 'todos') === activeTab;
       btn.setAttribute('aria-selected', active ? 'true' : 'false');
       btn.className = active
-        ? 'tab-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary text-light-on-secondary font-label text-label-md transition-colors duration-state-change'
-        : 'tab-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change';
+        ? 'tab-btn inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-md transition-colors duration-state-change'
+        : 'tab-btn inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change';
+    });
+  }
+
+  function sincronizarCheckboxesCategoria() {
+    document.querySelectorAll('.cat-checkbox').forEach((cb) => {
+      cb.checked = selectedCategories.has(cb.dataset.catCheck || '');
     });
   }
 
   function formatRadiusLabel(radiusVal) {
-    if (!radiusVal || radiusVal === 'all') return 'Toda Angola';
+    if (radiusVal == null || radiusVal === 'all') return 'Toda Angola';
     const meters = Number(radiusVal);
-    if (Number.isNaN(meters)) return 'Toda Angola';
-    return meters >= 1000 ? `${meters / 1000} km` : `${meters} m`;
+    if (!Number.isFinite(meters) || meters <= 0) return 'Toda Angola';
+    if (meters >= 1000) {
+      const km = meters / 1000;
+      return `${Number.isInteger(km) ? km : km.toFixed(1).replace('.', ',')} km`;
+    }
+    return `${Math.round(meters)} m`;
+  }
+
+  function sincronizarControlesRaio() {
+    const selectEl = document.getElementById('radius-select');
+    const sliderEl = document.getElementById('radius-slider');
+    const displayEl = document.getElementById('radius-display-value');
+    const activeVal = effectiveRadiusMeters != null ? String(effectiveRadiusMeters) : 'all';
+
+    if (selectEl) {
+      const exactOption = Array.from(selectEl.options).find((o) => o.value === activeVal);
+      if (exactOption) {
+        selectEl.value = activeVal;
+      } else if (effectiveRadiusMeters != null) {
+        // Custom slider radius: highlight nearest preset or keep custom value
+        let customOpt = selectEl.querySelector('option[data-custom-radius="1"]');
+        if (!customOpt) {
+          customOpt = document.createElement('option');
+          customOpt.dataset.customRadius = '1';
+          selectEl.appendChild(customOpt);
+        }
+        customOpt.value = String(effectiveRadiusMeters);
+        customOpt.textContent = `Raio de ${formatRadiusLabel(effectiveRadiusMeters)}`;
+        selectEl.value = String(effectiveRadiusMeters);
+      } else {
+        selectEl.value = 'all';
+      }
+    }
+
+    if (sliderEl && effectiveRadiusMeters != null) {
+      sliderEl.value = String(effectiveRadiusMeters);
+    }
+
+    if (displayEl) {
+      displayEl.textContent = formatRadiusLabel(effectiveRadiusMeters);
+    }
+
+    document.querySelectorAll('.radius-preset-btn').forEach((btn) => {
+      const preset = btn.dataset.radiusPreset;
+      const isMatch =
+        (preset === 'all' && effectiveRadiusMeters == null) ||
+        (effectiveRadiusMeters != null && Number(preset) === Number(effectiveRadiusMeters));
+      btn.className = isMatch
+        ? 'radius-preset-btn px-2.5 py-1 rounded-full border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-sm'
+        : 'radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary';
+    });
   }
 
   function atualizarLabelsLocalizacao() {
     const headerGeoLabel = document.getElementById('header-geo-label');
     const heroGeoText = document.getElementById('hero-geo-text');
     const heroGeoBtn = document.getElementById('hero-geo-btn');
-    const radiusSelect = document.getElementById('radius-select');
-    const radiusLabel = formatRadiusLabel(radiusSelect?.value || 'all');
+    const detectedEl = document.getElementById('geo-detected-locality');
+    const liveStatus = document.getElementById('live-movement-status');
+    const liveText = document.getElementById('live-movement-text');
+    const radiusLabel = formatRadiusLabel(effectiveRadiusMeters);
 
     if (headerGeoLabel) {
       const prefix = userCoords ? userCoords.label : 'Ativar localização';
-      headerGeoLabel.textContent = `${prefix} • ${radiusLabel}`;
+      headerGeoLabel.textContent = `${prefix} · ${radiusLabel}`;
     }
-    if (heroGeoText && userCoords) {
-      heroGeoText.textContent = `Localização ativa: ${userCoords.label}`;
+    if (heroGeoText) {
+      heroGeoText.textContent = userCoords
+        ? `Localização ativa: ${userCoords.label}`
+        : 'Ativar localização em tempo real';
     }
-    if (heroGeoBtn && userCoords) {
-      heroGeoBtn.classList.remove('bg-light-primary-container', 'text-light-on-primary-container');
-      heroGeoBtn.classList.add('bg-light-primary', 'text-light-on-primary');
+    if (heroGeoBtn) {
+      heroGeoBtn.classList.toggle('bg-light-primary', Boolean(userCoords));
+      heroGeoBtn.classList.toggle('text-light-on-primary', Boolean(userCoords));
+      heroGeoBtn.classList.toggle('bg-light-primary-container', !userCoords);
+      heroGeoBtn.classList.toggle('text-light-on-primary-container', !userCoords);
+    }
+    if (detectedEl) {
+      detectedEl.textContent = userCoords ? userCoords.label : 'Localização desativada';
+    }
+    if (liveStatus && liveText) {
+      if (userCoords && watchId !== null) {
+        liveStatus.classList.remove('hidden');
+        liveStatus.classList.add('inline-flex');
+        if (movementInfo.isMoving && movementInfo.directionLabel) {
+          liveText.textContent = `Em movimento (${movementInfo.directionLabel}) · Raio ${radiusLabel}`;
+        } else {
+          liveText.textContent = `GPS contínuo ativo · ${userCoords.label}`;
+        }
+      } else {
+        liveStatus.classList.add('hidden');
+        liveStatus.classList.remove('inline-flex');
+      }
     }
   }
 
-  async function ativarLocalizacaoTempoReal(silentFallback) {
+  async function reverterLocalidadeComprador(lat, lon) {
+    try {
+      const resp = await fetch(
+        `${API_BASE_URL}/localidades/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`
+      );
+      if (!resp.ok) return null;
+      return await resp.json();
+    } catch {
+      return null;
+    }
+  }
+
+  async function atualizarLocalidadeEDistancias(lat, lon, speedMps, headingDeg, forceReverse) {
+    const prev = prevMovementCoords;
+    const distMovedKm = prev ? calcularHaversineKm(prev.lat, prev.lon, lat, lon) : 0;
+    const distMovedM = distMovedKm ? Math.round(distMovedKm * 1000) : 0;
+
+    const adaptiveEnabled = !!document.getElementById('toggle-adaptive-radius')?.checked;
+    const speed = speedMps != null && Number.isFinite(Number(speedMps)) ? Number(speedMps) : 0;
+    const isMoving = speed >= 1.2 || distMovedM >= 15;
+    let directionLabel = null;
+    if (isMoving && prev && distMovedM >= 5) {
+      directionLabel = calcularDirecaoCardinal(prev.lat, prev.lon, lat, lon);
+    }
+    movementInfo = { isMoving, directionLabel, displacementMeters: distMovedM };
+
+    if (adaptiveEnabled && baseRadiusSetting !== 'all') {
+      const baseM = clampRadius(baseRadiusSetting);
+      if (isMoving) {
+        const factor = speed >= 8 || distMovedM >= 300 ? 1.4 : 1.15;
+        effectiveRadiusMeters = clampRadius(Math.round(baseM * factor));
+      } else {
+        effectiveRadiusMeters = baseM;
+      }
+      sincronizarControlesRaio();
+    }
+
+    const shouldReverse =
+      forceReverse ||
+      !lastReverseCoords ||
+      (calcularHaversineKm(lastReverseCoords.lat, lastReverseCoords.lon, lat, lon) || 0) >= 0.25;
+
+    let provincia = userCoords?.provincia || null;
+    let municipio = userCoords?.municipio || null;
+    let label = userCoords?.label || 'Sua localização';
+
+    if (shouldReverse) {
+      const geo = await reverterLocalidadeComprador(lat, lon);
+      if (geo) {
+        provincia = geo.provincia || provincia;
+        municipio = geo.municipio || municipio;
+        const rawParts = [geo.bairro, municipio, provincia].filter(Boolean);
+        const deduped = [];
+        for (const part of rawParts) {
+          const norm = String(part).trim().toLowerCase();
+          if (norm && !deduped.some((existing) => existing.toLowerCase() === norm)) {
+            deduped.push(String(part).trim());
+          }
+        }
+        label = deduped.slice(0, 2).join(', ') || municipio || provincia || 'Sua localização';
+        lastReverseCoords = { lat, lon };
+      }
+    }
+
+    prevMovementCoords = { lat, lon };
+    userCoords = { lat, lon, provincia, municipio, label };
+    atualizarLabelsLocalizacao();
+  }
+
+  function iniciarMonitorizacaoMovimento() {
+    if (!('geolocation' in navigator) || typeof navigator.geolocation.watchPosition !== 'function') {
+      return;
+    }
+    pararMonitorizacaoMovimento();
+
+    watchId = navigator.geolocation.watchPosition(
+      async (pos) => {
+        const nextLat = pos.coords.latitude;
+        const nextLon = pos.coords.longitude;
+        if (userCoords) {
+          const deltaKm = calcularHaversineKm(userCoords.lat, userCoords.lon, nextLat, nextLon) || 0;
+          if (deltaKm * 1000 < 5) return; // ignora micro-ruído estacionário (< 5m)
+        }
+        await atualizarLocalidadeEDistancias(
+          nextLat,
+          nextLon,
+          pos.coords.speed,
+          pos.coords.heading,
+          false
+        );
+        await carregarOfertas();
+      },
+      () => {
+        // Silencia erros intermitentes de GPS durante watchPosition
+      },
+      { enableHighAccuracy: true, maximumAge: 5000, timeout: 10000 }
+    );
+  }
+
+  function pararMonitorizacaoMovimento() {
+    if (watchId !== null && 'geolocation' in navigator && typeof navigator.geolocation.clearWatch === 'function') {
+      navigator.geolocation.clearWatch(watchId);
+    }
+    watchId = null;
+  }
+
+  async function ativarLocalizacaoTempoReal(silentFallback, explicitRadiusMeters) {
     const heroGeoText = document.getElementById('hero-geo-text');
-    if (heroGeoText) heroGeoText.textContent = 'A obter localização...';
+    if (heroGeoText) heroGeoText.textContent = 'A detectar localidade...';
 
     const obterPosicaoBrowser = () =>
       new Promise((resolve, reject) => {
@@ -312,121 +710,150 @@
         }
         navigator.geolocation.getCurrentPosition(resolve, reject, {
           enableHighAccuracy: true,
-          timeout: 4000,
-          maximumAge: 60000,
+          timeout: 5000,
+          maximumAge: 15000,
         });
       });
 
+    let lat;
+    let lon;
+    let usedFallback = false;
+
     try {
       const pos = await obterPosicaoBrowser();
-      userCoords = {
-        lat: pos.coords.latitude,
-        lon: pos.coords.longitude,
-        label: 'Sua localização',
-      };
-      if (!silentFallback && typeof mostrarToast === 'function') {
-        mostrarToast('Localização em tempo real ativada!', 'success');
-      }
+      lat = pos.coords.latitude;
+      lon = pos.coords.longitude;
     } catch {
-      // Fallback elegante para conta do utilizador ou centro de Luanda quando permissão é negada
+      usedFallback = true;
       try {
         const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
         if (userData?.endereco?.latitude && userData?.endereco?.longitude) {
-          userCoords = {
-            lat: Number(userData.endereco.latitude),
-            lon: Number(userData.endereco.longitude),
-            label: [userData.endereco.municipio, userData.endereco.provincia].filter(Boolean).join(', ') || 'Luanda',
-          };
+          lat = Number(userData.endereco.latitude);
+          lon = Number(userData.endereco.longitude);
         } else {
-          userCoords = { lat: -8.8147, lon: 13.2302, label: 'Luanda' };
+          lat = DEFAULT_LUANDA.lat;
+          lon = DEFAULT_LUANDA.lon;
         }
       } catch {
-        userCoords = { lat: -8.8147, lon: 13.2302, label: 'Luanda' };
-      }
-      if (!silentFallback && typeof mostrarToast === 'function') {
-        mostrarToast(`Localização definida para ${userCoords.label}.`, 'info');
+        lat = DEFAULT_LUANDA.lat;
+        lon = DEFAULT_LUANDA.lon;
       }
     }
 
+    if (explicitRadiusMeters) {
+      baseRadiusSetting = clampRadius(explicitRadiusMeters);
+      effectiveRadiusMeters = baseRadiusSetting;
+    } else if (baseRadiusSetting === 'all') {
+      baseRadiusSetting = DEFAULT_ACTIVE_RADIUS_M;
+      effectiveRadiusMeters = DEFAULT_ACTIVE_RADIUS_M;
+    }
+
+    await atualizarLocalidadeEDistancias(lat, lon, 0, null, true);
+
+    if (document.getElementById('toggle-live-tracking')?.checked) {
+      iniciarMonitorizacaoMovimento();
+    }
+
+    sincronizarControlesRaio();
     atualizarLabelsLocalizacao();
+
+    if (!silentFallback && typeof mostrarToast === 'function') {
+      mostrarToast(
+        usedFallback
+          ? `Localização definida para ${userCoords.label}.`
+          : `Localização ativa em ${userCoords.label}!`,
+        usedFallback ? 'info' : 'success'
+      );
+    }
+
     await carregarOfertas();
   }
 
   async function carregarOfertas() {
     const pesquisaAtual = ++ultimaPesquisa;
     const loading = document.getElementById('loading-state');
-    const grid = document.getElementById('listings-grid');
     if (loading && todasAsOfertas.length === 0) loading.classList.remove('hidden');
 
+    const query = (document.getElementById('search-query')?.value || '').trim();
+    const minPrice = (document.getElementById('min-price-input')?.value || '').trim();
+    const maxPrice = (document.getElementById('max-price-input')?.value || '').trim();
+
     try {
-      const params = new URLSearchParams();
-      params.set('limit', '100');
+      const baseParams = new URLSearchParams();
+      baseParams.set('limit', '120');
+      if (query) baseParams.set('q', query);
+      if (minPrice !== '') baseParams.set('min_preco', minPrice);
+      if (maxPrice !== '') baseParams.set('max_preco', maxPrice);
+
       if (userCoords) {
-        params.set('lat', String(userCoords.lat));
-        params.set('lon', String(userCoords.lon));
+        baseParams.set('lat', String(userCoords.lat));
+        baseParams.set('lon', String(userCoords.lon));
+        if (userCoords.provincia) baseParams.set('buyer_provincia', userCoords.provincia);
+        if (userCoords.municipio) baseParams.set('buyer_municipio', userCoords.municipio);
       }
 
-      const dados = await apiCall('GET', `/vitrine/pesquisa?${params.toString()}`);
-      if (pesquisaAtual !== ultimaPesquisa) return;
-      todasAsOfertas = Array.isArray(dados) ? dados : [];
+      if (effectiveRadiusMeters != null) {
+        baseParams.set('raio_m', String(effectiveRadiusMeters));
+      }
+
+      // If single category is active, send explicit `tipo` to backend too
+      const catsArr = Array.from(selectedCategories);
+      let dados;
+      let dadosContagem;
+
+      if (catsArr.length === 1) {
+        const singleParams = new URLSearchParams(baseParams.toString());
+        singleParams.set('tipo', catsArr[0]);
+        const [resCat, resAll] = await Promise.all([
+          apiCall('GET', `/vitrine/pesquisa?${singleParams.toString()}`),
+          apiCall('GET', `/vitrine/pesquisa?${baseParams.toString()}`),
+        ]);
+        if (pesquisaAtual !== ultimaPesquisa) return;
+        dados = Array.isArray(resCat) ? resCat : [];
+        dadosContagem = Array.isArray(resAll) ? resAll : dados;
+      } else {
+        const resAll = await apiCall('GET', `/vitrine/pesquisa?${baseParams.toString()}`);
+        if (pesquisaAtual !== ultimaPesquisa) return;
+        const dadosAll = Array.isArray(resAll) ? resAll : [];
+        dadosContagem = dadosAll;
+        dados = catsArr.length === 0
+          ? []
+          : dadosAll.filter((item) => selectedCategories.has(item.tipo));
+      }
+
+      atualizarContadoresCategoria(dadosContagem);
+      todasAsOfertas = dados;
     } catch (erro) {
       if (pesquisaAtual !== ultimaPesquisa) return;
       console.error('Erro ao carregar vitrine:', erro);
       todasAsOfertas = [];
-      if (grid) grid.innerHTML = '';
     } finally {
       if (loading) loading.classList.add('hidden');
     }
 
-    aplicarFiltros();
+    aplicarFiltrosLocais();
   }
 
-  function aplicarFiltros() {
-    const query = (document.getElementById('search-query')?.value || '').trim().toLowerCase();
-    const maxPriceRaw = document.getElementById('max-price-input')?.value || '';
-    const maxPrice = maxPriceRaw !== '' ? Number(maxPriceRaw) : Number.POSITIVE_INFINITY;
-    const radiusVal = document.getElementById('radius-select')?.value || 'all';
-    const maxRadiusMeters =
-      radiusVal && radiusVal !== 'all' ? Number(radiusVal) : Number.POSITIVE_INFINITY;
-    const sort = document.getElementById('sort-select')?.value || 'relevancia';
-    const tipoEsperado = tabMapSingular[currentTab] || '';
-    const favoritos = getFavoritos();
+  function atualizarContadoresCategoria(lista) {
+    const counts = { produto: 0, servico: 0, imovel: 0 };
+    (lista || []).forEach((item) => {
+      if (counts[item.tipo] !== undefined) counts[item.tipo]++;
+    });
+    const elProd = document.getElementById('cat-count-produto');
+    const elServ = document.getElementById('cat-count-servico');
+    const elImov = document.getElementById('cat-count-imovel');
+    if (elProd) elProd.textContent = String(counts.produto);
+    if (elServ) elServ.textContent = String(counts.servico);
+    if (elImov) elImov.textContent = String(counts.imovel);
+  }
 
+  function aplicarFiltrosLocais() {
+    const sort = document.getElementById('sort-select')?.value || 'relevancia';
+    const favoritos = getFavoritos();
     let lista = [...todasAsOfertas];
 
-    if (tipoEsperado) {
-      lista = lista.filter((item) => item.tipo === tipoEsperado);
-    }
-
-    if (query) {
-      lista = lista.filter((item) => {
-        const texto = [
-          item.nome,
-          item.descricao,
-          item.categoria,
-          item.vendedor_nome,
-          item.vendedor_municipio,
-          item.vendedor_provincia,
-          item.endereco_completo,
-          item.tipologia,
-          item.finalidade,
-        ]
-          .filter(Boolean)
-          .join(' ')
-          .toLowerCase();
-        return texto.includes(query);
-      });
-    }
-
-    if (Number.isFinite(maxPrice)) {
-      lista = lista.filter((item) => Number(item.preco || 0) <= maxPrice);
-    }
-
-    if (Number.isFinite(maxRadiusMeters)) {
-      lista = lista.filter((item) => {
-        if (item.distancia_km === null || item.distancia_km === undefined) return false;
-        return Number(item.distancia_km) * 1000 <= maxRadiusMeters;
-      });
+    if (apenasNoMapa) {
+      lista = lista.filter((item) => Boolean(item.pode_exibir_no_mapa));
     }
 
     if (apenasFavoritos) {
@@ -457,32 +884,394 @@
 
     ofertasFiltradas = lista;
     paginaAtual = 1;
-    atualizarSubtituloResultados();
-    atualizarLabelsLocalizacao();
+    atualizarSubtituloECabecalhoResultados();
+    renderizarChipsFiltrosAtivos();
+    atualizarMarcadoresMapa();
     renderizarPagina();
   }
 
-  function atualizarSubtituloResultados() {
+  function atualizarSubtituloECabecalhoResultados() {
+    const heading = document.getElementById('results-heading');
     const subtitle = document.getElementById('results-subtitle');
-    if (!subtitle) return;
-
     const total = ofertasFiltradas.length;
-    const radiusVal = document.getElementById('radius-select')?.value || 'all';
-    const radiusText = radiusVal === 'all' ? 'em toda Angola' : `no raio de ${formatRadiusLabel(radiusVal)}`;
-    const tabLabels = {
-      todos: 'produtos, serviços e imóveis',
-      produtos: 'produtos',
-      servicos: 'serviços',
-      imoveis: 'imóveis',
-    };
-    const tipoLabel = tabLabels[currentTab] || 'ofertas';
-    const favTag = apenasFavoritos ? ' (apenas favoritos)' : '';
 
-    subtitle.textContent =
-      total === 1
-        ? `Mostrando 1 oferta em ${tipoLabel} ${radiusText}${favTag}.`
-        : `Mostrando ${total} ofertas em ${tipoLabel} ${radiusText}${favTag}.`;
+    if (heading) {
+      if (userCoords) {
+        heading.textContent =
+          total === 1
+            ? `1 oferta próxima a ${userCoords.label}`
+            : `${total} ofertas próximas a ${userCoords.label}`;
+      } else {
+        heading.textContent =
+          total === 1 ? '1 oferta na vitrine' : `${total} ofertas em Angola`;
+      }
+    }
+
+    if (subtitle) {
+      const radiusText =
+        effectiveRadiusMeters != null
+          ? `no raio de ${formatRadiusLabel(effectiveRadiusMeters)}`
+          : 'em toda Angola';
+      const catsNames = [];
+      if (selectedCategories.has('produto')) catsNames.push('produtos');
+      if (selectedCategories.has('servico')) catsNames.push('serviços');
+      if (selectedCategories.has('imovel')) catsNames.push('imóveis');
+      const tipoLabel = catsNames.length > 0 ? catsNames.join(', ') : 'nenhuma categoria seleccionada';
+      const movTag =
+        movementInfo.isMoving && movementInfo.directionLabel
+          ? ` · Em movimento (${movementInfo.directionLabel})`
+          : '';
+      subtitle.textContent = `A exibir ${tipoLabel} ${radiusText}${movTag}.`;
+    }
   }
+
+  function renderizarChipsFiltrosAtivos() {
+    const container = document.getElementById('active-filter-chips');
+    if (!container) return;
+
+    const chips = [];
+    if (userCoords || effectiveRadiusMeters != null) {
+      const locLabel = userCoords ? userCoords.label : 'Localização';
+      const radLabel = formatRadiusLabel(effectiveRadiusMeters);
+      chips.push({
+        key: 'geo',
+        label: `${locLabel} · ${radLabel}`,
+        onRemove: () => definirRaio('all'),
+      });
+    }
+
+    const q = (document.getElementById('search-query')?.value || '').trim();
+    if (q) {
+      chips.push({
+        key: 'q',
+        label: `Pesquisa: "${q}"`,
+        onRemove: () => {
+          const inp = document.getElementById('search-query');
+          if (inp) inp.value = '';
+          carregarOfertas();
+        },
+      });
+    }
+
+    if (selectedCategories.size > 0 && selectedCategories.size < 3) {
+      const mapLabel = { produto: 'Produtos', servico: 'Serviços', imovel: 'Imóveis' };
+      const names = Array.from(selectedCategories).map((c) => mapLabel[c] || c).join(' + ');
+      chips.push({
+        key: 'cat',
+        label: `Categoria: ${names}`,
+        onRemove: () => {
+          selectedCategories = new Set(['produto', 'servico', 'imovel']);
+          sincronizarBotoesTab();
+          sincronizarCheckboxesCategoria();
+          carregarOfertas();
+        },
+      });
+    }
+
+    const minP = (document.getElementById('min-price-input')?.value || '').trim();
+    const maxP = (document.getElementById('max-price-input')?.value || '').trim();
+    if (minP || maxP) {
+      let priceLabel = '';
+      if (minP && maxP) {
+        priceLabel = `${Number(minP).toLocaleString('pt-AO')} – ${Number(maxP).toLocaleString('pt-AO')} Kz`;
+      } else if (maxP) {
+        priceLabel = `Até ${Number(maxP).toLocaleString('pt-AO')} Kz`;
+      } else {
+        priceLabel = `Desde ${Number(minP).toLocaleString('pt-AO')} Kz`;
+      }
+      chips.push({
+        key: 'price',
+        label: priceLabel,
+        onRemove: () => {
+          const minEl = document.getElementById('min-price-input');
+          if (minEl) minEl.value = '';
+          setMaxPriceInputs('');
+          carregarOfertas();
+        },
+      });
+    }
+
+    if (apenasNoMapa) {
+      chips.push({
+        key: 'mapOnly',
+        label: 'Com localização no mapa',
+        onRemove: () => {
+          apenasNoMapa = false;
+          const cb = document.getElementById('filter-only-map');
+          if (cb) cb.checked = false;
+          aplicarFiltrosLocais();
+        },
+      });
+    }
+
+    if (apenasFavoritos) {
+      chips.push({
+        key: 'fav',
+        label: 'Apenas favoritos',
+        onRemove: () => {
+          apenasFavoritos = false;
+          const cb = document.getElementById('filter-only-fav');
+          if (cb) cb.checked = false;
+          atualizarEstadoBotaoFavoritos();
+          aplicarFiltrosLocais();
+        },
+      });
+    }
+
+    if (chips.length === 0) {
+      container.innerHTML = '';
+      container.classList.add('hidden');
+      container.classList.remove('flex');
+      return;
+    }
+
+    container.classList.remove('hidden');
+    container.classList.add('flex');
+    container.innerHTML = chips
+      .map(
+        (c, idx) => `
+          <span class="inline-flex items-center gap-1.5 pl-3 pr-2 py-1 rounded-full bg-light-surface-container text-light-on-surface font-label text-label-md border border-light-outline-variant">
+            <span>${escapeHtml(c.label)}</span>
+            <button type="button" data-chip-idx="${idx}" aria-label="Remover filtro ${escapeHtml(c.label)}" class="chip-remove-btn inline-flex items-center justify-center w-5 h-5 rounded-full hover:bg-light-surface-container-high text-light-on-surface-variant">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+            </button>
+          </span>
+        `
+      )
+      .join('');
+
+    container.querySelectorAll('.chip-remove-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const i = Number(btn.dataset.chipIdx);
+        if (chips[i]?.onRemove) chips[i].onRemove();
+      });
+    });
+  }
+
+  // ─────────────── LEAFLET MAPS ───────────────
+
+  function inicializarMapas() {
+    if (typeof L === 'undefined') return;
+    const center = userCoords ? [userCoords.lat, userCoords.lon] : [DEFAULT_LUANDA.lat, DEFAULT_LUANDA.lon];
+
+    const mainEl = document.getElementById('vitrine-main-map');
+    if (mainEl && !mainMap) {
+      mainMap = L.map(mainEl, { zoomControl: true }).setView(center, 12);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap',
+      }).addTo(mainMap);
+      mainOffersLayer = L.layerGroup().addTo(mainMap);
+    }
+
+    const miniEl = document.getElementById('sidebar-mini-map');
+    if (miniEl && !miniMap) {
+      miniMap = L.map(miniEl, {
+        zoomControl: false,
+        attributionControl: false,
+        dragging: false,
+        scrollWheelZoom: false,
+        doubleClickZoom: false,
+        boxZoom: false,
+        keyboard: false,
+      }).setView(center, 11);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(miniMap);
+    }
+
+    atualizarCamadaRaioMapa();
+  }
+
+  function atualizarCamadaRaioMapa() {
+    if (typeof L === 'undefined') return;
+    const lat = userCoords ? userCoords.lat : DEFAULT_LUANDA.lat;
+    const lon = userCoords ? userCoords.lon : DEFAULT_LUANDA.lon;
+    const radiusMeters = effectiveRadiusMeters || DEFAULT_ACTIVE_RADIUS_M;
+
+    if (mainMap) {
+      if (mainBuyerMarker) mainMap.removeLayer(mainBuyerMarker);
+      if (mainRadiusCircle) mainMap.removeLayer(mainRadiusCircle);
+
+      if (userCoords) {
+        const buyerIcon = L.divIcon({
+          className: '',
+          html: '<div class="byclick-pin-buyer" title="A sua localização"></div>',
+          iconSize: [22, 22],
+          iconAnchor: [11, 11],
+        });
+        mainBuyerMarker = L.marker([lat, lon], { icon: buyerIcon, zIndexOffset: 1000 })
+          .addTo(mainMap)
+          .bindPopup(`<b>A sua localização</b><br>${escapeHtml(userCoords.label)}`);
+      }
+
+      if (effectiveRadiusMeters != null) {
+        mainRadiusCircle = L.circle([lat, lon], {
+          radius: radiusMeters,
+          color: '#005D90',
+          weight: 2,
+          fillColor: '#005D90',
+          fillOpacity: 0.08,
+        }).addTo(mainMap);
+      }
+    }
+
+    if (miniMap) {
+      if (miniBuyerMarker) miniMap.removeLayer(miniBuyerMarker);
+      if (miniRadiusCircle) miniMap.removeLayer(miniRadiusCircle);
+
+      miniBuyerMarker = L.circleMarker([lat, lon], {
+        radius: 6,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: '#005D90',
+        fillOpacity: 1,
+      }).addTo(miniMap);
+
+      if (effectiveRadiusMeters != null) {
+        miniRadiusCircle = L.circle([lat, lon], {
+          radius: radiusMeters,
+          color: '#A13303',
+          weight: 1.5,
+          fillColor: '#A13303',
+          fillOpacity: 0.12,
+        }).addTo(miniMap);
+        try {
+          miniMap.fitBounds(miniRadiusCircle.getBounds(), { padding: [12, 12], maxZoom: 16 });
+        } catch {
+          miniMap.setView([lat, lon], 11);
+        }
+      } else {
+        miniMap.setView([lat, lon], 6);
+      }
+    }
+  }
+
+  function atualizarMarcadoresMapa() {
+    atualizarCamadaRaioMapa();
+    if (typeof L === 'undefined' || !mainMap || !mainOffersLayer) return;
+
+    mainOffersLayer.clearLayers();
+    markerByOfferKey.clear();
+    if (mainDistanceLine) {
+      mainMap.removeLayer(mainDistanceLine);
+      mainDistanceLine = null;
+    }
+
+    const boundsPoints = [];
+    if (userCoords) boundsPoints.push([userCoords.lat, userCoords.lon]);
+
+    let plotCount = 0;
+    ofertasFiltradas.forEach((item) => {
+      // Strictly respect backend & individual seller privacy rules
+      if (!item.pode_exibir_no_mapa || item.latitude == null || item.longitude == null) {
+        return;
+      }
+      plotCount++;
+      const lat = Number(item.latitude);
+      const lon = Number(item.longitude);
+      boundsPoints.push([lat, lon]);
+
+      const color =
+        item.tipo === 'imovel' ? '#15803D' : item.tipo === 'servico' ? '#005D90' : '#A13303';
+      const iconName =
+        item.tipo === 'imovel' ? 'home_work' : item.tipo === 'servico' ? 'handyman' : 'storefront';
+
+      const offerIcon = L.divIcon({
+        className: '',
+        html: `<div class="byclick-pin-offer" style="background:${color};"><span class="material-symbols-outlined" style="font-size:15px;">${iconName}</span></div>`,
+        iconSize: [28, 28],
+        iconAnchor: [14, 14],
+      });
+
+      const distLabel = formatarDistancia(item.distancia_km);
+      const detailUrl =
+        item.tipo === 'imovel'
+          ? `../imovel/index.html?id=${item.id}`
+          : item.tipo === 'servico'
+            ? `../servico/?id=${item.id}`
+            : `../produto/?id=${item.id}`;
+      const precoTexto =
+        item.tipo === 'imovel' && item.finalidade === 'aluguer'
+          ? `${Number(item.preco || 0).toLocaleString('pt-AO')} Kz/mês`
+          : `${Number(item.preco || 0).toLocaleString('pt-AO')} Kz`;
+
+      const popupHtml = `
+        <div style="min-width:190px;font-family:'Red Hat Text',sans-serif;">
+          <div style="font-size:11px;font-weight:600;color:${color};text-transform:uppercase;">${escapeHtml(item.tipo === 'imovel' ? 'Imóvel' : item.tipo === 'servico' ? 'Empresa de Serviço' : 'Loja Física')}</div>
+          <div style="font-size:14px;font-weight:700;margin:2px 0;color:#141B29;">${escapeHtml(item.nome)}</div>
+          <div style="font-size:12px;color:#4B5565;">${escapeHtml(item.vendedor_nome || '')}</div>
+          ${distLabel ? `<div style="font-size:12px;font-weight:600;color:#005D90;margin-top:4px;">A ${escapeHtml(distLabel)} de si</div>` : ''}
+          <div style="font-size:13px;font-weight:700;margin:4px 0 6px;color:#141B29;">${escapeHtml(precoTexto)}</div>
+          <a href="${detailUrl}" style="font-size:12px;font-weight:600;color:#A13303;text-decoration:underline;">Ver oferta</a>
+        </div>
+      `;
+
+      const marker = L.marker([lat, lon], { icon: offerIcon })
+        .addTo(mainOffersLayer)
+        .bindPopup(popupHtml);
+
+      marker.on('click', () => {
+        desenharLinhaDistancia(lat, lon);
+      });
+
+      markerByOfferKey.set(`${item.tipo}:${item.id}`, marker);
+    });
+
+    const mapEl = document.getElementById('vitrine-main-map');
+    if (mapEl) {
+      mapEl.setAttribute('data-map-markers', String(plotCount));
+      mapEl.setAttribute('data-buyer-active', userCoords ? 'true' : 'false');
+    }
+
+    const caption = document.getElementById('map-status-caption');
+    if (caption) {
+      if (userCoords) {
+        caption.textContent = `${plotCount} ponto(s) físicos no mapa a partir de ${userCoords.label} (raio de ${formatRadiusLabel(effectiveRadiusMeters)}).`;
+      } else {
+        caption.textContent = `${plotCount} lojas e imóveis com localização pública no mapa. Ative a sua localização para ver a distância até cada ponto.`;
+      }
+    }
+
+    try {
+      if (mainRadiusCircle && userCoords && effectiveRadiusMeters != null && effectiveRadiusMeters <= 15000) {
+        mainMap.fitBounds(mainRadiusCircle.getBounds(), { padding: [24, 24], maxZoom: 16 });
+      } else if (boundsPoints.length >= 2) {
+        mainMap.fitBounds(L.latLngBounds(boundsPoints), { padding: [32, 32], maxZoom: 15 });
+      } else if (boundsPoints.length === 1) {
+        mainMap.setView(boundsPoints[0], 13);
+      }
+    } catch {
+      // ignora erro de bounds quando mapa oculto
+    }
+  }
+
+  function desenharLinhaDistancia(targetLat, targetLon) {
+    if (typeof L === 'undefined' || !mainMap || !userCoords) return;
+    if (mainDistanceLine) {
+      mainMap.removeLayer(mainDistanceLine);
+      mainDistanceLine = null;
+    }
+    mainDistanceLine = L.polyline(
+      [
+        [userCoords.lat, userCoords.lon],
+        [targetLat, targetLon],
+      ],
+      { color: '#005D90', weight: 2.5, dashArray: '6 6' }
+    ).addTo(mainMap);
+  }
+
+  function focarOfertaNoMapa(tipo, id) {
+    const key = `${tipo}:${id}`;
+    const marker = markerByOfferKey.get(key);
+    if (!marker || !mainMap) return;
+    setMapVisible(true);
+    const latLng = marker.getLatLng();
+    desenharLinhaDistancia(latLng.lat, latLng.lng);
+    mainMap.setView(latLng, Math.max(mainMap.getZoom(), 14), { animate: true });
+    marker.openPopup();
+    document.getElementById('vitrine-map-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  // ─────────────── RENDERING RESULTS ───────────────
 
   function renderizarPagina() {
     const inicio = (paginaAtual - 1) * ITENS_POR_PAGINA;
@@ -519,11 +1308,21 @@
   function renderizarCards(itens) {
     const grid = document.getElementById('listings-grid');
     const empty = document.getElementById('empty-state');
+    const emptyMsg = document.getElementById('empty-state-message');
     if (!grid) return;
+
+    grid.setAttribute('data-results-count', String(ofertasFiltradas.length));
 
     if (!itens || itens.length === 0) {
       grid.innerHTML = '';
       if (empty) empty.classList.remove('hidden');
+      if (emptyMsg) {
+        const radText =
+          effectiveRadiusMeters != null
+            ? `num raio de ${formatRadiusLabel(effectiveRadiusMeters)}`
+            : 'em toda Angola';
+        emptyMsg.textContent = `Não encontrámos ofertas correspondentes aos filtros aplicados ${radText}. Experimente alargar o raio ou ajustar o preço máximo.`;
+      }
       return;
     }
 
@@ -550,11 +1349,10 @@
           actionText = 'Contactar';
           detailUrl = `../servico/?id=${item.id}`;
           locColor = 'text-light-tertiary';
-          precoTexto = `${Number(item.preco || 0).toLocaleString('pt-AO')} Kz`;
         } else if (tipo === 'imovel') {
           badgeClass = 'bg-warning-container text-on-warning-container';
           const finLabel = item.finalidade === 'aluguer' ? 'Aluguer' : 'Venda';
-          badgeLabel = `Imóvel • ${finLabel}`;
+          badgeLabel = `Imóvel · ${finLabel}`;
           actionText = item.finalidade === 'aluguer' ? 'Agendar visita' : 'Ver imóvel';
           detailUrl = `../imovel/index.html?id=${item.id}`;
           if (item.finalidade === 'aluguer') {
@@ -562,9 +1360,20 @@
           }
         }
 
-        const distText = formatarDistancia(item.distancia_km);
-        const cidadeText = item.vendedor_municipio || item.vendedor_provincia || 'Angola';
-        const localLine = distText ? `${distText} • ${cidadeText}` : cidadeText;
+        // Location line strictly adheres to seller privacy rules:
+        // - Individual product: NEVER shows distance, city, or street
+        // - Individual service: shows service area coverage without private home pin
+        // - Imovel & Company offers: show real distance + locality
+        const distText = item.ocultar_localizacao ? null : formatarDistancia(item.distancia_km);
+        let localLine = item.localizacao_resumo || 'Angola';
+        let locIcon = 'location_on';
+        if (item.ocultar_localizacao) {
+          locIcon = tipo === 'servico' ? 'near_me' : 'verified_user';
+          locColor = tipo === 'servico' ? 'text-light-tertiary' : 'text-light-on-surface-variant';
+        } else if (distText) {
+          const place = item.vendedor_municipio || item.vendedor_provincia || item.localizacao_resumo || 'Angola';
+          localLine = `${distText} · ${place}`;
+        }
 
         const subParts = [];
         if (tipo === 'imovel') {
@@ -576,13 +1385,12 @@
           if (tipo === 'servico' && item.duracao_estimada) subParts.push(item.duracao_estimada);
           else if (item.categoria) subParts.push(item.categoria);
         }
-        const subText = subParts.join(' • ') || 'ByClick Marketplace';
+        const subText = subParts.join(' · ') || 'ByClick Marketplace';
 
         const ratingKey = `${tipo}:${item.id}`;
         const userRating = Number(ratingsGuardados[ratingKey] || 0);
         const notaBase = Number(item.avaliacao_media || 4.8);
         const notaExibida = notaBase.toFixed(1).replace('.', ',');
-
         const isFav = favoritos.some((f) => Number(f.id) === Number(item.id) && f.tipo === tipo);
 
         const starsHtml = [1, 2, 3, 4, 5]
@@ -592,8 +1400,12 @@
           })
           .join('');
 
+        const mapBtnHtml = item.pode_exibir_no_mapa
+          ? `<button type="button" data-map-tipo="${escapeHtml(tipo)}" data-map-id="${item.id}" class="focus-map-btn font-label text-label-sm text-light-tertiary hover:underline shrink-0">Ver no mapa</button>`
+          : '';
+
         return `
-          <article data-category="${escapeHtml(tipo)}" data-item-id="${item.id}" class="listing-card group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5 shadow-sm">
+          <article data-category="${escapeHtml(tipo)}" data-seller-type="${escapeHtml(item.tipo_vendedor || 'individual')}" data-location-hidden="${item.ocultar_localizacao ? 'true' : 'false'}" data-item-id="${item.id}" class="listing-card group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col transition-all duration-surface-enter hover:border-light-outline hover:-translate-y-0.5 shadow-sm">
             <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
               <a href="${detailUrl}" class="block w-full h-full">
                 <img src="${escapeHtml(imgUrl)}" alt="${escapeHtml(item.nome)}" loading="lazy" onerror="this.src='${fallbackImg}'" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
@@ -607,7 +1419,7 @@
               <div class="flex flex-col gap-gutter-xs">
                 <div class="flex items-center justify-between gap-gutter-sm">
                   <span class="inline-flex items-center gap-1 font-label text-label-md ${locColor} truncate">
-                    <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">location_on</span>
+                    <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">${locIcon}</span>
                     <span class="truncate">${escapeHtml(localLine)}</span>
                   </span>
                   <span class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface-variant tabular-nums shrink-0">
@@ -622,7 +1434,10 @@
               <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
                 <div class="flex items-center justify-between gap-2">
                   <span class="font-mono text-mono-lg text-light-on-surface tabular-nums">${escapeHtml(precoTexto)}</span>
-                  <a href="${detailUrl}" class="font-label text-label-md text-light-primary hover:underline shrink-0">${escapeHtml(actionText)}</a>
+                  <div class="flex items-center gap-3 shrink-0">
+                    ${mapBtnHtml}
+                    <a href="${detailUrl}" class="font-label text-label-md text-light-primary hover:underline">${escapeHtml(actionText)}</a>
+                  </div>
                 </div>
                 <div class="flex items-center justify-between gap-gutter-xs">
                   <span class="font-label text-label-sm text-light-on-surface-variant">Sua qualificação:</span>
@@ -648,6 +1463,12 @@
         const id = Number(btn.dataset.favId);
         const tipo = btn.dataset.favTipo || 'produto';
         alternarFavorito(id, tipo, btn);
+      });
+    });
+
+    grid.querySelectorAll('.focus-map-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        focarOfertaNoMapa(btn.dataset.mapTipo, Number(btn.dataset.mapId));
       });
     });
 
@@ -741,7 +1562,7 @@
 
     localStorage.setItem(FAVORITOS_KEY, JSON.stringify(favoritos));
     atualizarBadgeFavoritos();
-    if (apenasFavoritos) aplicarFiltros();
+    if (apenasFavoritos) aplicarFiltrosLocais();
   }
 
   function atualizarBadgeFavoritos() {

@@ -595,7 +595,21 @@ class Store {
       criado_em: now,
     };
 
-    this.utilizadores.push(uCompradorDemo, uVendedorDemo, uEmpresaTeste, uAdminTeste);
+    const uEmpresaLuanda: Utilizador = {
+      id: this.genId('utilizador'),
+      nome_completo: 'Helena Mateus (Kwanza Tech Lda)',
+      nome_utilizador: 'kwanzatech.luanda',
+      email: 'loja.maianga@demo.byclick',
+      numero_telefone: '244923000005',
+      senha_hash: demoPassHash,
+      tipo_utilizador: 'vendedor',
+      ativo: true,
+      email_verificado: true,
+      telefone_verificado: true,
+      criado_em: now,
+    };
+
+    this.utilizadores.push(uCompradorDemo, uVendedorDemo, uEmpresaTeste, uAdminTeste, uEmpresaLuanda);
 
     this.enderecos.push(
       {
@@ -629,6 +643,17 @@ class Store {
         endereco_completo: 'Restinga, Lobito',
         latitude: -12.35,
         longitude: 13.5333,
+        criado_em: now,
+      },
+      {
+        id: this.genId('endereco'),
+        utilizador_id: uEmpresaLuanda.id,
+        provincia: 'Luanda',
+        municipio: 'Maianga',
+        bairro: 'Maianga',
+        endereco_completo: 'Av. Revolução de Outubro, Maianga, Luanda',
+        latitude: -8.8383,
+        longitude: 13.2344,
         criado_em: now,
       }
     );
@@ -664,7 +689,22 @@ class Store {
       criado_em: now,
     };
 
-    this.perfisVendedor.push(lojaLuanda, lojaEmpresa);
+    const lojaEmpresaLuanda: PerfilVendedor = {
+      id: this.genId('vendedor'),
+      utilizador_id: uEmpresaLuanda.id,
+      nome_loja: 'Kwanza Tech & Casa Lda',
+      descricao_loja: 'Loja física na Maianga com electrónica, serviços técnicos e imóveis.',
+      tipo_vendedor: 'empresa',
+      tipo_loja: 'ambos',
+      verificado: true,
+      ativo: true,
+      avaliacao_media: 4.9,
+      total_vendas: 41,
+      iban: 'AO06005500009988776655443',
+      criado_em: now,
+    };
+
+    this.perfisVendedor.push(lojaLuanda, lojaEmpresa, lojaEmpresaLuanda);
 
     // 5. Produtos de demonstração com as imagens locais preservadas em /imagens/demo/
     const produtosSeed: Array<{
@@ -771,6 +811,26 @@ class Store {
         img: '/imagens/demo/perfume.jpg',
         rating: 4.8,
       },
+      {
+        vendedorId: lojaEmpresaLuanda.id,
+        nome: 'Smartwatch Desportivo Pro',
+        desc: 'Disponível na loja física da Maianga com levantamento no próprio dia.',
+        preco: 68000,
+        cat: 'Smartphones',
+        img: '/imagens/demo/watch.jpg',
+        rating: 4.9,
+        destaque: true,
+      },
+      {
+        vendedorId: lojaEmpresaLuanda.id,
+        nome: 'Kit Áudio & Auscultadores Studio',
+        desc: 'Stock imediato na loja Kwanza Tech & Casa na Maianga, Luanda.',
+        preco: 54000,
+        cat: 'Informática',
+        img: '/imagens/demo/headphones.jpg',
+        rating: 4.8,
+        destaque: true,
+      },
     ];
 
     for (const p of produtosSeed) {
@@ -799,9 +859,15 @@ class Store {
       vendedor_id: lojaLuanda.id,
       categoria_id: findCatId('Serviços', 'servico'),
       nome: 'Assistência informática',
-      descricao: 'Diagnóstico e apoio para computadores e dispositivos.',
+      descricao: 'Diagnóstico e apoio para computadores e dispositivos ao domicílio.',
       preco_base: 15000,
       duracao_estimada: '1 hora',
+      raio_atuacao_km: 15,
+      locais_prestacao: [
+        { provincia: 'Luanda', municipio: 'Ingombota' },
+        { provincia: 'Luanda', municipio: 'Maianga' },
+        { provincia: 'Luanda', municipio: 'Talatona' },
+      ],
       disponivel_online: true,
       disponivel_presencial: true,
       ativo: true,
@@ -821,6 +887,8 @@ class Store {
       descricao: 'Limpeza interna, troca de SSD, memória RAM e otimização de sistema.',
       preco_base: 22000,
       duracao_estimada: '2 horas',
+      raio_atuacao_km: 20,
+      locais_prestacao: [{ provincia: 'Benguela', municipio: 'Lobito' }],
       disponivel_online: false,
       disponivel_presencial: true,
       ativo: true,
@@ -831,34 +899,88 @@ class Store {
       imagens: [{ id: this.genId('imagem'), url: '/imagens/demo/laptop.jpg', principal: true }],
     });
 
-    // 7. Imóveis de demonstração
-    this.imoveis.push({
-      id: this.genId('imovel'),
-      vendedor_id: lojaLuanda.id,
-      titulo: 'Apartamento T3 em Talatona',
-      descricao: 'Apartamento espaçoso com vista aberta, segurança 24h e estacionamento privativo.',
-      preco: 85000000,
-      moeda: 'AOA',
-      finalidade: 'venda',
-      tipo_imovel: 'apartamento',
-      tipologia: 'T3',
-      quartos: 3,
-      casas_de_banho: 2,
-      area_m2: 145,
-      provincia: 'Luanda',
-      municipio: 'Talatona',
-      bairro: 'Talatona Sul',
-      endereco_completo: 'Condomínio Horizonte, Talatona',
-      latitude: -8.918,
-      longitude: 13.19,
+    const servId3 = this.genId('servico');
+    this.servicos.push({
+      id: servId3,
+      vendedor_id: lojaEmpresaLuanda.id,
+      categoria_id: findCatId('Reparações', 'servico'),
+      nome: 'Instalação Eléctrica e Climatização',
+      descricao: 'Equipa técnica certificada na Maianga com deslocação rápida em Luanda.',
+      preco_base: 19500,
+      duracao_estimada: '2 horas',
+      raio_atuacao_km: 15,
+      locais_prestacao: [
+        { provincia: 'Luanda', municipio: 'Maianga' },
+        { provincia: 'Luanda', municipio: 'Ingombota' },
+        { provincia: 'Luanda', municipio: 'Luanda' },
+      ],
+      disponivel_online: false,
+      disponivel_presencial: true,
       ativo: true,
       destaque: true,
       avaliacao_media: 4.9,
-      total_avaliacoes: 3,
+      total_avaliacoes: 11,
       criado_em: now,
-      atualizado_em: now,
-      imagens: [{ id: this.genId('imagem'), url: '/images/luanda-baia.jpg', principal: true, ordem: 0 }],
+      imagens: [{ id: this.genId('imagem'), url: '/images/landing/novidade_servico.jpg', principal: true }],
     });
+
+    // 7. Imóveis de demonstração
+    this.imoveis.push(
+      {
+        id: this.genId('imovel'),
+        vendedor_id: lojaLuanda.id,
+        titulo: 'Apartamento T3 em Talatona',
+        descricao: 'Apartamento espaçoso com vista aberta, segurança 24h e estacionamento privativo.',
+        preco: 85000000,
+        moeda: 'AOA',
+        finalidade: 'venda',
+        tipo_imovel: 'apartamento',
+        tipologia: 'T3',
+        quartos: 3,
+        casas_de_banho: 2,
+        area_m2: 145,
+        provincia: 'Luanda',
+        municipio: 'Talatona',
+        bairro: 'Talatona Sul',
+        endereco_completo: 'Condomínio Horizonte, Talatona',
+        latitude: -8.918,
+        longitude: 13.19,
+        ativo: true,
+        destaque: true,
+        avaliacao_media: 4.9,
+        total_avaliacoes: 3,
+        criado_em: now,
+        atualizado_em: now,
+        imagens: [{ id: this.genId('imagem'), url: '/images/luanda-baia.jpg', principal: true, ordem: 0 }],
+      },
+      {
+        id: this.genId('imovel'),
+        vendedor_id: lojaEmpresaLuanda.id,
+        titulo: 'Escritório Moderno na Maianga',
+        descricao: 'Espaço comercial pronto a usar, climatizado e próximo às principais avenidas.',
+        preco: 450000,
+        moeda: 'AOA',
+        finalidade: 'aluguer',
+        tipo_imovel: 'escritorio',
+        tipologia: 'Open Space',
+        quartos: 2,
+        casas_de_banho: 1,
+        area_m2: 78,
+        provincia: 'Luanda',
+        municipio: 'Maianga',
+        bairro: 'Maianga',
+        endereco_completo: 'Av. Revolução de Outubro, Maianga, Luanda',
+        latitude: -8.8365,
+        longitude: 13.2368,
+        ativo: true,
+        destaque: true,
+        avaliacao_media: 4.8,
+        total_avaliacoes: 4,
+        criado_em: now,
+        atualizado_em: now,
+        imagens: [{ id: this.genId('imagem'), url: '/images/landing/novidade_imovel.jpg', principal: true, ordem: 0 }],
+      }
+    );
 
     // 8. Notificações iniciais
     this.notificacoes.push(

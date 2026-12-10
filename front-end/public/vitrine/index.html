@@ -4,10 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vitrine — ByClick | Produtos, Serviços e Imóveis</title>
-  <meta name="description" content="Explore a Vitrine ByClick: produtos, serviços e imóveis perto de si em tempo real com filtro por raio e preço máximo em Kwanzas.">
+  <meta name="description" content="Explore a Vitrine ByClick: produtos, serviços e imóveis perto de si em tempo real com mapa interactivo, filtro por raio de 10 m a 15 km e preço em Kwanzas.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/byclick-fonts.css">
   <link rel="stylesheet" href="../css/byclick-tailwind.css">
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
   <style>
     html { scroll-behavior: smooth; }
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
@@ -28,6 +29,26 @@
     }
     .byclick-logo-badge .byclick-logo { height: 30px; }
     .byclick-logo-badge .byclick-logo img { mix-blend-mode: normal; }
+    .leaflet-container {
+      background-color: #eef2f6;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+      background-size: 28px 28px;
+      font-family: "Red Hat Text", sans-serif;
+    }
+    .byclick-pin-buyer {
+      width: 22px; height: 22px; border-radius: 9999px;
+      background: #005D90; border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 93, 144, 0.45);
+    }
+    .byclick-pin-offer {
+      display: flex; align-items: center; justify-content: center;
+      width: 28px; height: 28px; border-radius: 9999px;
+      color: #ffffff; border: 2px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(20, 27, 41, 0.35);
+      font-size: 15px;
+    }
     @media (max-width: 640px) {
       .byclick-logo { height: 30px; }
       .byclick-logo-badge .byclick-logo { height: 26px; }
@@ -45,16 +66,16 @@
           <a href="../" class="flex items-center shrink-0" aria-label="ByClick Início">
             <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
           </a>
-          <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary hover:bg-light-primary-container transition-colors duration-state-change">
+          <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary hover:bg-light-primary-container transition-colors duration-state-change whitespace-nowrap">
             <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">my_location</span>
-            <span id="header-geo-label">Ativar localização • Toda Angola</span>
+            <span id="header-geo-label">Ativar localização · Toda Angola</span>
           </button>
         </div>
 
         <nav aria-label="Navegação principal" class="hidden lg:flex items-center gap-gutter-lg">
-          <a href="./" class="font-label text-label-lg text-light-primary border-b-2 border-light-primary py-gutter-xs">Vitrine</a>
-          <a href="../imoveis/" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface py-gutter-xs transition-colors duration-state-change">Imóveis</a>
-          <a href="../" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface py-gutter-xs transition-colors duration-state-change">Início</a>
+          <a href="./" class="font-label text-label-lg text-light-primary border-b-2 border-light-primary py-gutter-xs whitespace-nowrap">Vitrine</a>
+          <a href="../imoveis/" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface py-gutter-xs transition-colors duration-state-change whitespace-nowrap">Imóveis</a>
+          <a href="../" class="font-label text-label-lg text-light-on-surface-variant hover:text-light-on-surface py-gutter-xs transition-colors duration-state-change whitespace-nowrap">Início</a>
         </nav>
 
         <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
@@ -111,65 +132,76 @@
     </header>
 
     <main class="flex-1">
-      <!-- Smart Search Hero -->
-      <section class="bg-light-surface-container-low border-b border-light-outline-variant py-8 sm:py-section">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-gutter-lg">
-          <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
-            <div class="max-w-3xl flex flex-col gap-gutter-sm">
-              <h1 class="font-display text-display-lg-mobile md:text-display-lg text-light-on-surface text-balance">
-                Produtos, serviços e imóveis perto de si em tempo real.
+      <!-- Top Search Strip -->
+      <section class="bg-light-surface-container-low border-b border-light-outline-variant py-4">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-3">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="max-w-3xl flex flex-col gap-0.5">
+              <h1 class="font-display text-display-lg-mobile md:text-[28px] md:leading-[34px] font-bold tracking-tight text-light-on-surface">
+                Ofertas perto da sua localidade
               </h1>
-              <p class="font-body text-body-lg text-light-on-surface-variant text-pretty max-w-prose">
-                Ative a localização do seu dispositivo para descobrir ofertas a partir de 10 m de distância e filtre pelo preço máximo em Kwanzas.
+              <p class="font-body text-body-md text-light-on-surface-variant">
+                Ative a localização para detectar a sua zona e filtrar produtos, serviços e imóveis num raio de 10 m a 15 km em tempo real.
               </p>
             </div>
 
-            <!-- Real-time Geolocation Prompt -->
-            <button type="button" id="hero-geo-btn" class="shrink-0 inline-flex items-center gap-gutter-sm px-gutter-md py-gutter-sm min-h-10 rounded-md border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
-              <span class="material-symbols-outlined text-title-lg" aria-hidden="true">gps_fixed</span>
-              <span id="hero-geo-text">Ativar localização em tempo real</span>
-            </button>
-          </div>
-
-          <!-- Category Tabs + Search Bar -->
-          <div class="bg-light-surface rounded-md border border-light-outline-variant p-gutter-md flex flex-col gap-gutter-md shadow-sm">
-            <div class="flex flex-wrap items-center gap-gutter-sm" role="tablist" aria-label="Tipo de busca">
-              <button type="button" role="tab" aria-selected="true" data-tab="todos" class="tab-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full bg-light-secondary text-light-on-secondary font-label text-label-md transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">explore</span>
-                <span>Todos</span>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="hero-geo-btn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-10 rounded-md border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">gps_fixed</span>
+                <span id="hero-geo-text">Ativar localização em tempo real</span>
               </button>
-              <button type="button" role="tab" aria-selected="false" data-tab="produtos" class="tab-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">shopping_bag</span>
-                <span>Produtos</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" data-tab="servicos" class="tab-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
-                <span>Serviços</span>
-              </button>
-              <button type="button" role="tab" aria-selected="false" data-tab="imoveis" class="tab-btn inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-body-lg text-accent-ochre" aria-hidden="true">home_work</span>
-                <span>Imóveis</span>
+              <button type="button" id="btn-mobile-filters" aria-expanded="false" aria-controls="sidebar-filters" class="lg:hidden inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-10 rounded-md border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">
+                <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">tune</span>
+                <span>Filtros</span>
               </button>
             </div>
+          </div>
 
-            <form id="smart-search-form" class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-end">
-              <div class="md:col-span-4">
-                <label for="search-query" class="flex flex-col gap-gutter-xs">
-                  <span class="font-label text-label-md text-light-on-surface">O que você procura?</span>
+          <div class="bg-light-surface rounded-md border border-light-outline-variant p-3 sm:p-gutter-md flex flex-col gap-gutter-sm shadow-sm">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Tipo de busca">
+                <button type="button" role="tab" aria-selected="true" data-tab="todos" class="tab-btn inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full bg-light-secondary text-light-on-secondary font-label text-label-md transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">explore</span>
+                  <span>Todos</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-tab="produtos" class="tab-btn inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">shopping_bag</span>
+                  <span>Produtos</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-tab="servicos" class="tab-btn inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
+                  <span>Serviços</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-tab="imoveis" class="tab-btn inline-flex items-center gap-gutter-xs px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:bg-light-surface-container-low transition-colors duration-state-change">
+                  <span class="material-symbols-outlined text-body-lg text-accent-ochre" aria-hidden="true">home_work</span>
+                  <span>Imóveis</span>
+                </button>
+              </div>
+
+              <span id="live-movement-status" class="hidden items-center gap-1.5 font-label text-label-sm text-light-tertiary">
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">navigation</span>
+                <span id="live-movement-text">GPS ativo</span>
+              </span>
+            </div>
+
+            <form id="smart-search-form" class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+              <div class="md:col-span-5">
+                <label for="search-query" class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">O que procura?</span>
                   <div class="relative flex items-center">
                     <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg">search</span>
-                    <input id="search-query" type="search" placeholder="Ex: smartphone, assistência, apartamento..." class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                    <input id="search-query" type="search" placeholder="Ex: smartphone, assistência, apartamento..." class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-2 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
                   </div>
                 </label>
               </div>
 
               <div class="md:col-span-3">
-                <label for="radius-select" class="flex flex-col gap-gutter-xs">
-                  <span class="font-label text-label-md text-light-on-surface">Localização em tempo real e raio</span>
+                <label for="radius-select" class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Raio (10 m a 15 km)</span>
                   <div class="relative flex items-center">
                     <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-primary text-title-lg">my_location</span>
-                    <select id="radius-select" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                      <option value="all" selected>Toda Angola • Qualquer distância</option>
+                    <select id="radius-select" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-8 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                      <option value="all" selected>Toda Angola</option>
                       <option value="10">Raio de 10 m</option>
                       <option value="50">Raio de 50 m</option>
                       <option value="200">Raio de 200 m</option>
@@ -181,109 +213,247 @@
                 </label>
               </div>
 
-              <div class="md:col-span-3">
-                <label for="max-price-input" class="flex flex-col gap-gutter-xs">
-                  <span class="font-label text-label-md text-light-on-surface">Preço máximo (Kz)</span>
+              <div class="md:col-span-2">
+                <label for="max-price-input" class="flex flex-col gap-1">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Preço máximo (Kz)</span>
                   <div class="relative flex items-center">
-                    <span class="absolute left-3 font-mono text-label-md text-light-on-surface-variant">Kz</span>
-                    <input id="max-price-input" type="number" min="0" step="500" placeholder="Digite o valor máximo" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                    <span class="absolute left-3 font-mono text-label-sm text-light-on-surface-variant">Kz</span>
+                    <input id="max-price-input" type="number" min="0" step="500" placeholder="Qualquer" class="w-full rounded border border-light-outline-variant bg-light-surface pl-9 pr-3 py-2 font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
                   </div>
                 </label>
               </div>
 
               <div class="md:col-span-2">
-                <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-2 min-h-[42px] rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
                   <span>Buscar</span>
                 </button>
               </div>
             </form>
-
-            <!-- Quick Geo/Price Chips -->
-            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
-              <span class="font-label text-label-sm text-light-on-surface-variant">Sugestões perto de si:</span>
-              <button type="button" data-quick-tab="todos" data-quick-radius="15000" class="quick-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary hover:bg-light-primary-container transition-colors">
-                <span>Até 15 km</span>
-              </button>
-              <button type="button" data-quick-tab="servicos" data-quick-price="20000" class="quick-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary hover:bg-light-primary-container transition-colors">
-                <span>Serviços até 20.000 Kz</span>
-              </button>
-              <button type="button" data-quick-tab="imoveis" data-quick-radius="all" class="quick-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary hover:bg-light-primary-container transition-colors">
-                <span>Imóveis para alugar e comprar</span>
-              </button>
-              <button type="button" data-quick-tab="produtos" data-quick-price="100000" class="quick-chip inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary hover:bg-light-primary-container transition-colors">
-                <span>Produtos até 100.000 Kz</span>
-              </button>
-              <button type="button" id="btn-clear-filters" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-md hover:text-light-primary hover:border-light-primary transition-colors">
-                <span>Limpar filtros</span>
-              </button>
-            </div>
           </div>
         </div>
       </section>
 
-      <!-- Curated Local Grid -->
-      <section class="py-8 sm:py-section">
-        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-gutter-xl">
-          <div class="flex flex-wrap items-end justify-between gap-gutter-md">
-            <div>
-              <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface">Destaques na vitrine</h2>
-              <p id="results-subtitle" class="font-body text-body-md text-light-on-surface-variant mt-gutter-xs">A carregar produtos, serviços e imóveis disponíveis...</p>
+      <!-- Main Sidebar + Catalog & Interactive Map -->
+      <section class="py-6 sm:py-gutter-xl">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+          <!-- Sidebar Filters -->
+          <aside id="sidebar-filters" class="hidden lg:flex lg:col-span-3 flex-col gap-gutter-lg rounded-md border border-light-outline-variant bg-light-surface p-gutter-md">
+            <div class="flex items-center justify-between pb-gutter-sm border-b border-light-outline-variant">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">tune</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface">Filtros inteligentes</h2>
+              </div>
+              <button type="button" id="btn-clear-filters" class="font-label text-label-md text-light-primary hover:underline">Limpar</button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-gutter-sm">
-              <label for="sort-select" class="sr-only">Ordenar resultados</label>
-              <select id="sort-select" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-9 py-1.5 font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                <option value="relevancia">Mais próximos / Relevantes</option>
-                <option value="preco_asc">Preço: Menor → Maior</option>
-                <option value="preco_desc">Preço: Maior → Menor</option>
-                <option value="avaliacao">Melhor Avaliação</option>
-              </select>
-              <a href="../imoveis/" class="inline-flex items-center gap-gutter-xs font-label text-label-lg text-light-primary hover:underline">
-                <span>Ver mapa de imóveis</span>
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chevron_right</span>
-              </a>
+            <!-- Geo Radius + Live Mini Map Preview -->
+            <div class="flex flex-col gap-gutter-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface">Raio de geolocalização</span>
+                <span id="radius-display-value" class="font-mono text-label-md text-light-primary tabular-nums">Toda Angola</span>
+              </div>
+
+              <div class="relative rounded overflow-hidden border border-light-outline-variant h-[148px] bg-light-surface-container">
+                <div id="sidebar-mini-map" class="w-full h-full z-10" aria-label="Pré-visualização do mapa de raio"></div>
+                <button type="button" id="btn-focus-main-map" class="absolute bottom-2 right-2 z-20 inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-surface/95 border border-light-outline-variant text-light-on-surface font-label text-label-sm shadow-sm hover:border-light-primary">
+                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">map</span>
+                  <span>Mapa completo</span>
+                </button>
+              </div>
+
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-2.5 flex flex-col gap-1.5">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Localidade detectada</span>
+                  <button type="button" id="sidebar-geo-btn" class="font-label text-label-sm text-light-primary hover:underline">Detectar</button>
+                </div>
+                <p id="geo-detected-locality" class="font-label text-label-md text-light-on-surface truncate">Localização desativada</p>
+                <label class="flex items-center gap-2 cursor-pointer pt-1">
+                  <input id="toggle-live-tracking" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface">Seguir movimento automático</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                  <input id="toggle-adaptive-radius" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-sm text-light-on-surface">Ajustar raio ao mover-se</span>
+                </label>
+              </div>
+
+              <div class="flex flex-col gap-1.5 pt-1">
+                <label for="radius-slider" class="sr-only">Ajustar raio entre 10 m e 15 km</label>
+                <input id="radius-slider" type="range" min="10" max="15000" step="10" value="15000" class="w-full accent-light-primary cursor-pointer">
+                <div class="flex items-center justify-between font-mono text-[11px] text-light-on-surface-variant tabular-nums">
+                  <span>10 m</span>
+                  <span>5 km</span>
+                  <span>15 km</span>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 pt-1">
+                <button type="button" data-radius-preset="10" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">10 m</button>
+                <button type="button" data-radius-preset="50" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">50 m</button>
+                <button type="button" data-radius-preset="200" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">200 m</button>
+                <button type="button" data-radius-preset="1000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">1 km</button>
+                <button type="button" data-radius-preset="5000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">5 km</button>
+                <button type="button" data-radius-preset="15000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">15 km</button>
+                <button type="button" data-radius-preset="all" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Toda Angola</button>
+              </div>
             </div>
+
+            <!-- Vertical Category -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+              <span class="font-label text-label-md text-light-on-surface">Categoria</span>
+              <label class="flex items-center justify-between gap-gutter-sm cursor-pointer">
+                <span class="flex items-center gap-gutter-sm">
+                  <input id="filter-cat-produto" type="checkbox" checked data-cat-check="produto" class="cat-checkbox rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-md text-light-on-surface">Produtos</span>
+                </span>
+                <span id="cat-count-produto" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0</span>
+              </label>
+              <label class="flex items-center justify-between gap-gutter-sm cursor-pointer">
+                <span class="flex items-center gap-gutter-sm">
+                  <input id="filter-cat-servico" type="checkbox" checked data-cat-check="servico" class="cat-checkbox rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-md text-light-on-surface">Serviços locais</span>
+                </span>
+                <span id="cat-count-servico" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0</span>
+              </label>
+              <label class="flex items-center justify-between gap-gutter-sm cursor-pointer">
+                <span class="flex items-center gap-gutter-sm">
+                  <input id="filter-cat-imovel" type="checkbox" checked data-cat-check="imovel" class="cat-checkbox rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  <span class="font-body text-body-md text-light-on-surface">Imóveis</span>
+                </span>
+                <span id="cat-count-imovel" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">0</span>
+              </label>
+            </div>
+
+            <!-- Price Range (Kz) -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+              <span class="font-label text-label-md text-light-on-surface">Faixa de preço (Kz)</span>
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Mínimo</span>
+                  <input id="min-price-input" type="number" min="0" step="500" placeholder="0" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-sm py-1.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </label>
+                <label class="flex flex-col gap-gutter-xs">
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Máximo</span>
+                  <input id="sidebar-max-price-input" type="number" min="0" step="500" placeholder="Qualquer" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-sm py-1.5 font-mono text-mono-md text-light-on-surface tabular-nums focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </label>
+              </div>
+            </div>
+
+            <!-- Availability -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant">
+              <span class="font-label text-label-md text-light-on-surface">Disponibilidade</span>
+              <label class="flex items-center gap-gutter-sm cursor-pointer">
+                <input id="filter-only-map" type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-md text-light-on-surface">Com localização no mapa</span>
+              </label>
+              <label class="flex items-center gap-gutter-sm cursor-pointer">
+                <input id="filter-only-fav" type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                <span class="font-body text-body-md text-light-on-surface">Apenas favoritos</span>
+              </label>
+            </div>
+          </aside>
+
+          <!-- Results + Interactive Map Column -->
+          <div class="lg:col-span-9 flex flex-col gap-gutter-lg">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-gutter-md">
+              <div>
+                <h2 id="results-heading" class="font-headline text-headline-md text-light-on-surface">Destaques na vitrine</h2>
+                <p id="results-subtitle" class="font-body text-body-sm text-light-on-surface-variant mt-1">A carregar produtos, serviços e imóveis disponíveis...</p>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <button type="button" id="btn-toggle-map" aria-expanded="true" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
+                  <span class="material-symbols-outlined text-title-md text-light-primary" aria-hidden="true">map</span>
+                  <span id="btn-toggle-map-label">Ocultar mapa</span>
+                </button>
+                <label class="flex items-center gap-2">
+                  <span class="font-label text-label-md text-light-on-surface-variant">Ordenar:</span>
+                  <select id="sort-select" class="rounded border border-light-outline-variant bg-light-surface pl-3 pr-8 py-1.5 font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                    <option value="relevancia">Mais próximos primeiro</option>
+                    <option value="preco_asc">Menor preço</option>
+                    <option value="preco_desc">Maior preço</option>
+                    <option value="avaliacao">Melhor avaliação</option>
+                  </select>
+                </label>
+              </div>
+            </div>
+
+            <!-- Active Filter Chips -->
+            <div id="active-filter-chips" class="hidden flex-wrap items-center gap-gutter-sm"></div>
+
+            <!-- Empty State (shown prominently when 0 offers match inside strict radius/filters) -->
+            <div id="empty-state" data-testid="empty-state" class="hidden rounded-md border border-light-outline-variant bg-light-surface-container-low p-6 sm:p-8 text-center flex flex-col items-center gap-3">
+              <span class="material-symbols-outlined text-[36px] text-light-outline" aria-hidden="true">search_off</span>
+              <h3 class="font-headline text-headline-sm text-light-on-surface">Nenhuma oferta encontrada neste raio</h3>
+              <p id="empty-state-message" class="font-body text-body-md text-light-on-surface-variant max-w-md">
+                Não encontrámos produtos, serviços ou imóveis para os filtros aplicados dentro da distância seleccionada.
+              </p>
+              <div class="flex flex-wrap items-center justify-center gap-3">
+                <button type="button" id="btn-widen-15km" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors">
+                  <span>Alargar para 15 km</span>
+                </button>
+                <button type="button" id="btn-reset-empty" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
+                  <span>Limpar filtros</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Interactive Proximity Map Panel -->
+            <section id="vitrine-map-section" aria-label="Mapa de ofertas próximas" class="rounded-md border border-light-outline-variant bg-light-surface p-3 sm:p-gutter-md flex flex-col gap-2.5 shadow-sm">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">pin_drop</span>
+                  <div>
+                    <h3 class="font-headline text-title-md text-light-on-surface">Mapa de proximidade e lojas</h3>
+                    <p id="map-status-caption" class="font-body text-body-sm text-light-on-surface-variant">
+                      Mostra a sua posição, o raio de pesquisa e lojas físicas, empresas de serviços e imóveis próximos.
+                    </p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-3 text-label-sm font-label text-light-on-surface-variant">
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-tertiary inline-block"></span>Sua posição / Serviço</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-primary inline-block"></span>Loja física</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>Imóvel</span>
+                </div>
+              </div>
+
+              <div id="vitrine-main-map" data-testid="vitrine-main-map" class="w-full h-[230px] sm:h-[250px] rounded border border-light-outline-variant overflow-hidden z-10"></div>
+
+              <p class="font-body text-body-sm text-light-on-surface-variant flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-body-md text-light-primary shrink-0" aria-hidden="true">verified_user</span>
+                <span>Vendedores individuais não exibem localização física de produtos. Imóveis apresentam localização real e serviços aparecem quando está dentro do raio de atuação.</span>
+              </p>
+            </section>
+
+            <!-- Loading Skeleton -->
+            <div id="loading-state" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg">
+              <div class="rounded-md border border-light-outline-variant bg-light-surface p-4 animate-pulse flex flex-col gap-4">
+                <div class="aspect-[4/3] bg-light-surface-container rounded"></div>
+                <div class="h-4 bg-light-surface-container rounded w-1/3"></div>
+                <div class="h-5 bg-light-surface-container rounded w-3/4"></div>
+                <div class="h-6 bg-light-surface-container rounded w-1/2"></div>
+              </div>
+              <div class="rounded-md border border-light-outline-variant bg-light-surface p-4 animate-pulse flex flex-col gap-4">
+                <div class="aspect-[4/3] bg-light-surface-container rounded"></div>
+                <div class="h-4 bg-light-surface-container rounded w-1/3"></div>
+                <div class="h-5 bg-light-surface-container rounded w-3/4"></div>
+                <div class="h-6 bg-light-surface-container rounded w-1/2"></div>
+              </div>
+              <div class="hidden xl:flex rounded-md border border-light-outline-variant bg-light-surface p-4 animate-pulse flex-col gap-4">
+                <div class="aspect-[4/3] bg-light-surface-container rounded"></div>
+                <div class="h-4 bg-light-surface-container rounded w-1/3"></div>
+                <div class="h-5 bg-light-surface-container rounded w-3/4"></div>
+                <div class="h-6 bg-light-surface-container rounded w-1/2"></div>
+              </div>
+            </div>
+
+            <!-- Results Grid -->
+            <div id="listings-grid" data-testid="listings-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-lg items-stretch"></div>
+
+            <!-- Pagination -->
+            <div id="pagination-controls" class="hidden flex items-center justify-center gap-2 pt-4"></div>
           </div>
-
-          <!-- Loading Skeleton -->
-          <div id="loading-state" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg">
-            <div class="rounded-md border border-light-outline-variant bg-light-surface p-4 animate-pulse flex flex-col gap-4">
-              <div class="aspect-[4/3] bg-light-surface-container rounded"></div>
-              <div class="h-4 bg-light-surface-container rounded w-1/3"></div>
-              <div class="h-5 bg-light-surface-container rounded w-3/4"></div>
-              <div class="h-6 bg-light-surface-container rounded w-1/2"></div>
-            </div>
-            <div class="rounded-md border border-light-outline-variant bg-light-surface p-4 animate-pulse flex flex-col gap-4">
-              <div class="aspect-[4/3] bg-light-surface-container rounded"></div>
-              <div class="h-4 bg-light-surface-container rounded w-1/3"></div>
-              <div class="h-5 bg-light-surface-container rounded w-3/4"></div>
-              <div class="h-6 bg-light-surface-container rounded w-1/2"></div>
-            </div>
-            <div class="hidden lg:flex rounded-md border border-light-outline-variant bg-light-surface p-4 animate-pulse flex-col gap-4">
-              <div class="aspect-[4/3] bg-light-surface-container rounded"></div>
-              <div class="h-4 bg-light-surface-container rounded w-1/3"></div>
-              <div class="h-5 bg-light-surface-container rounded w-3/4"></div>
-              <div class="h-6 bg-light-surface-container rounded w-1/2"></div>
-            </div>
-          </div>
-
-          <!-- Results Grid -->
-          <div id="listings-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch"></div>
-
-          <!-- Empty State -->
-          <div id="empty-state" class="hidden rounded-md border border-light-outline-variant bg-light-surface-container-low p-10 text-center flex flex-col items-center gap-gutter-md">
-            <span class="material-symbols-outlined text-[40px] text-light-outline" aria-hidden="true">search_off</span>
-            <h3 class="font-headline text-headline-sm text-light-on-surface">Nenhuma oferta encontrada</h3>
-            <p class="font-body text-body-md text-light-on-surface-variant max-w-md">
-              Não encontrámos produtos, serviços ou imóveis para os filtros aplicados. Experimente alargar o raio ou limpar o preço máximo.
-            </p>
-            <button type="button" id="btn-reset-empty" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
-              <span>Ver todas as ofertas</span>
-            </button>
-          </div>
-
-          <!-- Pagination -->
-          <div id="pagination-controls" class="hidden flex items-center justify-center gap-2 pt-4"></div>
         </div>
       </section>
     </main>
@@ -310,28 +480,8 @@
                 <span>contacto@byclick.com</span>
               </a>
             </div>
-
-            <div class="flex flex-wrap items-center gap-3 sm:gap-gutter-md pt-gutter-xs">
-              <div class="flex items-center gap-gutter-sm">
-                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
-                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path></svg>
-                </a>
-                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
-                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"></path></svg>
-                </a>
-                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
-                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path></svg>
-                </a>
-              </div>
-
-              <a href="https://wa.me/244928144032" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
-                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.14.11-1.84-.11-.43-.14-.98-.32-1.68-.62-2.95-1.27-4.88-4.24-5.03-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.38.79-.38.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.82 2.02.89 2.17.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.34.07.12.07.7-.17 1.38z"></path></svg>
-                <span>Conversar no WhatsApp</span>
-              </a>
-            </div>
           </div>
 
-          <!-- Column: Empresa -->
           <div class="lg:col-span-3 lg:col-start-7 flex flex-col gap-gutter-sm">
             <h3 class="font-headline text-title-md text-dark-on-surface">Empresa</h3>
             <ul class="flex flex-col gap-gutter-xs">
@@ -342,7 +492,6 @@
             </ul>
           </div>
 
-          <!-- Column: Apoio -->
           <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
             <h3 class="font-headline text-title-md text-dark-on-surface">Apoio</h3>
             <ul class="flex flex-col gap-gutter-xs">
@@ -367,6 +516,7 @@
     </footer>
   </div>
 
+  <script src="../vendor/leaflet/leaflet.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/toast.js"></script>
   <script src="../js/carrinho.js"></script>

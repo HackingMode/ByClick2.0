@@ -290,6 +290,32 @@
           </div>
 
           <div class="flex flex-col gap-gutter-lg">
+            <!-- Localização no mapa -->
+            <div class="flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-label text-label-md text-light-on-surface">Localização da empresa no mapa</span>
+                <span id="map-coords" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">-8.8400, 13.2894</span>
+              </div>
+              <div class="relative rounded-md border border-light-outline-variant overflow-hidden h-56 bg-light-surface-container">
+                <div id="empresaMap" class="w-full h-full z-[1]" aria-label="Mapa para selecionar a localização exata da empresa"></div>
+                <div class="absolute bottom-3 right-3 z-[400] flex flex-wrap items-center justify-end gap-2">
+                  <button type="button" id="gps-map-btn" onclick="obterMinhaLocalizacaoEmpresa()" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface shadow-sm hover:border-light-primary hover:text-light-primary transition-colors">
+                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">my_location</span>
+                    <span>Minha localização</span>
+                  </button>
+                  <button type="button" id="confirm-map-btn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface shadow-sm hover:border-light-primary hover:text-light-primary transition-colors">
+                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">pin_drop</span>
+                    <span>Confirmar ponto no mapa</span>
+                  </button>
+                </div>
+                <input type="hidden" id="companyLatitude" value="">
+                <input type="hidden" id="companyLongitude" value="">
+              </div>
+              <p id="empresaMapStatus" class="font-body text-body-sm text-light-on-surface-variant">
+                Clique no mapa, arraste o marcador ou use a sua localização para preencher automaticamente província, município, distrito/bairro e rua.
+              </p>
+            </div>
+
             <!-- Endereço -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
               <div class="input-group flex flex-col gap-gutter-xs">
@@ -322,32 +348,6 @@
                   <input id="companyBuildingNumber" name="companyBuildingNumber" type="text" required placeholder="Ex: 14B" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
                 </div>
               </div>
-            </div>
-
-            <!-- Localização no mapa -->
-            <div class="flex flex-col gap-gutter-xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-label text-label-md text-light-on-surface">Localização no mapa</span>
-                <span id="map-coords" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">-8.8400, 13.2894</span>
-              </div>
-              <div class="relative rounded-md border border-light-outline-variant overflow-hidden h-52 bg-light-surface-container">
-                <div id="empresaMap" class="w-full h-full z-[1]" aria-label="Mapa para selecionar a localização exata da empresa"></div>
-                <div class="absolute bottom-3 right-3 z-[400] flex flex-wrap items-center justify-end gap-2">
-                  <button type="button" id="gps-map-btn" onclick="obterMinhaLocalizacaoEmpresa()" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface shadow-sm hover:border-light-primary hover:text-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">my_location</span>
-                    <span>Minha localização</span>
-                  </button>
-                  <button type="button" id="confirm-map-btn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface shadow-sm hover:border-light-primary hover:text-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">pin_drop</span>
-                    <span>Confirmar ponto no mapa</span>
-                  </button>
-                </div>
-                <input type="hidden" id="companyLatitude" value="">
-                <input type="hidden" id="companyLongitude" value="">
-              </div>
-              <p class="font-body text-body-sm text-light-on-surface-variant">
-                Clique no mapa, arraste o marcador ou confirme o ponto para guardar as coordenadas exatas da sede.
-              </p>
             </div>
 
             <!-- Certidão do Registo Comercial (PDF) -->
@@ -532,6 +532,9 @@
             coordsEl.textContent = `Localização confirmada (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
             coordsEl.classList.remove('text-light-on-surface-variant');
             coordsEl.classList.add('text-success');
+          }
+          if (typeof preencherEnderecoEmpresaPorCoordenadas === 'function') {
+            preencherEnderecoEmpresaPorCoordenadas(lat, lng);
           }
           if (typeof mostrarToast === 'function') {
             mostrarToast('Localização da empresa confirmada no mapa.', 'success');
