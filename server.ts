@@ -138,14 +138,22 @@ function serializeProduto(p: (typeof store.produtos)[number]) {
   const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
   const dono = loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
   const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
+  const cat = p.categoria_id ? store.categorias.find((c) => c.id === p.categoria_id) : undefined;
   const isEmpresa = loja?.tipo_vendedor === 'empresa';
   return {
     ...p,
+    categoria_nome: cat?.nome ?? null,
     vendedor_nome: loja?.nome_loja ?? null,
     vendedor_tipo: loja?.tipo_vendedor ?? 'individual',
-    vendedor_telefone: dono?.numero_telefone ?? null,
+    vendedor_verificado: Boolean(loja?.verificado),
+    vendedor_avaliacao_media: loja?.avaliacao_media ?? 0,
+    vendedor_total_vendas: loja?.total_vendas ?? 0,
+    vendedor_descricao: loja?.descricao_loja ?? null,
+    vendedor_telefone: loja?.whatsapp || dono?.numero_telefone || null,
     vendedor_latitude: isEmpresa ? (end?.latitude ?? null) : null,
     vendedor_longitude: isEmpresa ? (end?.longitude ?? null) : null,
+    vendedor_provincia: isEmpresa ? (end?.provincia ?? null) : null,
+    vendedor_municipio: isEmpresa ? (end?.municipio ?? null) : null,
     vendedor_desde: dono?.criado_em ?? null,
     localizacao: isEmpresa
       ? end
@@ -1488,6 +1496,53 @@ app.get('/api/v1/produtos/:id', (req, res) => {
   const p = store.produtos.find((item) => item.id === Number(req.params.id) && item.ativo);
   if (!p) return res.status(404).json({ detail: 'Produto não encontrado' });
   return res.json(serializeProduto(p));
+});
+
+app.post('/api/v1/produtos/:id/contacto', async (req, res) => {
+  const p = store.produtos.find((item) => item.id === Number(req.params.id) && item.ativo);
+  if (!p) return res.status(404).json({ detail: 'Produto não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
+  const dono = loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
+  if (!loja || !dono) return res.status(404).json({ detail: 'Vendedor não encontrado' });
+
+  let senderName = String(req.body?.nome || '').trim();
+  let senderPhone = String(req.body?.telefone || '').trim();
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(auth.slice(7), JWT_SECRET) as { sub: string };
+      const u = store.utilizadores.find((item) => item.id === Number(decoded.sub) && item.ativo);
+      if (u) {
+        if (!senderName) senderName = u.nome_completo;
+        if (!senderPhone) senderPhone = u.numero_telefone;
+      }
+    } catch {
+      // ignore invalid optional token
+    }
+  }
+
+  const mensagemText = String(req.body?.mensagem || '').trim() ||
+    `Tenho interesse no produto "${p.nome}" anunciado na ByClick.`;
+  const remetenteLabel = [senderName || 'Cliente ByClick', senderPhone].filter(Boolean).join(' · ');
+
+  const notif = await dbCreateNotificacao(
+    {
+      utilizador_id: dono.id,
+      titulo: `Novo contacto sobre "${p.nome}"`,
+      mensagem: `${remetenteLabel}: ${mensagemText}`,
+      lida: false,
+      tipo: 'contacto_produto',
+      criado_em: new Date().toISOString(),
+    },
+    store.genId('notificacao')
+  );
+  store.notificacoes.push(notif);
+
+  return res.status(201).json({
+    id: notif.id,
+    vendedor_nome: loja.nome_loja,
+    mensagem: `Contacto enviado! ${loja.nome_loja} recebeu a sua solicitação.`,
+  });
 });
 
 app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {

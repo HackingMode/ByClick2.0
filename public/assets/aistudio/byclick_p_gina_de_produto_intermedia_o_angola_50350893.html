@@ -1,0 +1,732 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Cafeteira Espresso Barista Pro (Intermediação Angola)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;family=Red+Hat+Mono:wght@400;500;600&amp;family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex flex-col" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Two-Tier Header -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <!-- Top Row -->
+      <div class="max-w-[1280px] mx-auto px-page-margin h-[72px] flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md flex-1">
+          <a href="../byclick-vitrine/ByClickVitrine.html" class="flex items-center shrink-0" aria-label="ByClick Início">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrC_PJE8x0JWCdryDYkyZBJxJ_cZVN6OgkBmAz-x6lvaCNpRnIVtPQvPE58xwJ9-SK-nVQmh_kF5JvO-zl8L5RlHD1vVIRBpNh9RlPfrPZgINVrQ10j85Qnmx0-gPnMDWrmZKdUKSY1gLMqn0rBamzMNnojGOCROR4j97eBqK3kQAy-mIUs27X20mxRibaLh-9N8pU092eH_3QpW_bWp6RGpolQudnTibkgemGoBbmsXJi-z5rieqwqKGueS" alt="ByClick" class="h-10 w-auto object-contain">
+          </a>
+
+          <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors shrink-0">
+            <span class="material-symbols-outlined text-body-lg text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">location_on</span>
+            <span data-design-text-token="label-md">Luanda • 10 m</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <form action="../byclick-catalogo/ByClickCatalogo.html" class="hidden sm:flex items-center flex-1 max-w-xl">
+            <div class="relative flex-1 flex items-center">
+              <input type="search" placeholder="Pesquisar produtos, serviços ou imóveis..." aria-label="Pesquisar na ByClick" class="w-full h-10 pl-gutter-md pr-12 rounded-l border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+              <button type="submit" aria-label="Pesquisar" class="inline-flex items-center justify-center px-gutter-md h-10 rounded-r bg-light-primary text-light-on-primary hover:bg-brand-terracotta transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button type="button" aria-label="Favoritos" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">favorite</span>
+          </button>
+          <button type="button" aria-label="Notificações" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">2</span>
+          </button>
+          <a href="../byclick-painel-comprador/ByClickPainelComprador.html" class="inline-flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full border border-light-outline-variant bg-light-surface hover:border-light-primary transition-colors">
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrDNJBwLSSlePDwFCXKtkxU6KgZT485RB3KLExn2kE3QWF5Xy3IP8zDLh7DvckKCpwNqQqmlGyH_en1b-YjspK2A_9-Zi9S-erPxr_vCs4gzETNlyt8WS3cNtHFa9GaawiKqotWbHdbFG-n6l3ZckkKSNU2QJNyLefStosAQ60e_pPsYQmLIJkwSx_MvqkceWXRIj--wPxwQvtXLpui4_eP7Bwl_TCKNQFnVEyzkUfKVVSwtpgO5QxKF8A" alt="Minha conta" class="w-8 h-8 rounded-full object-cover">
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </a>
+        </div>
+      </div>
+
+      <!-- Sub-Navigation Categories -->
+      <div class="border-t border-light-outline-variant bg-light-surface">
+        <div class="max-w-[1280px] mx-auto px-page-margin h-11 flex items-center gap-gutter-lg">
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface hover:text-light-primary">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">menu</span>
+            <span data-design-text-token="label-md">Todas as categorias</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </a>
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">shopping_bag</span>
+            <span data-design-text-token="label-md">Produtos</span>
+          </a>
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
+            <span data-design-text-token="label-md">Serviços</span>
+          </a>
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+            <span class="material-symbols-outlined text-body-lg text-accent-ochre" aria-hidden="true">home_work</span>
+            <span data-design-text-token="label-md">Imóveis</span>
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 py-gutter-lg">
+      <div class="max-w-[1280px] mx-auto px-page-margin flex flex-col gap-gutter-lg">
+
+        <!-- Breadcrumb -->
+        <nav aria-label="Caminho" class="flex items-center gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
+          <a href="../byclick-vitrine/ByClickVitrine.html" class="inline-flex items-center text-light-on-surface-variant hover:text-light-primary" aria-label="Início">
+            <span class="material-symbols-outlined text-body-lg" aria-hidden="true">home</span>
+          </a>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="hover:text-light-primary" data-design-text-token="body-sm">Produtos</a>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="hover:text-light-primary" data-design-text-token="body-sm">Eletrodomésticos</a>
+          <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
+          <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Cafeteira Barista Pro</span>
+        </nav>
+
+        <!-- Top 3-Column Hero -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Col 1: Product Gallery (5 cols) -->
+          <div class="lg:col-span-5 flex flex-col gap-gutter-sm">
+            <div class="relative rounded-md border border-light-outline-variant bg-light-surface overflow-hidden aspect-[4/3]">
+              <img id="main-product-img" src="https://lh3.googleusercontent.com/aida/ALJJyrBkc5WAw1Pfhth47cxXlVyApYXLLYVWGi8mhUylwdJHx8tsRSifD6mgB4RdowENthhwa5CJFP956FMgrSHpk5hHN8E_Jc_oqink4dMUCvSLtCPqjiBW0mcpPjm-J7CQ2yNqSYmO1pr6mt43jYz4pKTLWefGd-57toSLhH7cFMeMgyRJpxTcmQIyLyW40BqGCRvrQTt3tiDqkhgwRtZDE6j7Yn_WDkGcZyuzhOUMq0esdKBYG5Cw4qFxHEwT" alt="Cafeteira Espresso Barista Pro Inox" class="w-full h-full object-cover">
+
+              <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-gutter-md py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                Em destaque
+              </span>
+
+              <button type="button" id="fav-toggle" aria-label="Guardar nos favoritos" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary hover:text-light-primary transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite_border</span>
+              </button>
+
+              <button type="button" id="prev-img-btn" aria-label="Imagem anterior" class="absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_left</span>
+              </button>
+              <button type="button" id="next-img-btn" aria-label="Próxima imagem" class="absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <!-- Thumbnails (same product angles) -->
+            <div class="grid grid-cols-3 gap-gutter-sm">
+              <button type="button" data-index="0" data-img="../../images/product_espresso.jpg" class="thumb-btn rounded border-2 border-light-primary overflow-hidden aspect-[4/3] bg-light-surface">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBkc5WAw1Pfhth47cxXlVyApYXLLYVWGi8mhUylwdJHx8tsRSifD6mgB4RdowENthhwa5CJFP956FMgrSHpk5hHN8E_Jc_oqink4dMUCvSLtCPqjiBW0mcpPjm-J7CQ2yNqSYmO1pr6mt43jYz4pKTLWefGd-57toSLhH7cFMeMgyRJpxTcmQIyLyW40BqGCRvrQTt3tiDqkhgwRtZDE6j7Yn_WDkGcZyuzhOUMq0esdKBYG5Cw4qFxHEwT" alt="Vista frontal da cafeteira" class="w-full h-full object-cover">
+              </button>
+              <button type="button" data-index="1" data-img="../../images/product_espresso_detail.jpg" class="thumb-btn rounded border border-light-outline-variant overflow-hidden aspect-[4/3] bg-light-surface hover:border-light-primary">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBEYWuREqK5_3cL_6nau0FTrBAEipqzEwyOcaHeMSAJWnVBuX1OS8rCZcDAgb__EPC_2PkEuLy9EmDaEYpwANRGi5n0aUlDw7SCVCYshSOKiA19-W-t8bWKkq480-xt7Z6pyOwzCr0e6FfFa6kOKBb4FDzJjcm0hwXVol1zqHT4ATh1UhJ3PwroOKD6mGaq_gLc8ZobwBjWgRFIxCOOw_DwLORrZyu3hU38Ns5T_dNIfEGdd859srnLyaWGV4Ih3VCtug" alt="Detalhe da extração de café" class="w-full h-full object-cover">
+              </button>
+              <button type="button" data-index="2" data-img="../../images/product_espresso_side.jpg" class="thumb-btn rounded border border-light-outline-variant overflow-hidden aspect-[4/3] bg-light-surface hover:border-light-primary">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrD8fERRgYNYGSXudxL-Lo_q_Qgcb3Kltjbb6SffbXER62T58uKnu7aCTTdC9tZYs6oXINm0-0vcL2Xsm4BCt9K5Kqc7usynvMkyONgaAEkIWhivLmHHo1-vnfgclS_Vp2rbwi0o9R13JCwiCz5PG-2rzFxPAnz4g12JLeKcI0icf-ryQu8VEq8dL6KQ77Cjwm705hRuZoIiaUR1MQe9JLvfC2Iu1O9i97ycsTPSe-UEg5pUpji1b11LUgG6gseAsbo" alt="Vista lateral com moedor" class="w-full h-full object-cover">
+              </button>
+            </div>
+          </div>
+
+          <!-- Col 2: Product Core Info & Direct Contact (4 cols) -->
+          <div class="lg:col-span-4 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <span class="inline-flex w-fit px-gutter-md py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">BARISTA PRO</span>
+              <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface" data-design-text-token="headline-md">Cafeteira Espresso Pro</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant" data-design-text-token="body-md">
+                Extração térmica precisa, moedor integrado e vaporizador profissional.
+              </p>
+            </div>
+
+            <!-- Interactive Rating -->
+            <div class="flex items-center gap-1.5" id="product-rating">
+              <div class="flex items-center">
+                <button type="button" data-star="1" aria-label="1 estrela" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+                <button type="button" data-star="2" aria-label="2 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+                <button type="button" data-star="3" aria-label="3 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+                <button type="button" data-star="4" aria-label="4 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+                <button type="button" data-star="5" aria-label="5 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: &#39;FILL&#39; 1;">star</span></button>
+              </div>
+              <span class="font-mono text-label-md text-light-on-surface tabular-nums" data-design-text-token="label-md">4.7</span>
+              <span class="font-body text-body-sm text-light-primary tabular-nums" data-design-text-token="body-sm">(324 avaliações)</span>
+            </div>
+
+            <!-- Price in Kz -->
+            <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <span class="font-mono text-headline-lg text-light-on-surface tabular-nums" data-design-text-token="headline-lg">Kz 185.000</span>
+              <span class="font-mono text-body-md text-light-on-surface-variant line-through tabular-nums" data-design-text-token="body-md">Kz 210.000</span>
+              <span class="px-2 py-0.5 rounded-full bg-light-error text-light-on-error font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">-12%</span>
+            </div>
+
+            <!-- 3 Compact Spec Chips -->
+            <div class="grid grid-cols-3 gap-gutter-xs">
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-xs flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-body-lg text-light-primary shrink-0" aria-hidden="true">speed</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface truncate" data-design-text-token="label-sm">15 Bar</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Pressão</span>
+                </div>
+              </div>
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-xs flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-body-lg text-light-tertiary shrink-0" aria-hidden="true">tune</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface truncate" data-design-text-token="label-sm">18 Níveis</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Moedor</span>
+                </div>
+              </div>
+              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-xs flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-body-lg text-success shrink-0" aria-hidden="true">verified_user</span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-label text-label-sm text-light-on-surface truncate" data-design-text-token="label-sm">12 Meses</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Garantia</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Store + Real-Time Distance -->
+            <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-col gap-0.5 min-w-0">
+                <span class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface truncate" data-design-text-token="label-md">
+                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">location_on</span>
+                  Loja: Café &amp; Cia Talatona
+                </span>
+                <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">
+                  <span class="material-symbols-outlined text-body-md text-light-tertiary" aria-hidden="true">apartment</span>
+                  Empresa: AngoTech Lda
+                </span>
+              </div>
+              <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-mono text-label-sm whitespace-nowrap shrink-0 tabular-nums" data-design-text-token="label-sm">
+                180 m de si
+              </span>
+            </div>
+
+            <!-- Direct Intermediary CTAs -->
+            <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+              <a href="https://wa.me/244928144032" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-11 rounded bg-success text-on-success font-label text-label-lg hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
+                <span data-design-text-token="label-lg">Conversar no WhatsApp</span>
+              </a>
+
+              <div class="grid grid-cols-2 gap-gutter-sm">
+                <button type="button" id="trace-route-btn" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-primary font-label text-label-md hover:border-light-primary transition-colors">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">near_me</span>
+                  <span data-design-text-token="label-md">Traçar Rota</span>
+                </button>
+                <button type="button" id="request-btn" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
+                  <span data-design-text-token="label-md">Enviar Mensagem</span>
+                </button>
+              </div>
+
+              <div id="request-feedback" class="hidden rounded border border-success bg-success-container text-on-success-container p-gutter-sm font-body text-body-sm">
+                Contacto enviado! A loja Café &amp; Cia recebeu a sua solicitação.
+              </div>
+            </div>
+          </div>
+
+          <!-- Col 3: Store / Company Card (3 cols) -->
+          <aside class="lg:col-span-3 rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col gap-gutter-md">
+            <div class="flex items-start gap-gutter-sm">
+              <div class="w-12 h-12 shrink-0 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+              </div>
+              <div class="flex flex-col min-w-0">
+                <span class="inline-flex items-center gap-1 font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">
+                  Café &amp; Cia
+                  <span class="material-symbols-outlined text-body-md text-light-tertiary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified</span>
+                </span>
+                <span class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">
+                  Loja verificada
+                </span>
+                <span class="font-body text-body-sm text-light-on-surface-variant pt-1" data-design-text-token="body-sm">Empresa: AngoTech Lda</span>
+              </div>
+            </div>
+
+            <div class="flex items-center gap-1">
+              <span class="inline-flex items-center text-accent-ochre">
+                <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-body-md" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">star</span>
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">star_half</span>
+              </span>
+              <span class="font-mono text-label-sm text-light-on-surface tabular-nums" data-design-text-token="label-sm">4.7</span>
+              <span class="font-body text-body-sm text-light-primary tabular-nums" data-design-text-token="body-sm">(2.3k avaliações)</span>
+            </div>
+
+            <p class="font-body text-body-sm text-light-on-surface-variant text-pretty" data-design-text-token="body-sm">
+              Loja especializada em eletrodomésticos em Luanda, com atendimento direto, garantia local e levantamento imediato na filial.
+            </p>
+
+            <a href="../byclick-catalogo/ByClickCatalogo.html" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
+              <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">storefront</span>
+              <span data-design-text-token="label-md">Ver perfil da loja</span>
+            </a>
+
+            <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">location_on</span>
+                  Localização
+                </span>
+                <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Talatona, Luanda</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  <span class="material-symbols-outlined text-body-md text-light-tertiary" aria-hidden="true">schedule</span>
+                  Horário
+                </span>
+                <span class="font-mono text-label-sm text-light-on-surface tabular-nums" data-design-text-token="label-sm">08h – 20h</span>
+              </div>
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">
+                  <span class="material-symbols-outlined text-body-md text-accent-ochre" aria-hidden="true">category</span>
+                  Categoria
+                </span>
+                <span class="font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Eletrodomésticos</span>
+              </div>
+            </div>
+
+            <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">verified_user</span>
+              <span class="font-body text-body-sm text-light-on-surface" data-design-text-token="body-sm">Intermediação segura com a ByClick</span>
+            </div>
+          </aside>
+        </section>
+
+        <!-- Bottom 2-Column Row: Tabbed Product Details + Store Map -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Left: Tabbed Card (7 cols) -->
+          <div class="lg:col-span-7 rounded-md border border-light-outline-variant bg-light-surface flex flex-col">
+            <div class="border-b border-light-outline-variant px-gutter-lg flex flex-wrap items-center gap-gutter-lg" role="tablist" aria-label="Detalhes do produto">
+              <button type="button" role="tab" aria-selected="true" data-tab-target="tab-desc" class="detail-tab inline-flex items-center gap-1.5 py-gutter-md border-b-2 border-light-primary font-label text-label-md text-light-primary">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">description</span>
+                <span data-design-text-token="label-md">Descrição</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-tab-target="tab-specs" class="detail-tab inline-flex items-center gap-1.5 py-gutter-md border-b-2 border-transparent font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">settings</span>
+                <span data-design-text-token="label-md">Especificações</span>
+              </button>
+              <button type="button" role="tab" aria-selected="false" data-tab-target="tab-reviews" class="detail-tab inline-flex items-center gap-1.5 py-gutter-md border-b-2 border-transparent font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">star</span>
+                <span data-design-text-token="label-md">Avaliações (324)</span>
+              </button>
+            </div>
+
+            <!-- Tab Panels -->
+            <div class="p-gutter-lg flex-1">
+              <div id="tab-desc" class="detail-panel flex flex-col gap-gutter-md">
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Descrição do Produto</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-prose" data-design-text-token="body-md">
+                  A Cafeteira Espresso Barista Pro combina design em aço inox escovado com controle térmico digital PID para extrair café com precisão profissional. Disponível em Talatona para levantamento imediato ou entrega combinada diretamente com a loja.
+                </p>
+                <ul class="flex flex-col gap-gutter-xs">
+                  <li class="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                    <span class="material-symbols-outlined text-body-lg text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                    Bomba italiana de 15 Bar com aquecimento rápido em 3 segundos
+                  </li>
+                  <li class="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                    <span class="material-symbols-outlined text-body-lg text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                    Moedor cônico integrado com 18 ajustes de moagem
+                  </li>
+                  <li class="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                    <span class="material-symbols-outlined text-body-lg text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                    Pagamento combinado diretamente com a loja, sem taxas da ByClick
+                  </li>
+                  <li class="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface" data-design-text-token="body-md">
+                    <span class="material-symbols-outlined text-body-lg text-success" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">check_circle</span>
+                    Garantia local de 12 meses em Luanda
+                  </li>
+                </ul>
+              </div>
+
+              <div id="tab-specs" class="detail-panel hidden flex flex-col gap-gutter-sm">
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Especificações Técnicas</h2>
+                <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs">
+                  <div class="p-gutter-sm rounded bg-light-surface-container-low"><span class="font-label text-label-sm text-light-on-surface-variant block">Voltagem</span><span class="font-mono text-mono-md text-light-on-surface">220V • 1680W</span></div>
+                  <div class="p-gutter-sm rounded bg-light-surface-container-low"><span class="font-label text-label-sm text-light-on-surface-variant block">Reservatório</span><span class="font-mono text-mono-md text-light-on-surface">2,0 Litros</span></div>
+                </div>
+              </div>
+
+              <div id="tab-reviews" class="detail-panel hidden flex flex-col gap-gutter-sm">
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Avaliações de Clientes</h2>
+                <p class="font-body text-body-md text-light-on-surface-variant">Média de 4.7 estrelas baseada em 324 clientes que compraram na Café &amp; Cia.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Localização da Loja onde está o produto (5 cols) -->
+          <div id="mapa-loja" class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">location_on</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Localização da Loja</h2>
+              </div>
+              <span id="route-status-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums" data-design-text-token="label-sm">
+                Rota: 180 m • ~3 min
+              </span>
+            </div>
+
+            <div class="relative rounded-md border border-light-outline-variant overflow-hidden flex-1 min-h-[220px] bg-light-surface-container">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrBrM2SVkyqRLiw3I0rve5HQNFdQP18EpfUzTDShaLZkOiWmv1hIDIu0Cu3IO3pKK4tMu-WvpuyJagV5bQ1nDQtGtZRtHB-0eprPqjzwcJgz_MORSDjPQvzqaq2HIHt_u5l99Qh0Rf_MEXj20VuEgNFFUfGdOFqvt2-dmJjv3y8Jzb7KuG0dUoR9lkL39Tuk6oPyqy3jhgNWD3zP127FxiSmRszbOrXqDPfD7ZUj00nfRLd9P3uPpSoC" alt="Localização da loja Café &amp; Cia em Talatona, Luanda" class="w-full h-full object-cover">
+
+              <!-- Route Line SVG (shown when Traçar Rota is clicked) -->
+              <svg id="route-svg" viewBox="0 0 400 220" class="hidden absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
+                <path d="M 85 165 Q 155 125 225 105" fill="none" stroke="#A13303" stroke-width="4" stroke-dasharray="8 6" stroke-linecap="round"></path>
+              </svg>
+
+              <!-- User Pin (shown when Traçar Rota is clicked) -->
+              <div id="user-pin" class="hidden absolute bottom-12 left-10 inline-flex items-center gap-1 px-2 py-1 rounded-full bg-light-inverse-surface text-dark-on-surface font-label text-label-sm shadow">
+                <span class="material-symbols-outlined text-body-md text-dark-primary" aria-hidden="true">my_location</span>
+                Você
+              </div>
+
+              <!-- Store Pin -->
+              <div class="absolute top-12 right-12 rounded-md border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-xs shadow flex items-center gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">storefront</span>
+                <div class="flex flex-col">
+                  <span class="font-label text-label-md text-light-on-surface whitespace-nowrap" data-design-text-token="label-md">Café &amp; Cia • Talatona</span>
+                  <span class="font-mono text-label-sm text-light-on-surface-variant whitespace-nowrap tabular-nums" data-design-text-token="label-sm">Via S8 • ≈ 180 m de você</span>
+                </div>
+              </div>
+
+              <button type="button" id="trace-map-btn" class="absolute bottom-3 left-3 inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+                <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">near_me</span>
+                <span data-design-text-token="label-sm">Traçar rota</span>
+              </button>
+
+              <span class="absolute bottom-3 right-3 px-2.5 py-0.5 rounded bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface" data-design-text-token="label-sm">Luanda</span>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- Footer (matching Vitrine & Landing Page) -->
+    <footer class="bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant py-section">
+      <div class="max-w-[1280px] mx-auto px-page-margin flex flex-col gap-gutter-xl">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-xl">
+          <!-- Brand + Contact + Social + WhatsApp -->
+          <div class="md:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <img src="https://lh3.googleusercontent.com/aida/ALJJyrC_PJE8x0JWCdryDYkyZBJxJ_cZVN6OgkBmAz-x6lvaCNpRnIVtPQvPE58xwJ9-SK-nVQmh_kF5JvO-zl8L5RlHD1vVIRBpNh9RlPfrPZgINVrQ10j85Qnmx0-gPnMDWrmZKdUKSY1gLMqn0rBamzMNnojGOCROR4j97eBqK3kQAy-mIUs27X20mxRibaLh-9N8pU092eH_3QpW_bWp6RGpolQudnTibkgemGoBbmsXJi-z5rieqwqKGueS" alt="ByClick" class="h-8 w-auto object-contain bg-light-surface rounded px-gutter-xs py-1">
+              <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">ByClick</span>
+            </div>
+            <p class="font-body text-body-md text-dark-on-surface-variant max-w-prose" data-design-text-token="body-md">
+              Plataforma digital moderna para compra, venda e contratação de serviços em Angola.
+            </p>
+
+            <div class="flex flex-col gap-gutter-xs">
+              <a href="tel:928144032" class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface hover:text-dark-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">call</span>
+                <span data-design-text-token="mono-md">928144032</span>
+              </a>
+              <a href="mailto:contacto@byclick.com" class="inline-flex items-center gap-gutter-xs font-body text-body-md text-dark-on-surface hover:text-dark-primary transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">mail</span>
+                <span data-design-text-token="body-md">contacto@byclick.com</span>
+              </a>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-gutter-md pt-gutter-xs">
+              <div class="flex items-center gap-gutter-sm">
+                <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" aria-label="Facebook" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 13.5h2.5l1-4H14v-2c0-1.03 0-2 2-2h1.5V2.14c-.326-.043-1.557-.14-2.857-.14C11.928 2 10 3.657 10 6.7v2.8H7v4h3V22h4v-8.5z"></path></svg>
+                </a>
+                <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" aria-label="Instagram" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.163c3.204 0 3.584.012 4.85.07 3.252.148 4.771 1.691 4.919 4.919.058 1.265.069 1.645.069 4.849 0 3.205-.012 3.584-.069 4.849-.149 3.225-1.664 4.771-4.919 4.919-1.266.058-1.644.07-4.85.07-3.204 0-3.584-.012-4.849-.07-3.26-.149-4.771-1.699-4.919-4.92-.058-1.265-.07-1.644-.07-4.849 0-3.204.013-3.583.07-4.849.149-3.227 1.664-4.771 4.919-4.919 1.266-.057 1.645-.069 4.849-.069zm0-2.163c-3.259 0-3.667.014-4.947.072-4.358.2-6.78 2.618-6.98 6.98-.059 1.281-.073 1.689-.073 4.948 0 3.259.014 3.668.072 4.948.2 4.358 2.618 6.78 6.98 6.98 1.281.058 1.689.072 4.948.072 3.259 0 3.668-.014 4.948-.072 4.354-.2 6.782-2.618 6.979-6.98.059-1.28.073-1.689.073-4.948 0-3.259-.014-3.667-.072-4.947-.196-4.354-2.617-6.78-6.979-6.98-1.281-.059-1.69-.073-4.949-.073zm0 5.838a6.162 6.162 0 1 0 0 12.324 6.162 6.162 0 0 0 0-12.324zM12 16a4 4 0 1 1 0-8 4 4 0 0 1 0 8zm6.406-11.845a1.44 1.44 0 1 0 0 2.881 1.44 1.44 0 0 0 0-2.881z"></path></svg>
+                </a>
+                <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-dark-outline-variant bg-dark-surface-container text-dark-on-surface hover:border-dark-primary hover:text-dark-primary transition-colors duration-state-change">
+                  <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"></path></svg>
+                </a>
+              </div>
+
+              <a href="https://wa.me/244928144032" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity duration-state-change">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91C21.95 6.45 17.5 2 12.04 2zm5.8 14.08c-.24.68-1.41 1.3-1.95 1.38-.5.08-1.14.11-1.84-.11-.43-.14-.98-.32-1.68-.62-2.95-1.27-4.88-4.24-5.03-4.44-.15-.2-1.2-1.6-1.2-3.05s.76-2.16 1.03-2.46c.27-.3.59-.38.79-.38.2 0 .4 0 .57.01.18.01.43-.07.67.51.24.59.82 2.02.89 2.17.07.15.12.33.02.53-.1.2-.15.33-.3.5-.15.17-.31.38-.44.51-.15.15-.3.31-.13.61.17.3.76 1.25 1.63 2.03 1.12 1 2.06 1.31 2.36 1.46.3.15.47.12.64-.07.17-.2.74-.86.94-1.16.2-.3.4-.25.67-.15.27.1 1.72.81 2.02.96.3.15.5.22.57.34.07.12.07.7-.17 1.38z"></path></svg>
+                <span data-design-text-token="label-md">Conversar no WhatsApp</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Column: Empresa -->
+          <div class="md:col-span-3 md:col-start-7 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Empresa</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../byclick-landing/ByClickLanding.html#equipe" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Sobre Nós</a></li>
+              <li><a href="../byclick-landing/ByClickLanding.html#produtos" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Como Funciona</a></li>
+              <li><a href="#" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Segurança</a></li>
+              <li><a href="#" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Termos de Serviço</a></li>
+            </ul>
+          </div>
+
+          <!-- Column: Apoio -->
+          <div class="md:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">Apoio</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="#" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Ajuda</a></li>
+              <li><a href="#" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Denunciar</a></li>
+              <li><a href="#" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors" data-design-text-token="body-md">Relatar um problema</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg border-t border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-sm">
+          <p class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+            © 2026 ByClick — Todos os direitos reservados.
+          </p>
+          <div class="flex items-center gap-gutter-lg">
+            <a href="../byclick-vitrine/ByClickVitrine.html" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface" data-design-text-token="label-md">Vitrine</a>
+            <a href="../byclick-catalogo/ByClickCatalogo.html" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface" data-design-text-token="label-md">Catálogo</a>
+            <a href="../byclick-painel-comprador/ByClickPainelComprador.html" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface" data-design-text-token="label-md">Painel</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    // Thumbnail & carousel switcher
+    const mainImg = document.getElementById('main-product-img');
+    const thumbBtns = Array.from(document.querySelectorAll('.thumb-btn'));
+    let currentImgIndex = 0;
+
+    function selectImage(index) {
+      if (!thumbBtns.length) return;
+      currentImgIndex = (index + thumbBtns.length) % thumbBtns.length;
+      const btn = thumbBtns[currentImgIndex];
+      if (mainImg && btn.dataset.img) mainImg.src = btn.dataset.img;
+      thumbBtns.forEach((b, idx) => {
+        if (idx === currentImgIndex) {
+          b.classList.remove('border', 'border-light-outline-variant');
+          b.classList.add('border-2', 'border-light-primary');
+        } else {
+          b.classList.remove('border-2', 'border-light-primary');
+          b.classList.add('border', 'border-light-outline-variant');
+        }
+      });
+    }
+
+    thumbBtns.forEach((btn, idx) => {
+      btn.addEventListener('click', () => selectImage(idx));
+    });
+
+    const prevImgBtn = document.getElementById('prev-img-btn');
+    const nextImgBtn = document.getElementById('next-img-btn');
+    if (prevImgBtn) prevImgBtn.addEventListener('click', () => selectImage(currentImgIndex - 1));
+    if (nextImgBtn) nextImgBtn.addEventListener('click', () => selectImage(currentImgIndex + 1));
+
+    // Tab switcher
+    document.querySelectorAll('.detail-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.detail-tab').forEach((t) => {
+          t.setAttribute('aria-selected', 'false');
+          t.classList.remove('border-light-primary', 'text-light-primary');
+          t.classList.add('border-transparent', 'text-light-on-surface-variant');
+        });
+        tab.setAttribute('aria-selected', 'true');
+        tab.classList.add('border-light-primary', 'text-light-primary');
+        tab.classList.remove('border-transparent', 'text-light-on-surface-variant');
+
+        document.querySelectorAll('.detail-panel').forEach((p) => p.classList.add('hidden'));
+        const target = document.getElementById(tab.dataset.tabTarget);
+        if (target) target.classList.remove('hidden');
+      });
+    });
+
+    // Trace route on map
+    function activateRoute() {
+      const mapSection = document.getElementById('mapa-loja');
+      const routeSvg = document.getElementById('route-svg');
+      const userPin = document.getElementById('user-pin');
+      const routeBadge = document.getElementById('route-status-badge');
+      if (routeSvg) routeSvg.classList.remove('hidden');
+      if (userPin) userPin.classList.remove('hidden');
+      if (routeBadge) routeBadge.classList.remove('hidden');
+      if (mapSection) mapSection.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    const traceRouteBtn = document.getElementById('trace-route-btn');
+    const traceMapBtn = document.getElementById('trace-map-btn');
+    if (traceRouteBtn) traceRouteBtn.addEventListener('click', activateRoute);
+    if (traceMapBtn) traceMapBtn.addEventListener('click', activateRoute);
+
+    // Request feedback
+    const requestBtn = document.getElementById('request-btn');
+    const requestFeedback = document.getElementById('request-feedback');
+    if (requestBtn && requestFeedback) {
+      requestBtn.addEventListener('click', () => {
+        requestFeedback.classList.remove('hidden');
+      });
+    }
+
+    // Star rating
+    document.querySelectorAll('#product-rating .star-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const rating = Number(btn.dataset.star);
+        document.querySelectorAll('#product-rating .star-btn').forEach((star) => {
+          const val = Number(star.dataset.star);
+          const icon = star.querySelector('.material-symbols-outlined');
+          if (val <= rating) {
+            icon.style.fontVariationSettings = "'FILL' 1";
+            star.classList.add('text-accent-ochre');
+            star.classList.remove('text-light-outline');
+          } else {
+            icon.style.fontVariationSettings = "'FILL' 0";
+            star.classList.remove('text-accent-ochre');
+            star.classList.add('text-light-outline');
+          }
+        });
+      });
+    });
+  </script>
+</body></html>
