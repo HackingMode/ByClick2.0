@@ -1,0 +1,538 @@
+<!DOCTYPE html><html lang="pt-BR"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Painel do Comprador</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'brand-terracotta': '#C24B1D',
+        'accent-ochre': '#B45309',
+        'success': '#15803D',
+        'on-success': '#FFFFFF',
+        'success-container': '#DCFCE7',
+        'on-success-container': '#14532D',
+        'warning': '#B45309',
+        'on-warning': '#FFFFFF',
+        'warning-container': '#FEF3C7',
+        'on-warning-container': '#78350F',
+        'light-primary': '#A13303',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#FFEDE8',
+        'light-on-primary-container': '#5C1900',
+        'light-secondary': '#141B29',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#E8ECF2',
+        'light-on-secondary-container': '#141B29',
+        'light-tertiary': '#005D90',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#E0F2FE',
+        'light-on-tertiary-container': '#003352',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#FFFFFF',
+        'light-on-background': '#141B29',
+        'light-surface': '#FFFFFF',
+        'light-surface-dim': '#F1F3F6',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F8F9FB',
+        'light-surface-container': '#F2F4F7',
+        'light-surface-container-high': '#E9ECF1',
+        'light-surface-container-highest': '#DFE3EA',
+        'light-on-surface': '#141B29',
+        'light-surface-variant': '#F2F4F7',
+        'light-on-surface-variant': '#4B5565',
+        'light-outline': '#717C8E',
+        'light-outline-variant': '#DCE1E9',
+        'light-inverse-surface': '#141B29',
+        'light-inverse-on-surface': '#F8F9FB',
+        'light-inverse-primary': '#FFB59C',
+        'dark-primary': '#FFB59C',
+        'dark-on-primary': '#5C1900',
+        'dark-primary-container': '#822700',
+        'dark-on-primary-container': '#FFEDE8',
+        'dark-secondary': '#CBD5E1',
+        'dark-on-secondary': '#141B29',
+        'dark-secondary-container': '#263042',
+        'dark-on-secondary-container': '#E8ECF2',
+        'dark-tertiary': '#94CCFF',
+        'dark-on-tertiary': '#003352',
+        'dark-tertiary-container': '#004B74',
+        'dark-on-tertiary-container': '#E0F2FE',
+        'dark-error': '#FFB4AB',
+        'dark-on-error': '#690005',
+        'dark-error-container': '#93000A',
+        'dark-on-error-container': '#FFDAD6',
+        'dark-background': '#11151E',
+        'dark-on-background': '#F2F4F7',
+        'dark-surface': '#11151E',
+        'dark-surface-dim': '#0D1017',
+        'dark-surface-bright': '#262D3D',
+        'dark-surface-container-lowest': '#0B0E14',
+        'dark-surface-container-low': '#161B26',
+        'dark-surface-container': '#1C2331',
+        'dark-surface-container-high': '#232B3B',
+        'dark-surface-container-highest': '#2B3548',
+        'dark-on-surface': '#F2F4F7',
+        'dark-surface-variant': '#262D3D',
+        'dark-on-surface-variant': '#B4BCCB',
+        'dark-outline': '#8892A4',
+        'dark-outline-variant': '#2D3648',
+        'dark-inverse-surface': '#F2F4F7',
+        'dark-inverse-on-surface': '#141B29',
+        'dark-inverse-primary': '#A13303',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '48px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Instrument Sans"', 'sans-serif'],
+        'headline': ['"Instrument Sans"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Red Hat Text"', 'sans-serif'],
+        'label': ['"Red Hat Text"', 'sans-serif'],
+        'mono': ['"Red Hat Mono"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['44px', { lineHeight: '50px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['30px', { lineHeight: '36px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['34px', { lineHeight: '40px', letterSpacing: '-0.3px', fontWeight: '700' }],
+        'headline-lg-mobile': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '700' }],
+        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '-0.1px', fontWeight: '600' }],
+        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '16px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '-0.2px', fontWeight: '600' }],
+        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'surface-enter': '220ms',
+        'surface-exit': '150ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'surface-enter': '0ms',
+        'surface-exit': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Red+Hat+Text:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle; }</style>
+</head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased">
+  <div class="min-h-[1024px] flex" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Dark Slate Sidebar -->
+    <aside class="w-64 shrink-0 min-h-[1024px] bg-light-inverse-surface text-dark-on-surface border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md" data-stitch-vh="min-h-[1024px]===min-h-screen">
+      <div class="flex flex-col gap-gutter-lg">
+
+        <!-- Brand -->
+        <a href="../byclick-vitrine/ByClickVitrine.html" class="flex items-center gap-gutter-sm px-gutter-sm py-gutter-xs" aria-label="ByClick Início">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrDjDCK_kX6QB2Zjka4M48HX4XQEJnTIjI6EiPSyQdBfIrQEgV2r2G2bFraYrID7c2bPaDABOJULitedDJRrXfm5uk7tVGfhTnWVmPEE8Y5rhYoQhcHTPkwSOMDtH5CRtKKspDSKWHYfx6IbPYFxzMBUW6pW5Y_Y2pWO6e2ooih35I08SFAHLCOYbBBzZ9gliRxpjrZTXZDg3kI0mM2aboAPjexH3jAlGlTPdOO9Tg1hidaZ1HxQUy37k-H-" alt="ByClick" class="h-8 w-auto object-contain bg-light-surface rounded px-gutter-xs py-0.5">
+          <div class="flex flex-col">
+            <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">ByClick</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">Encontre. Conecte. Realize.</span>
+          </div>
+        </a>
+
+        <!-- Buyer Profile Block -->
+        <div class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant">
+          <img src="https://lh3.googleusercontent.com/aida/ALJJyrBdgB46joQMuq6QCqMX_AsdzfyTc5-8WQklVTo8O6bRwuBLSyMNBP9vxcEmeg8O3ZhLzTBJvneV5F38jh676PsxB0LHqDKL8aNI2StoP2muYEA9GS3ulhKau5dQRvTt2AFeLrEkess90xyaEoNf2gy1gZWVzmPzodoAf-8HPuLXrUpGL_3q9_VWB0fC-7Jfj5gyWzl2xMG8yuxl1jhP2Tnmtv_pCoNgq6CgSzgeZ5Az_l-vbrBB87RFQw" alt="Maria Silva" class="w-10 h-10 shrink-0 rounded-full object-cover border border-dark-outline-variant">
+          <div class="flex flex-col min-w-0">
+            <span class="font-label text-label-md text-dark-on-surface truncate" data-design-text-token="label-md">Maria Silva</span>
+            <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">
+              <span class="w-2 h-2 rounded-full bg-success"></span>
+              Cliente
+            </span>
+          </div>
+        </div>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Menu do comprador" class="flex flex-col gap-gutter-xs">
+          <a href="#painel" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+            <span>Painel Inicial</span>
+          </a>
+
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+            <span>Minhas Pesquisas</span>
+          </a>
+
+          <a href="#favoritos" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">favorite</span>
+            <span>Meus Favoritos</span>
+          </a>
+
+          <a href="#solicitacoes" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_note</span>
+            <span>Minhas Solicitações</span>
+          </a>
+
+          <a href="#mensagens" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+              <span>Minhas Mensagens</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">3</span>
+          </a>
+
+          <a href="#notificacoes" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="flex items-center gap-gutter-sm">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+              <span>Notificações</span>
+            </span>
+            <span class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-tertiary text-dark-on-tertiary font-mono text-label-sm tabular-nums">2</span>
+          </a>
+
+          <a href="#perfil" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+            <span>Meu Perfil</span>
+          </a>
+
+          <a href="#definicoes" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">settings</span>
+            <span>Definições</span>
+          </a>
+
+          <a href="#suporte" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors" data-design-text-token="label-md">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">headset_mic</span>
+            <span>Ajuda e Suporte</span>
+          </a>
+        </nav>
+      </div>
+
+      <!-- Bottom Promo Card -->
+      <div class="mt-gutter-md rounded-md overflow-hidden bg-dark-surface-container border border-dark-outline-variant flex flex-col">
+        <img src="https://lh3.googleusercontent.com/aida/ALJJyrAAbzOVblVDEJ5cIzScVzFwCV0zYdEykN4CBPlxAm7pAciWvoPNEhdQZncH7y5wqifXtc3FNzJjuIcc6ACxW5QWyRA7dkqWZqftWAYxd4ob1hlLPiYaADw_tlOv3T1OQSBP5L9PDYro5y5yrUciEincIECrmxQxCVr2iws4YnWhdt5DHktBvhyJ7mGp9qZRssK1e7So466knpkUedsothD17lH6rqri92X7yKHzo7mR1I3MKLxepg" alt="ByClick sempre perto de si" class="w-full h-24 object-cover">
+        <div class="p-gutter-md flex flex-col gap-gutter-xs">
+          <span class="font-headline text-title-md text-dark-on-surface" data-design-text-token="title-md">ByClick</span>
+          <span class="font-body text-body-sm text-dark-on-surface-variant" data-design-text-token="body-sm">sempre perto de si!</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md flex-1">
+          <button type="button" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface-container-low font-label text-label-md text-light-on-surface hover:border-light-primary transition-colors shrink-0">
+            <span class="material-symbols-outlined text-body-lg text-light-primary" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">location_on</span>
+            <span data-design-text-token="label-md">Luanda</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant" aria-hidden="true">expand_more</span>
+          </button>
+
+          <div class="relative flex-1 max-w-lg">
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2" aria-hidden="true">search</span>
+            <input type="search" placeholder="Pesquisar por: serviços, produtos ou imóveis..." aria-label="Pesquisar na ByClick" class="w-full pl-10 pr-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <button type="button" aria-label="Notificações" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+            <span class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">2</span>
+          </button>
+
+          <a href="../byclick-login/ByClickLogin.html" aria-label="Terminar sessão" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">logout</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <main id="painel" class="flex-1 flex flex-col gap-gutter-lg max-w-[1200px] w-full mx-auto p-gutter-lg">
+
+        <!-- Hero Greeting Banner with Embedded Smart Search Bar -->
+        <section class="rounded-md border border-light-outline-variant bg-light-primary-container p-gutter-lg flex flex-col gap-gutter-lg">
+          <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-primary-container" data-design-text-token="headline-lg">
+                Olá, Maria!
+              </h1>
+              <p class="font-body text-body-lg text-light-on-primary-container max-w-prose" data-design-text-token="body-lg">
+                Encontre o que precisa, perto de si.
+              </p>
+            </div>
+            <img src="https://lh3.googleusercontent.com/aida/ALJJyrBdgB46joQMuq6QCqMX_AsdzfyTc5-8WQklVTo8O6bRwuBLSyMNBP9vxcEmeg8O3ZhLzTBJvneV5F38jh676PsxB0LHqDKL8aNI2StoP2muYEA9GS3ulhKau5dQRvTt2AFeLrEkess90xyaEoNf2gy1gZWVzmPzodoAf-8HPuLXrUpGL_3q9_VWB0fC-7Jfj5gyWzl2xMG8yuxl1jhP2Tnmtv_pCoNgq6CgSzgeZ5Az_l-vbrBB87RFQw" alt="Maria Silva a usar a ByClick" class="w-24 h-24 rounded-full object-cover border-2 border-light-surface shrink-0">
+          </div>
+
+          <!-- Embedded Search Bar -->
+          <form action="../byclick-vitrine/ByClickVitrine.html" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center">
+            <div class="md:col-span-4 relative flex items-center">
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant absolute left-3" aria-hidden="true">search</span>
+              <input type="text" placeholder="O que está a procurar?" aria-label="O que está a procurar?" class="w-full pl-10 pr-3 py-2 border-0 bg-transparent font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+            </div>
+
+            <div class="md:col-span-3 relative flex items-center md:border-l md:border-light-outline-variant md:pl-gutter-sm">
+              <span class="material-symbols-outlined text-body-lg text-light-primary absolute left-3 md:left-5" aria-hidden="true">location_on</span>
+              <input type="text" value="Talatona, Luanda (10 m+)" aria-label="Sua localização" class="w-full pl-10 pr-3 py-2 border-0 bg-transparent font-body text-body-md text-light-on-surface focus:ring-0">
+            </div>
+
+            <div class="md:col-span-3 md:border-l md:border-light-outline-variant md:pl-gutter-sm">
+              <select aria-label="Faixa de preço" class="w-full py-2 pl-2 pr-8 border-0 bg-transparent font-body text-body-md text-light-on-surface focus:ring-0">
+                <option>Qualquer preço</option>
+                <option>Até 25.000 Kz</option>
+                <option>Até 100.000 Kz</option>
+                <option>Até 500.000 Kz</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <button type="submit" data-component-id="button-primary" data-component-type="button" data-component-variant="primary" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+                <span data-design-text-token="label-lg">Pesquisar</span>
+              </button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 4 Discovery Summary Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-light-primary-container text-light-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">home</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-headline-sm text-light-on-surface tabular-nums" data-design-text-token="headline-sm">12</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Imóveis encontrados perto de si</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">build</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-headline-sm text-light-on-surface tabular-nums" data-design-text-token="headline-sm">28</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Serviços disponíveis na sua região</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <a href="../byclick-catalogo/ByClickCatalogo.html" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-light-tertiary-container text-light-tertiary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-headline-sm text-light-on-surface tabular-nums" data-design-text-token="headline-sm">15</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Produtos próximos</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+
+          <a href="../byclick-vitrine/ByClickVitrine.html" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-light-primary-container text-light-primary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">location_on</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-mono text-headline-sm text-light-on-surface tabular-nums" data-design-text-token="headline-sm">3</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Novas sugestões para si</span>
+              </div>
+            </div>
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+          </a>
+        </section>
+
+        <!-- Middle Row: As Suas Atividades Recentes + Os Mais Procurados -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+          <!-- Atividades Recentes -->
+          <div id="solicitacoes" class="lg:col-span-6 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">history</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">As Suas Atividades Recentes</h2>
+              </div>
+              <a href="../byclick-vitrine/ByClickVitrine.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline whitespace-nowrap" data-design-text-token="label-md">
+                Ver todas <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+
+            <div class="flex flex-col gap-gutter-sm">
+              <!-- Item 1 -->
+              <a href="../byclick-produto/ByClickProduto.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary transition-colors">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDT3ZamqTqNMbJzb7r8UaCaaW6L0wX8TaZFPRBEyPtnN9hygIFcipJ64LHScCMqpPHlaLW6-pkt2bXuxL20LH_VbuoJ4GbnkSC6tWSnJwp3MTo9KYyvjoPjB8mHaZYLmX5sVPuuip6iXSkQaPk82JwcuDKFOckCk3VU8-oXPzBj9bPoOYywiuo1Wz4EuDh3GfBlgbbXhpIIVBE7VmOdnnOTRnqXijRkQKgc41b7g7XOw2wTmQuXZUSQ0yr1cQ" alt="Apartamento T2 em Luanda" class="w-16 h-12 rounded object-cover shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Apartamento T2 em Luanda</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Consultado há 2 dias • 450 m</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-xs shrink-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm" data-design-text-token="label-sm">Imóvel</span>
+                  <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+                </div>
+              </a>
+
+              <!-- Item 2 -->
+              <a href="../byclick-produto/ByClickProduto.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary transition-colors">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrDzKmOwp_TiWwuDtA3CSxhoKVgRxvO7rvhT8hdR1ByMG1BHOoA-THpuTME5ylltj6UTD8k3z5RiBhxp6LOEhVPXKxr04sECnigjM79GGm94agNFLLdZCszNqiJnMondWDUybwmd57P8QW_tYfNOFvaf4YwqqIq_fb3zyfD-o2rxjn44wDMqj8pSxz72LCAhBJtdCebYSN7Zh8L2m2xiDPlpjWNkBl3Rj3UIZfKkvfU33ui_XQGD_EXJjZNtjg" alt="Auscultadores Sem Fios" class="w-16 h-12 rounded object-cover shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Auscultadores Sem Fios</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Favoritado há 1 dia • 180 m</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-xs shrink-0">
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">favorite</span>
+                    Favorito
+                  </span>
+                  <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+                </div>
+              </a>
+
+              <!-- Item 3 -->
+              <a href="../byclick-produto/ByClickProduto.html" class="flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low hover:border-light-primary transition-colors">
+                <div class="flex items-center gap-gutter-sm min-w-0">
+                  <img src="https://lh3.googleusercontent.com/aida/ALJJyrCdfmV-XsftXPNfi37i0aWqw0Mxj2f0CR6nFsBZWT00D4fRhRi8OiDZBfyx7Ix4tGfAPwnIRfeBH8ZbALzTlzEijNR15KNolHrW1Swh4CkFQu50JAbKe8N_Gx09nPtGKYK22wv7wlHhOzAF86ikRwr_HOPgMOuTgTkkQQcDCuR_xdP9Q1pVsmnE-ZXJKC7nz0mNywUYJWHe1WSi9_QO6nyETImdAuzRGl7okufYUSZXuU-C0rmqyQWIh-7hcP8" alt="Serviço de Eletricista" class="w-16 h-12 rounded object-cover shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <span class="font-label text-label-lg text-light-on-surface truncate" data-design-text-token="label-lg">Serviço de Eletricista</span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant truncate" data-design-text-token="body-sm">Solicitado há 2 dias • 320 m</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-gutter-xs shrink-0">
+                  <span class="px-2.5 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm" data-design-text-token="label-sm">Serviço</span>
+                  <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant" aria-hidden="true">chevron_right</span>
+                </div>
+              </a>
+            </div>
+          </div>
+
+          <!-- Os Mais Procurados -->
+          <div class="lg:col-span-6 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex items-center gap-gutter-xs">
+                <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">bar_chart</span>
+                <h2 class="font-headline text-title-lg text-light-on-surface" data-design-text-token="title-lg">Os Mais Procurados</h2>
+              </div>
+              <a href="../byclick-vitrine/ByClickVitrine.html" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline whitespace-nowrap" data-design-text-token="label-md">
+                Ver mais <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md flex-1 items-stretch">
+              <a href="../byclick-catalogo/ByClickCatalogo.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex flex-col hover:border-light-primary transition-colors">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrB6U4sI45b7VQFkbNnF3vQXQ3LfwL2LwTdebMG9UO1GzuzxaHk6I9PjjG0M11HWAYfYsjPSSFZJJmGJALmFy1fkL0pno5zuzGXP5j67UNMGutn543Y4SwPSQfnxjJwLLVk5yXYE4xd_e8u1DSCmdLZIlwuOxmFCJG7nr4Ps7dIuYuDBGdxO_vpfUsFcfEcjXK37L4DNbVgSQWhVPlDlbVY7nJWANki2XTSkqL2g7CM1hxeCIaQtIiwsXoI" alt="Imóveis em Luanda" class="w-full h-28 object-cover">
+                <div class="p-gutter-sm flex flex-col gap-0.5">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Imóveis</span>
+                  <span class="inline-flex items-center gap-0.5 font-mono text-label-sm text-success tabular-nums" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">trending_up</span> +35%
+                  </span>
+                </div>
+              </a>
+
+              <a href="../byclick-catalogo/ByClickCatalogo.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex flex-col hover:border-light-primary transition-colors">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCq5vd1iLRiIvf8xiwGmfT5CyJ8Nm2cXuJ1HIwuh9fRBbcQt16TxyRDKpXMhIhEFF5IxLkSdvepxreHg-SnlHpAd8y3lNIz9pOnAqIVMo6cD5XdHvPHa2iFyfh9ymWytDKEtwxMPG5vcT1-iAbVinRA0CPQDGwNPS0zBOpGEpYjO052KfrZsOwjVvOZ6NuR2FiwYOLqGI7-kYpMUIBYeFOyOFzGh5JkIj0h7fvYUd7HyeSYCKe0CTPT4Bs" alt="Serviços perto de si" class="w-full h-28 object-cover">
+                <div class="p-gutter-sm flex flex-col gap-0.5">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Serviços</span>
+                  <span class="inline-flex items-center gap-0.5 font-mono text-label-sm text-success tabular-nums" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">trending_up</span> +28%
+                  </span>
+                </div>
+              </a>
+
+              <a href="../byclick-catalogo/ByClickCatalogo.html" class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex flex-col hover:border-light-primary transition-colors">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrCN_HZUsWhWC8Ed4xDthlXQDFKCqktdf05A5ev_7Lp2F3sxMcC0xemCoP5PbO4eTICjqM_vvAMjZ0uF57stN1fYA3keAgrZnZ1qsLbuCik0VbNI3bTrtU_1Ro9RotXUN0uXXvfILg6doWDTgaKwT5waKNG-gMTLHFmOW13GxXpEMlPjVjWw2E3UjoQQ5TWTgUTvGTNwyLLYPz42TupOUH3pZWcMdHFtkAh9Xs_BXkhbeJR-v5E7ZlYntamu" alt="Produtos próximos" class="w-full h-28 object-cover">
+                <div class="p-gutter-sm flex flex-col gap-0.5">
+                  <span class="font-label text-label-lg text-light-on-surface" data-design-text-token="label-lg">Produtos</span>
+                  <span class="inline-flex items-center gap-0.5 font-mono text-label-sm text-success tabular-nums" data-design-text-token="label-sm">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">trending_up</span> +20%
+                  </span>
+                </div>
+              </a>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bottom Row: Security Verification + Support -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+          <div class="lg:col-span-7 rounded-md border border-light-outline-variant bg-light-primary-container p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-light-surface text-light-secondary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: &#39;FILL&#39; 1;" aria-hidden="true">verified_user</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline text-title-md text-light-on-primary-container" data-design-text-token="title-md">A sua segurança é a nossa prioridade!</span>
+                <span class="font-body text-body-sm text-light-on-primary-container" data-design-text-token="body-sm">A ByClick ajuda a encontrar opções verificadas e confiáveis perto de si.</span>
+              </div>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-primary bg-light-surface text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Verificar Conta</span>
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+
+          <div id="suporte" class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-md">
+            <div class="flex items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">headset_mic</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span class="font-headline text-title-md text-light-on-surface" data-design-text-token="title-md">Precisa de Ajuda?</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant" data-design-text-token="body-sm">Fale connosco, estamos prontos para ajudar.</span>
+              </div>
+            </div>
+            <button type="button" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-primary bg-light-surface text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors whitespace-nowrap shrink-0">
+              <span data-design-text-token="label-md">Contactar Suporte</span>
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+            </button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+
+</body></html>

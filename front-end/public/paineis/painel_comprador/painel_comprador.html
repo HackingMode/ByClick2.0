@@ -1,348 +1,745 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-AO">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Minha Conta - ByClick</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Painel do Comprador</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-    <meta name="description" content="Painel do comprador ByClick — acompanhe pedidos, gerir perfil e explorar produtos.">
-    <link rel="stylesheet" href="../../css/byclick-fonts.css">
-    <link rel="stylesheet" href="../../vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="../../css/painel_comprador.css">
-<link rel="stylesheet" href="../../css/byclick-system.css">
+  <meta name="description" content="Painel do comprador ByClick — pesquise ofertas próximas, acompanhe solicitações, favoritos e perfil.">
+  <link rel="stylesheet" href="../../css/byclick-fonts.css">
+  <link rel="stylesheet" href="../../css/byclick-tailwind.css">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 24px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); display: block;
+    }
+    .nav-item.active {
+      background-color: #A13303;
+      color: #FFFFFF;
+    }
+    .nav-item.active:hover {
+      background-color: #C24B1D;
+      color: #FFFFFF;
+    }
+    @media (max-width: 1023px) {
+      #sidebar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        bottom: 0;
+        z-index: 50;
+        transform: translateX(-100%);
+        transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      #sidebar.active {
+        transform: translateX(0);
+      }
+    }
+  </style>
 </head>
-<body>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <!-- Mobile Drawer Overlay -->
+  <div id="overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden" aria-hidden="true"></div>
 
-<div class="sidebar-overlay" id="overlay"></div>
+  <div class="min-h-screen flex">
 
-<aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-        <a href="../../" aria-label="ByClick"><span class="byclick-logo-badge"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></span></a>
-    </div>
-    <div class="profile-section">
-        <img src="https://via.placeholder.com/150" alt="Foto de perfil" class="profile-img" data-user-photo>
-        <div class="profile-info">
-            <h4 data-user-name>Carregando...</h4>
-            <div class="profile-role"><i class="fa-solid fa-user"></i> <span data-user-type>Comprador</span></div>
-        </div>
-    </div>
-    <nav>
-        <div class="nav-label">Menu</div>
-        <a href="#" class="nav-item active"><i class="fa-solid fa-house"></i> Página Inicial</a>
-        <a href="../../vitrine/" class="nav-item"><i class="fa-solid fa-compass"></i> Vitrine</a>
-        <a href="#" class="nav-item"><i class="fa-solid fa-clipboard-list"></i> Meus Pedidos</a>
-        <a href="#" class="nav-item"><i class="fa-solid fa-heart"></i> Favoritos</a>
-        <a href="#" class="nav-item"><i class="fa-solid fa-user-pen"></i> Meu Perfil</a>
-        <a href="#" class="nav-item"><i class="fa-solid fa-gear"></i> Definições</a>
-        <a href="#" class="nav-item nav-logout" id="btnLogout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Terminar Sessão</a>
-    </nav>
-</aside>
+    <!-- Dark Slate Sidebar -->
+    <aside id="sidebar" class="w-64 shrink-0 min-h-screen bg-light-inverse-surface text-dark-on-surface border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md overflow-y-auto lg:sticky lg:top-0 lg:h-screen">
+      <div class="flex flex-col gap-gutter-lg">
 
-<div class="main-content">
-    <header class="topbar">
-        <div class="menu-toggle" id="menuToggle"><i class="fa-solid fa-bars"></i></div>
-        <a href="../../" class="topbar-logo" aria-label="ByClick"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></a>
-        <div class="topbar-actions">
-            <div class="icon-btn" title="Notificações não lidas"><i class="fa-regular fa-bell"></i><span class="badge">0</span></div>
-            <div class="topbar-divider"></div>
-            <a href="../../carrinho/" class="icon-btn" style="text-decoration: none;"><i class="fa-solid fa-cart-shopping"></i><span class="badge">0</span></a>
-        </div>
-    </header>
-
-    <main class="page">
-        <!-- VISTA DASHBOARD -->
-        <div id="view-dashboard">
-        <!-- Welcome Card -->
-        <div class="welcome-card">
-            <h2 data-greeting>Olá!</h2>
-            <p>A sua conta, os seus pedidos e o mercado num só lugar.</p>
-            <a href="../../vitrine/" class="btn-explore"><i class="fa-solid fa-compass"></i> Ver Vitrine</a>
+        <!-- Brand -->
+        <div class="flex items-center justify-between gap-2 px-gutter-sm py-gutter-xs">
+          <a href="../../vitrine/" class="flex flex-col gap-1 min-w-0" aria-label="ByClick Início">
+            <span class="bg-light-surface rounded px-2.5 py-1 inline-flex items-center w-fit shrink-0">
+              <span class="byclick-logo"><img src="../../images/byclick-logo.svg" alt="ByClick"></span>
+            </span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant whitespace-nowrap">Encontre. Conecte. Realize.</span>
+          </a>
+          <button type="button" id="btnCloseSidebar" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container shrink-0" aria-label="Fechar menu">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
         </div>
 
-        <!-- Stats -->
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-icon icon-blue"><i class="fa-solid fa-clipboard-list"></i></div>
-                <div class="stat-info">
-                    <div class="label">Pedidos</div>
-                    <div class="value" data-orders-count>0</div>
-                    <div class="sub">Total</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon icon-orange"><i class="fa-solid fa-truck"></i></div>
-                <div class="stat-info">
-                    <div class="label">Em Curso</div>
-                    <div class="value" data-pending-count>0</div>
-                    <div class="sub">A caminho</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon icon-green"><i class="fa-solid fa-circle-check"></i></div>
-                <div class="stat-info">
-                    <div class="label">Entregues</div>
-                    <div class="value" data-delivered-count>0</div>
-                    <div class="sub">Concluídos</div>
-                </div>
-            </div>
-            <div class="stat-card">
-                <div class="stat-icon icon-red"><i class="fa-solid fa-heart"></i></div>
-                <div class="stat-info">
-                    <div class="label">Favoritos</div>
-                    <div class="value" data-favorites-count>0</div>
-                    <div class="sub">Produtos</div>
-                </div>
-            </div>
+        <!-- Buyer Profile Block -->
+        <button type="button" data-nav-view="perfil" class="w-full text-left flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-dark-primary transition-colors">
+          <img data-user-photo src="../../images/marketplace-africa.jpg" alt="Foto do comprador" referrerPolicy="no-referrer" class="w-10 h-10 shrink-0 rounded-full object-cover border border-dark-outline-variant bg-dark-surface">
+          <div class="flex flex-col min-w-0">
+            <span data-user-name class="font-label text-label-md text-dark-on-surface truncate">Carregando...</span>
+            <span data-user-type class="font-body text-body-sm text-dark-on-surface-variant truncate">Cliente</span>
+          </div>
+        </button>
+
+        <!-- Primary Navigation -->
+        <nav aria-label="Menu do comprador" class="flex flex-col gap-gutter-xs">
+          <button type="button" data-nav-view="painel" class="nav-item active w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">home</span>
+            <span class="truncate">Painel Inicial</span>
+          </button>
+
+          <a href="../../vitrine/" class="nav-item flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">search</span>
+            <span class="truncate">Minhas Pesquisas</span>
+          </a>
+
+          <button type="button" data-nav-view="favoritos" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">favorite</span>
+              <span class="truncate">Meus Favoritos</span>
+            </span>
+            <span data-favorites-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-surface-container-high text-dark-on-surface font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <button type="button" data-nav-view="pedidos" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">event_note</span>
+              <span class="truncate">Minhas Solicitações</span>
+            </span>
+            <span data-orders-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-surface-container-high text-dark-on-surface font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <button type="button" data-nav-view="mensagens" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">chat</span>
+              <span class="truncate">Minhas Mensagens</span>
+            </span>
+            <span data-msg-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <button type="button" data-nav-view="notificacoes" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">notifications</span>
+              <span class="truncate">Notificações</span>
+            </span>
+            <span data-notif-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-tertiary text-dark-on-tertiary font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <button type="button" data-nav-view="perfil" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">person</span>
+            <span class="truncate">Meu Perfil</span>
+          </button>
+
+          <button type="button" data-nav-view="definicoes" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">settings</span>
+            <span class="truncate">Definições</span>
+          </button>
+
+          <button type="button" data-nav-view="suporte" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">headset_mic</span>
+            <span class="truncate">Ajuda e Suporte</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Bottom Promo Card & Logout -->
+      <div class="mt-gutter-md flex flex-col gap-gutter-sm">
+        <div class="rounded-md overflow-hidden bg-dark-surface-container border border-dark-outline-variant flex flex-col">
+          <img src="../../images/luanda-baia.jpg" alt="ByClick sempre perto de si" referrerPolicy="no-referrer" class="w-full h-24 object-cover">
+          <div class="p-gutter-md flex flex-col gap-gutter-xs">
+            <span class="font-headline text-title-md text-dark-on-surface">ByClick</span>
+            <span class="font-body text-body-sm text-dark-on-surface-variant">sempre perto de si!</span>
+          </div>
         </div>
 
-        <!-- Main Grid -->
-        <div class="dashboard-grid">
-            <div class="left-col">
-                <!-- Welcome Promo -->
-                <div class="panel market-account-card">
-                    <span>O MERCADO BYCLICK</span>
-                    <h3>Encontre a sua próxima descoberta.</h3>
-                    <p>Explore produtos e serviços de lojas em Angola.</p>
-                    <a href="../../vitrine/">Ver ofertas na vitrine ↗</a>
-                </div>
-            </div>
+        <button type="button" id="btnLogout" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded text-dark-error hover:bg-dark-surface-container font-label text-label-md transition-colors whitespace-nowrap">
+          <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">logout</span>
+          <span>Terminar Sessão</span>
+        </button>
+      </div>
+    </aside>
 
-            <div class="right-col">
-                <!-- Quick Actions -->
-                <div class="panel">
-                    <div class="actions-title">Ações Rápidas</div>
-                    <div class="actions-grid">
-                        <a href="../../vitrine/" class="action-btn ab-blue" style="text-decoration:none;"><i class="fa-solid fa-compass"></i> Vitrine</a>
-                        <button class="action-btn ab-green"><i class="fa-solid fa-clipboard-list"></i> Meus Pedidos</button>
-                        <button class="action-btn ab-yellow"><i class="fa-solid fa-heart"></i> Favoritos</button>
-                        <button class="action-btn ab-teal"><i class="fa-solid fa-gear"></i> Definições</button>
-                    </div>
-                </div>
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
 
-                <!-- Notifications -->
-                <div class="panel">
-                    <div class="panel-header">
-                        <h3 class="panel-title"><i class="fa-solid fa-bell"></i> Notificações</h3>
-                    </div>
-                    <div class="notif-list" id="buyerNotifications">A carregar notificações...</div>
-                </div>
-            </div>
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-4 sm:px-gutter-lg h-16 flex items-center justify-between gap-2 sm:gap-gutter-md">
+        <div class="flex items-center gap-2 sm:gap-gutter-md flex-1 min-w-0">
+          <button type="button" id="menuToggle" aria-label="Abrir menu" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface hover:border-light-primary transition-colors shrink-0">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">menu</span>
+          </button>
+
+          <button type="button" id="btnTopLocation" title="Detetar ou atualizar a sua localidade" class="inline-flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low font-label text-label-sm sm:text-label-md text-light-on-surface hover:border-light-primary transition-colors min-w-0 shrink max-w-[165px] sm:max-w-[240px]">
+            <span class="material-symbols-outlined text-body-lg text-light-primary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">location_on</span>
+            <span id="topLocationLabel" class="truncate">Luanda</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant shrink-0" aria-hidden="true">my_location</span>
+          </button>
+
+          <form id="topSearchForm" class="relative flex-1 max-w-lg hidden sm:block min-w-0">
+            <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">search</span>
+            <input id="topSearchInput" type="search" placeholder="Pesquisar por: serviços, produtos ou imóveis..." aria-label="Pesquisar na ByClick" class="w-full pl-10 pr-4 py-2 rounded-full border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+          </form>
         </div>
-        </div> <!-- END VISTA DASHBOARD -->
 
-        <!-- VISTA MEUS PEDIDOS -->
-        <div id="view-pedidos" style="display: none;">
-            <div class="header-section">
-                <div class="greeting">
-                    <h1><i class="fa-solid fa-clipboard-list"></i> Meus Pedidos</h1>
-                    <p>Acompanhe o estado das suas compras e serviços contratados.</p>
-                </div>
-            </div>
-            <div class="panel">
-                <div class="panel-header">
-                    <h3 class="panel-title">Histórico Recente</h3>
-                    <div class="chart-tabs">
-                        <button class="chart-tab active" id="tabProdutos">Produtos</button>
-                        <button class="chart-tab" id="tabServicos">Serviços</button>
-                    </div>
-                </div>
-                <div class="table-responsive">
-                    <table>
-                        <thead>
-                            <tr>
-                                <th>Pedido</th>
-                                <th>Tipo</th>
-                                <th>Valor</th>
-                                <th>Status</th>
-                                <th>Data</th>
-                            </tr>
-                        </thead>
-                        <tbody id="ordersTableBody">
-                            <tr>
-                                <td colspan="5" style="text-align: center; color: #999; padding: 2rem;">
-                                    <div class="empty-state">
-                                        <i class="fa-solid fa-bag-shopping"></i>
-                                        <p>Ainda não fez nenhum pedido.<br><a href="../../vitrine/" style="color: var(--blue); text-decoration: none; font-weight: 600;">Ver Vitrine →</a></p>
-                                    </div>
-                                </td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            </div>
-        </div> <!-- END VISTA MEUS PEDIDOS -->
+        <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+          <a href="../../carrinho/" aria-label="Carrinho" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_cart</span>
+            <span id="topCartBadge" class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-secondary text-light-on-secondary font-mono text-label-sm tabular-nums">0</span>
+          </a>
 
-        <!-- VISTA FAVORITOS -->
-        <div id="view-favoritos" style="display: none;">
-            <div class="header-section">
-                <div class="greeting">
-                    <h1><i class="fa-solid fa-heart"></i> Favoritos</h1>
-                    <p>Os seus produtos e serviços guardados para mais tarde.</p>
-                </div>
-            </div>
-            <div class="panel">
-                <div id="gridFavoritos" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px;">
-                    <div style="text-align:center; padding: 4rem; color: #999; grid-column: 1 / -1;">
-                        <i class="fa-regular fa-heart" style="font-size: 3rem; margin-bottom: 1rem; color: #ddd;"></i>
-                        <h3>Sem Favoritos</h3>
-                        <p>Ainda não adicionou nenhum item à sua lista de favoritos.</p>
-                        <a href="../../vitrine/" class="btn-primary" style="display:inline-block; margin-top:1rem; text-decoration:none;">Ver Vitrine</a>
-                    </div>
-                </div>
-            </div>
-        </div> <!-- END VISTA FAVORITOS -->
+          <button type="button" id="btnTopNotif" aria-label="Notificações" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
+            <span data-notif-count class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
+          </button>
 
-        <!-- VISTA DEFINIÇÕES -->
-        <div id="view-definicoes" style="display: none;">
-            <div class="header-section">
-                <div class="greeting">
-                    <h1><i class="fa-solid fa-gear"></i> Definições</h1>
-                    <p>Faça a gestão da sua conta, perfil e preferências.</p>
-                </div>
+          <button type="button" id="btnLogoutTop" aria-label="Terminar sessão" title="Terminar sessão" class="inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">logout</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Dashboard Content -->
+      <main id="painel" class="flex-1 flex flex-col gap-gutter-lg max-w-[1200px] w-full mx-auto p-4 sm:p-gutter-lg">
+
+        <!-- ==================== VIEW: PAINEL INICIAL ==================== -->
+        <div id="view-painel" class="view-section flex flex-col gap-gutter-lg">
+
+          <!-- Hero Greeting Banner with Embedded Smart Search Bar -->
+          <section class="rounded-md border border-light-outline-variant bg-light-primary-container p-gutter-lg flex flex-col gap-gutter-lg">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-md">
+              <div class="flex flex-col gap-gutter-xs">
+                <h1 data-greeting class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-primary-container">
+                  Olá!
+                </h1>
+                <p class="font-body text-body-lg text-light-on-primary-container max-w-prose">
+                  Encontre o que precisa, perto de si.
+                </p>
+              </div>
+              <img data-user-photo src="../../images/marketplace-africa.jpg" alt="Foto do utilizador" referrerPolicy="no-referrer" class="w-20 h-20 md:w-24 md:h-24 rounded-full object-cover border-2 border-light-surface shrink-0 bg-light-surface">
             </div>
-            
-            <div class="settings-grid">
-                <div class="panel" style="padding: 15px;">
-                    <div style="display: flex; flex-direction: column; gap: 8px;">
-                        <button class="action-btn ab-blue" style="width: 100%;" id="btn-def-perfil"><i class="fa-solid fa-user"></i> Meu Perfil</button>
-                        <button class="action-btn" style="width: 100%; background: transparent; border: 1px solid var(--border);" id="btn-def-seguranca"><i class="fa-solid fa-lock"></i> Segurança</button>
-                        <button class="action-btn" style="width: 100%; background: transparent; border: 1px solid var(--border);" id="btn-def-notificacoes"><i class="fa-solid fa-bell"></i> Notificações</button>
+
+            <!-- Embedded Smart Search Bar -->
+            <form id="heroSearchForm" action="../../vitrine/" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center">
+              <div class="md:col-span-4 relative flex items-center">
+                <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant absolute left-3 pointer-events-none" aria-hidden="true">search</span>
+                <input id="heroQuery" name="q" type="text" placeholder="O que está a procurar?" aria-label="O que está a procurar?" class="w-full pl-10 pr-3 py-2 border-0 bg-transparent font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:ring-0">
+              </div>
+
+              <div class="md:col-span-3 relative flex items-center md:border-l md:border-light-outline-variant md:pl-gutter-sm">
+                <span class="material-symbols-outlined text-body-lg text-light-primary absolute left-3 md:left-5 pointer-events-none" aria-hidden="true">location_on</span>
+                <input id="heroLocation" type="text" value="Luanda (15 km)" aria-label="Sua localização" class="w-full pl-10 pr-3 py-2 border-0 bg-transparent font-body text-body-md text-light-on-surface focus:ring-0">
+              </div>
+
+              <div class="md:col-span-3 md:border-l md:border-light-outline-variant md:pl-gutter-sm">
+                <select id="heroMaxPrice" aria-label="Faixa de preço" class="w-full py-2 pl-2 pr-8 border-0 bg-transparent font-body text-body-md text-light-on-surface focus:ring-0">
+                  <option value="">Qualquer preço</option>
+                  <option value="25000">Até 25.000 Kz</option>
+                  <option value="100000">Até 100.000 Kz</option>
+                  <option value="500000">Até 500.000 Kz</option>
+                </select>
+              </div>
+
+              <div class="md:col-span-2">
+                <button type="submit" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change whitespace-nowrap">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+                  <span>Pesquisar</span>
+                </button>
+              </div>
+            </form>
+          </section>
+
+          <!-- 4 Discovery Summary Cards -->
+          <section aria-label="Descobertas próximas" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch">
+            <a href="../../vitrine/?tipo=imovel" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-md bg-light-primary-container text-light-primary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">home</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-discovery-imoveis class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Imóveis encontrados perto de si</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+            </a>
+
+            <a href="../../vitrine/?tipo=servico" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">build</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-discovery-servicos class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Serviços disponíveis na sua região</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+            </a>
+
+            <a href="../../vitrine/?tipo=produto" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-md bg-light-tertiary-container text-light-tertiary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_bag</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-discovery-produtos class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Produtos próximos</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+            </a>
+
+            <a href="../../vitrine/" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between gap-gutter-sm hover:border-light-primary transition-colors">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-md bg-light-primary-container text-light-primary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">location_on</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span data-discovery-sugestoes class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Ofertas perto de si</span>
+                </div>
+              </div>
+              <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">arrow_forward</span>
+            </a>
+          </section>
+
+          <!-- Middle Row: As Suas Atividades Recentes + Os Mais Procurados -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+
+            <!-- Atividades Recentes -->
+            <div class="lg:col-span-6 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">history</span>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">As Suas Atividades Recentes</h2>
+                </div>
+                <button type="button" data-nav-view="pedidos" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline whitespace-nowrap">
+                  <span>Ver todas</span>
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+                </button>
+              </div>
+
+              <div id="recentActivitiesList" class="flex flex-col gap-gutter-sm flex-1 justify-center">
+                <div class="p-gutter-md rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface-variant">
+                  A carregar as suas atividades recentes...
+                </div>
+              </div>
+            </div>
+
+            <!-- Os Mais Procurados -->
+            <div class="lg:col-span-6 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-gutter-xs">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">bar_chart</span>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Os Mais Procurados</h2>
+                </div>
+                <a href="../../vitrine/" class="inline-flex items-center gap-1 font-label text-label-md text-light-primary hover:underline whitespace-nowrap">
+                  <span>Ver mais</span>
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+                </a>
+              </div>
+
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md flex-1 items-stretch">
+                <a href="../../vitrine/?tipo=imovel" class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex flex-col hover:border-light-primary transition-colors">
+                  <img src="../../images/landing/novidade_imovel.jpg" alt="Imóveis perto de si" referrerPolicy="no-referrer" class="w-full h-28 object-cover">
+                  <div class="p-gutter-sm flex flex-col gap-0.5">
+                    <span class="font-label text-label-lg text-light-on-surface">Imóveis</span>
+                    <span class="inline-flex items-center gap-0.5 font-mono text-label-sm text-success tabular-nums">
+                      <span class="material-symbols-outlined text-body-sm" aria-hidden="true">trending_up</span>
+                      <span data-trend-imoveis>Localização real</span>
+                    </span>
+                  </div>
+                </a>
+
+                <a href="../../vitrine/?tipo=servico" class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex flex-col hover:border-light-primary transition-colors">
+                  <img src="../../images/landing/novidade_servico.jpg" alt="Serviços perto de si" referrerPolicy="no-referrer" class="w-full h-28 object-cover">
+                  <div class="p-gutter-sm flex flex-col gap-0.5">
+                    <span class="font-label text-label-lg text-light-on-surface">Serviços</span>
+                    <span class="inline-flex items-center gap-0.5 font-mono text-label-sm text-success tabular-nums">
+                      <span class="material-symbols-outlined text-body-sm" aria-hidden="true">trending_up</span>
+                      <span data-trend-servicos>Na sua zona</span>
+                    </span>
+                  </div>
+                </a>
+
+                <a href="../../vitrine/?tipo=produto" class="rounded-md border border-light-outline-variant bg-light-surface-container-low overflow-hidden flex flex-col hover:border-light-primary transition-colors">
+                  <img src="../../images/landing/novidade_produto.jpg" alt="Produtos próximos" referrerPolicy="no-referrer" class="w-full h-28 object-cover">
+                  <div class="p-gutter-sm flex flex-col gap-0.5">
+                    <span class="font-label text-label-lg text-light-on-surface">Produtos</span>
+                    <span class="inline-flex items-center gap-0.5 font-mono text-label-sm text-success tabular-nums">
+                      <span class="material-symbols-outlined text-body-sm" aria-hidden="true">trending_up</span>
+                      <span data-trend-produtos>Entrega local</span>
+                    </span>
+                  </div>
+                </a>
+              </div>
+            </div>
+          </section>
+
+          <!-- Bottom Row: Security Verification + Support -->
+          <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
+            <div class="lg:col-span-7 rounded-md border border-light-outline-variant bg-light-primary-container p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-md bg-light-surface text-light-secondary flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified_user</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-headline text-title-md text-light-on-primary-container">A sua segurança é a nossa prioridade!</span>
+                  <span data-security-status class="font-body text-body-sm text-light-on-primary-container">A ByClick ajuda a encontrar opções verificadas e confiáveis perto de si.</span>
+                </div>
+              </div>
+              <button type="button" id="btnVerifyAccount" data-nav-view="perfil" class="inline-flex items-center justify-center gap-1 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-primary bg-light-surface text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors whitespace-nowrap shrink-0">
+                <span id="btnVerifyAccountLabel">Verificar Conta</span>
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">chevron_right</span>
+              </button>
+            </div>
+
+            <div class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+              <div class="flex items-center gap-gutter-md min-w-0">
+                <span class="w-11 h-11 shrink-0 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">headset_mic</span>
+                </span>
+                <div class="flex flex-col min-w-0">
+                  <span class="font-headline text-title-md text-light-on-surface">Precisa de Ajuda?</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">Fale connosco, estamos prontos para ajudar.</span>
+                </div>
+              </div>
+              <button type="button" id="btnContactSupport" data-nav-view="suporte" class="inline-flex items-center justify-center gap-1 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-primary bg-light-surface text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors whitespace-nowrap shrink-0">
+                <span>Contactar Suporte</span>
+                <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
+              </button>
+            </div>
+          </section>
+
+        </div>
+
+        <!-- ==================== VIEW: MINHAS SOLICITAÇÕES / PEDIDOS ==================== -->
+        <div id="view-pedidos" class="view-section hidden flex-col gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div>
+              <h1 class="font-headline text-headline-md text-light-on-surface">Minhas Solicitações e Pedidos</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">Acompanhe o estado das suas compras e serviços contratados.</p>
+            </div>
+            <div class="flex items-center gap-gutter-sm">
+              <a href="../../vitrine/" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta whitespace-nowrap">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">explore</span>
+                <span>Explorar Vitrine</span>
+              </a>
+            </div>
+          </div>
+
+          <!-- Order Summary Strip -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-md">
+              <span class="w-10 h-10 rounded-md bg-light-tertiary-container text-light-tertiary flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">receipt_long</span>
+              </span>
+              <div>
+                <div data-orders-count class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</div>
+                <div class="font-body text-body-sm text-light-on-surface-variant">Total de solicitações</div>
+              </div>
+            </div>
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-md">
+              <span class="w-10 h-10 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">local_shipping</span>
+              </span>
+              <div>
+                <div data-pending-count class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</div>
+                <div class="font-body text-body-sm text-light-on-surface-variant">Em curso</div>
+              </div>
+            </div>
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-md">
+              <span class="w-10 h-10 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">check_circle</span>
+              </span>
+              <div>
+                <div data-delivered-count class="font-mono text-headline-sm text-light-on-surface tabular-nums">0</div>
+                <div class="font-body text-body-sm text-light-on-surface-variant">Concluídos</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Histórico Recente</h2>
+              <div class="inline-flex items-center gap-1 p-1 rounded-full bg-light-surface-container border border-light-outline-variant">
+                <button type="button" id="tabProdutos" class="px-gutter-md py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-md transition-colors">Produtos</button>
+                <button type="button" id="tabServicos" class="px-gutter-md py-1.5 rounded-full text-light-on-surface-variant hover:text-light-on-surface font-label text-label-md transition-colors">Serviços</button>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-light-outline-variant text-light-on-surface-variant font-label text-label-sm">
+                    <th class="py-3 pr-4">Pedido</th>
+                    <th class="py-3 pr-4">Tipo</th>
+                    <th class="py-3 pr-4">Valor</th>
+                    <th class="py-3 pr-4">Estado</th>
+                    <th class="py-3">Data</th>
+                  </tr>
+                </thead>
+                <tbody id="ordersTableBody" class="divide-y divide-light-outline-variant font-body text-body-md">
+                  <tr>
+                    <td colspan="5" class="py-8 text-center text-light-on-surface-variant">A carregar pedidos...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW: MEUS FAVORITOS ==================== -->
+        <div id="view-favoritos" class="view-section hidden flex-col gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div>
+              <h1 class="font-headline text-headline-md text-light-on-surface">Meus Favoritos</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">Produtos, serviços e imóveis guardados para consultar mais tarde.</p>
+            </div>
+            <a href="../../vitrine/" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">explore</span>
+              <span>Descobrir na Vitrine</span>
+            </a>
+          </div>
+
+          <div id="gridFavoritos" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-gutter-md">
+            <div class="col-span-full rounded-md border border-light-outline-variant bg-light-surface p-gutter-xl text-center text-light-on-surface-variant">
+              A carregar favoritos...
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW: MENSAGENS & NOTIFICAÇÕES ==================== -->
+        <div id="view-mensagens" class="view-section hidden flex-col gap-gutter-lg">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div>
+              <h1 id="mensagensViewTitle" class="font-headline text-headline-md text-light-on-surface">Mensagens e Notificações</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">Atualizações dos seus pedidos, agendamentos e contactos com lojas.</p>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg">
+            <div id="buyerNotifications" class="flex flex-col gap-gutter-sm">
+              <p class="font-body text-body-md text-light-on-surface-variant">A carregar notificações...</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== VIEW: DEFINIÇÕES & MEU PERFIL ==================== -->
+        <div id="view-definicoes" class="view-section hidden flex-col gap-gutter-lg">
+          <div>
+            <h1 class="font-headline text-headline-md text-light-on-surface">Meu Perfil e Definições</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Faça a gestão dos seus dados pessoais, morada e segurança da conta.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+            <div class="lg:col-span-3 rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm flex flex-col gap-1">
+              <button type="button" id="btn-def-perfil" class="w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+                <span>Meu Perfil</span>
+              </button>
+              <button type="button" id="btn-def-seguranca" class="w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+                <span>Segurança</span>
+              </button>
+              <button type="button" id="btn-def-notificacoes" class="w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-light-on-surface-variant hover:bg-light-surface-container font-label text-label-md transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">notifications</span>
+                <span>Preferências</span>
+              </button>
+            </div>
+
+            <div class="lg:col-span-9 flex flex-col gap-gutter-md">
+              <!-- Perfil Content -->
+              <div id="panel-perfil-content" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-lg">
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Informações do Perfil</h2>
+                  <button type="button" class="btn-edit inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-primary bg-light-surface text-light-primary font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">edit</span>
+                    <span>Editar Perfil</span>
+                  </button>
+                </div>
+
+                <div class="flex flex-col sm:flex-row sm:items-center gap-gutter-md">
+                  <img data-profile-photo src="../../images/marketplace-africa.jpg" alt="Foto de perfil" referrerPolicy="no-referrer" class="w-16 h-16 rounded-full object-cover border border-light-outline-variant shrink-0">
+                  <div class="flex flex-col min-w-0">
+                    <span data-profile-name class="font-headline text-title-lg text-light-on-surface truncate">Carregando...</span>
+                    <span data-profile-email class="font-body text-body-md text-light-on-surface-variant truncate">—</span>
+                    <span class="font-label text-label-sm text-light-primary mt-0.5">Conta Comprador</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md pt-gutter-md border-t border-light-outline-variant">
+                  <div>
+                    <div class="font-label text-label-sm text-light-on-surface-variant">Telefone</div>
+                    <div data-profile-phone class="font-mono text-mono-md text-light-on-surface mt-1">—</div>
+                  </div>
+                  <div>
+                    <div class="font-label text-label-sm text-light-on-surface-variant">Localidade</div>
+                    <div data-profile-location class="font-body text-body-md text-light-on-surface mt-1">—</div>
+                  </div>
+                  <div>
+                    <div class="font-label text-label-sm text-light-on-surface-variant">Membro desde / Estado</div>
+                    <div class="font-body text-body-md text-light-on-surface mt-1">
+                      <span data-member-since>—</span> · <span data-profile-verified>—</span>
                     </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Segurança Content -->
+              <div id="panel-seguranca-content" class="hidden rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex-col gap-gutter-md">
+                <h2 class="font-headline text-title-lg text-light-on-surface">Segurança e Palavra-passe</h2>
+                <form id="formSeguranca" class="flex flex-col gap-gutter-md max-w-md">
+                  <div class="flex flex-col gap-gutter-xs">
+                    <label for="secCurrentPass" class="font-label text-label-md text-light-on-surface">Palavra-passe atual</label>
+                    <input id="secCurrentPass" type="password" required placeholder="Digite a sua senha atual" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <label for="secNewPass" class="font-label text-label-md text-light-on-surface">Nova palavra-passe</label>
+                    <input id="secNewPass" type="password" required minlength="6" placeholder="Mínimo 6 caracteres" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </div>
+                  <div class="flex flex-col gap-gutter-xs">
+                    <label for="secConfirmPass" class="font-label text-label-md text-light-on-surface">Confirmar nova palavra-passe</label>
+                    <input id="secConfirmPass" type="password" required minlength="6" placeholder="Repita a nova senha" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </div>
+                  <div>
+                    <button type="submit" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Atualizar Palavra-passe</button>
+                  </div>
+                </form>
+              </div>
+
+              <!-- Notificações Preferências Content -->
+              <div id="panel-notificacoes-content" class="hidden rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex-col gap-gutter-md">
+                <h2 class="font-headline text-title-lg text-light-on-surface">Preferências de Notificações</h2>
+                <div class="divide-y divide-light-outline-variant">
+                  <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
+                    <div>
+                      <div class="font-label text-label-md text-light-on-surface">Atualizações de Pedidos</div>
+                      <p class="font-body text-body-sm text-light-on-surface-variant">Receber notificações sobre o estado das suas compras.</p>
+                    </div>
+                    <input id="prefPedidos" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  </label>
+                  <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
+                    <div>
+                      <div class="font-label text-label-md text-light-on-surface">Promoções e Ofertas Próximas</div>
+                      <p class="font-body text-body-sm text-light-on-surface-variant">Alertas sobre descontos perto da sua localização.</p>
+                    </div>
+                    <input id="prefOfertas" type="checkbox" class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  </label>
+                  <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
+                    <div>
+                      <div class="font-label text-label-md text-light-on-surface">Novas Mensagens</div>
+                      <p class="font-body text-body-sm text-light-on-surface-variant">Avisos quando vendedores responderem às suas solicitações.</p>
+                    </div>
+                    <input id="prefMensagens" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
+                  </label>
                 </div>
                 <div>
-                    <!-- User Profile Panel -->
-                    <div id="panel-perfil-content">
-                        <div class="panel">
-                            <div class="panel-header">
-                                <h3 class="panel-title"><i class="fa-solid fa-user"></i> Informações do Perfil</h3>
-                                <button class="btn-edit"><i class="fa-solid fa-pen"></i> Editar</button>
-                            </div>
-                            <div class="user-profile">
-                                <img src="https://via.placeholder.com/64" alt="Foto" class="user-avatar" data-profile-photo>
-                                <div>
-                                    <div class="user-name" data-profile-name>Carregando...</div>
-                                    <div class="user-email" data-profile-email>—</div>
-                                    <span class="user-badge"><i class="fa-solid fa-user"></i> Comprador</span>
-                                </div>
-                            </div>
-                            <div class="user-meta" style="margin-top: 20px;">
-                                <div class="meta-item"><div class="meta-label">Telefone</div><div class="meta-val" data-profile-phone>—</div></div>
-                                <div class="meta-item"><div class="meta-label">Membro desde</div><div class="meta-val" data-member-since>—</div></div>
-                                <div class="meta-item"><div class="meta-label">Email Verificado</div><div class="meta-val" data-profile-verified>—</div></div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Segurança Panel -->
-                    <div id="panel-seguranca-content" style="display: none;">
-                        <div class="panel">
-                            <div class="panel-header">
-                                <h3 class="panel-title"><i class="fa-solid fa-lock"></i> Segurança e Palavra-passe</h3>
-                            </div>
-                            <form id="formSeguranca">
-                                <div class="form-group">
-                                    <label>Palavra-passe Atual</label>
-                                    <input type="password" placeholder="Digite a sua senha atual" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>Nova Palavra-passe</label>
-                                    <input type="password" placeholder="Mínimo 8 caracteres" required>
-                                </div>
-                                <div class="form-group">
-                                    <label>Confirmar Nova Palavra-passe</label>
-                                    <input type="password" placeholder="Repita a nova senha" required>
-                                </div>
-                                <button type="submit" class="btn-submit" style="width: auto; padding: 10px 20px; margin-top: 10px;">Atualizar Palavra-passe</button>
-                            </form>
-                        </div>
-                    </div>
-
-                    <!-- Notificações Panel -->
-                    <div id="panel-notificacoes-content" style="display: none;">
-                        <div class="panel">
-                            <div class="panel-header">
-                                <h3 class="panel-title"><i class="fa-solid fa-bell"></i> Preferências de Notificações</h3>
-                            </div>
-                            <div style="display: flex; flex-direction: column; gap: 15px; margin-top: 10px;">
-                                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
-                                    <div>
-                                        <strong>Atualizações de Pedidos</strong>
-                                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Receber notificações sobre o estado das tuas compras.</p>
-                                    </div>
-                                    <input type="checkbox" checked style="width: 18px; height: 18px;">
-                                </div>
-                                <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid var(--border); padding-bottom: 15px;">
-                                    <div>
-                                        <strong>Promoções e Ofertas</strong>
-                                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Mensagens promocionais sobre produtos da plataforma.</p>
-                                    </div>
-                                    <input type="checkbox" style="width: 18px; height: 18px;">
-                                </div>
-                                <div style="display: flex; justify-content: space-between; align-items: center;">
-                                    <div>
-                                        <strong>Novas Mensagens</strong>
-                                        <p style="font-size: 0.8rem; color: var(--text-muted); margin-top: 4px;">Avisos quando os vendedores entrarem em contacto.</p>
-                                    </div>
-                                    <input type="checkbox" checked style="width: 18px; height: 18px;">
-                                </div>
-                            </div>
-                            <button class="btn-submit" style="width: auto; padding: 10px 20px; margin-top: 20px;" onclick="showToast('Preferências salvas!', 'success')">Salvar Preferências</button>
-                        </div>
-                    </div>
-
+                  <button type="button" id="btnSalvarPreferencias" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Guardar Preferências</button>
                 </div>
+              </div>
             </div>
-        </div> <!-- END VISTA DEFINIÇÕES -->
-    </main>
-</div>
+          </div>
+        </div>
 
-<!-- Edit Profile Modal -->
-<div class="modal-overlay" id="modalEditarPerfil">
-    <div class="modal" style="max-width: 500px;">
-        <div class="modal-header">
-            <h2><i class="fa-solid fa-user-pen"></i> Editar Perfil</h2>
-            <button class="close-modal"><i class="fa-solid fa-xmark"></i></button>
+        <!-- ==================== VIEW: AJUDA E SUPORTE ==================== -->
+        <div id="view-suporte" class="view-section hidden flex-col gap-gutter-lg">
+          <div>
+            <h1 class="font-headline text-headline-md text-light-on-surface">Ajuda e Suporte ao Comprador</h1>
+            <p class="font-body text-body-md text-light-on-surface-variant">Consulte os guias de compra segura ou envie uma dúvida para a equipa ByClick.</p>
+          </div>
+
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <div class="lg:col-span-5 flex flex-col gap-gutter-sm">
+              <a href="../../ajuda/" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between hover:border-light-primary transition-colors">
+                <div>
+                  <div class="font-label text-label-lg text-light-on-surface">Central de Ajuda</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">Perguntas frequentes sobre compras e entregas</div>
+                </div>
+                <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a href="../../seguranca/" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between hover:border-light-primary transition-colors">
+                <div>
+                  <div class="font-label text-label-lg text-light-on-surface">Dicas de Segurança</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">Como comprar e visitar imóveis com segurança</div>
+                </div>
+                <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">arrow_forward</span>
+              </a>
+              <a href="../../denunciar/" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center justify-between hover:border-light-primary transition-colors">
+                <div>
+                  <div class="font-label text-label-lg text-light-on-surface">Denunciar um Problema</div>
+                  <div class="font-body text-body-sm text-light-on-surface-variant">Reporte anúncios ou comportamentos suspeitos</div>
+                </div>
+                <span class="material-symbols-outlined text-light-on-surface-variant" aria-hidden="true">arrow_forward</span>
+              </a>
+            </div>
+
+            <div class="lg:col-span-7 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Enviar Mensagem ao Suporte</h2>
+              <form id="formSuporte" class="flex flex-col gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="suporteAssunto" class="font-label text-label-md text-light-on-surface">Assunto</label>
+                  <input id="suporteAssunto" type="text" required placeholder="Ex: Dúvida sobre pedido ou agendamento" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+                <div class="flex flex-col gap-gutter-xs">
+                  <label for="suporteMensagem" class="font-label text-label-md text-light-on-surface">Mensagem</label>
+                  <textarea id="suporteMensagem" rows="4" required placeholder="Descreva como podemos ajudar..." class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+                </div>
+                <div>
+                  <button type="submit" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Enviar Pedido de Apoio</button>
+                </div>
+              </form>
+            </div>
+          </div>
         </div>
-        <div class="modal-body">
-            <form id="formEditarPerfil">
-                <div class="form-group" style="text-align: center; margin-bottom: 20px;">
-                    <img src="https://via.placeholder.com/100" id="previewFotoEdit" alt="Preview da Foto" style="width: 100px; height: 100px; border-radius: 50%; object-fit: cover; border: 2px solid var(--blue); margin-bottom: 10px;">
-                    <input type="file" id="editFotoPerfil" accept="image/*" style="display: block; margin: 0 auto; max-width: 100%;">
-                </div>
-                <div class="form-group">
-                    <label>Nome Completo</label>
-                    <input type="text" id="editNome" placeholder="Seu nome">
-                </div>
-                <div class="form-group">
-                    <label>Número de Telefone</label>
-                    <input type="text" id="editTelefone" placeholder="Seu telefone">
-                </div>
-                <div class="form-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
-                    <div class="form-group">
-                        <label>Província</label>
-                        <input type="text" id="editProvincia" placeholder="Ex: Luanda">
-                    </div>
-                    <div class="form-group">
-                        <label>Município</label>
-                        <input type="text" id="editMunicipio" placeholder="Ex: Talatona">
-                    </div>
-                </div>
-                <div class="form-group">
-                    <label>Bairro / Rua</label>
-                    <input type="text" id="editBairro" placeholder="Seu Bairro">
-                </div>
-                
-                <button type="submit" class="btn-submit" id="btnSubmitEditPerfil">
-                    <i class="fa-solid fa-floppy-disk"></i> Guardar Alterações
-                </button>
-            </form>
-        </div>
+
+      </main>
     </div>
-</div>
+  </div>
 
-<div id="toast-container"></div>
-<script src="../../js/api.js"></script>
-<script src="../../js/toast.js"></script>
-<script src="../../js/painel_comprador.js"></script>
+  <!-- ==================== MODAL: EDITAR PERFIL ==================== -->
+  <div id="modalEditarPerfil" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modalEditPerfilTitle">
+    <div class="w-full max-w-[480px] rounded-md border border-light-outline-variant bg-light-surface shadow-lg flex flex-col max-h-[90vh]">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <h2 id="modalEditPerfilTitle" class="font-headline text-title-lg text-light-on-surface">Editar Perfil</h2>
+        <button type="button" id="btnCloseModalPerfil" aria-label="Fechar" class="close-modal inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="formEditarPerfil" class="p-gutter-lg overflow-y-auto flex flex-col gap-gutter-md">
+        <div class="flex flex-col items-center gap-gutter-sm">
+          <img id="previewFotoEdit" src="../../images/marketplace-africa.jpg" alt="Pré-visualização da foto" referrerPolicy="no-referrer" class="w-20 h-20 rounded-full object-cover border-2 border-light-primary">
+          <input type="file" id="editFotoPerfil" accept="image/*" class="w-full text-body-sm text-light-on-surface-variant file:mr-3 file:py-1.5 file:px-3 file:rounded file:border file:border-light-outline-variant file:bg-light-surface file:font-label file:text-label-sm">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="editNome" class="font-label text-label-md text-light-on-surface">Nome Completo</label>
+          <input type="text" id="editNome" required placeholder="Seu nome" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="editTelefone" class="font-label text-label-md text-light-on-surface">Número de Telefone</label>
+          <input type="text" id="editTelefone" placeholder="Seu telefone" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="editProvincia" class="font-label text-label-md text-light-on-surface">Província</label>
+            <input type="text" id="editProvincia" placeholder="Ex: Luanda" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="editMunicipio" class="font-label text-label-md text-light-on-surface">Município</label>
+            <input type="text" id="editMunicipio" placeholder="Ex: Talatona" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="editBairro" class="font-label text-label-md text-light-on-surface">Bairro / Rua</label>
+          <input type="text" id="editBairro" placeholder="Seu Bairro" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        </div>
+        <div class="pt-2 flex items-center justify-end gap-gutter-sm">
+          <button type="button" id="btnCancelModalPerfil" class="px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">Cancelar</button>
+          <button type="submit" id="btnSubmitEditPerfil" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta">Guardar Alterações</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div id="toast-container"></div>
+  <script src="../../js/api.js?v=20261210"></script>
+  <script src="../../js/toast.js"></script>
+  <script src="../../js/painel_comprador.js?v=20261210"></script>
 </body>
 </html>
