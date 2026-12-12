@@ -29,6 +29,11 @@ import {
 } from './src/utils/vitrineGeo.js';
 import { resolvePostLoginRedirect } from './src/utils/authRedirect.js';
 import {
+  buildUserDirectory,
+  computeAdminDashboardSummary,
+  type AdminChartPeriod,
+} from './src/utils/adminDashboard.js';
+import {
   ensureDbReady,
   dbCreateAvaliacao,
   dbCreateCategoria,
@@ -2530,10 +2535,314 @@ app.put('/api/v1/notificacoes/:id/ler', authMiddleware, async (req: AuthRequest,
 
 // ─────────────────────────── ADMIN ───────────────────────────
 
-app.put('/api/v1/admin/meu-perfil', authMiddleware, async (req: AuthRequest, res) => {
-  if (req.user!.tipo_utilizador !== 'admin') {
-    return res.status(403).json({ detail: 'Não tem permissões de administrador' });
+interface AdminDenunciaItem {
+  id: number;
+  alvo_nome: string;
+  alvo_tipo: 'loja' | 'produto' | 'servico' | 'imovel' | 'utilizador';
+  vendedor_id?: number | null;
+  motivo: string;
+  detalhes: string;
+  autor_email: string;
+  status: 'pendente' | 'em_analise' | 'resolvida' | 'arquivada';
+  criado_em: string;
+}
+
+const adminDenunciasQueue: AdminDenunciaItem[] = [
+  {
+    id: 1,
+    alvo_nome: 'Anúncio de Equipamento sem Comprovativo',
+    alvo_tipo: 'produto',
+    vendedor_id: null,
+    motivo: 'Preço incompatível / suspeita de fraude',
+    detalhes: 'Utilizador reportou pedido de pagamento antecipado fora da plataforma.',
+    autor_email: 'comprador@teste.com',
+    status: 'pendente',
+    criado_em: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
+  },
+];
+let nextDenunciaId = 2;
+
+function requireAdminUser(req: AuthRequest, res: Response): boolean {
+  if (!req.user || req.user.tipo_utilizador !== 'admin') {
+    res.status(403).json({ detail: 'Não tem permissões de administrador' });
+    return false;
   }
+  return true;
+}
+
+app.get('/api/v1/admin/dashboard', authMiddleware, (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  const rawPeriodo = String(req.query.periodo || '30d');
+  const periodo: AdminChartPeriod =
+    rawPeriodo === '7d' || rawPeriodo === '90d' || rawPeriodo === '1y' ? rawPeriodo : '30d';
+
+  const summary = computeAdminDashboardSummary({
+    utilizadores: store.utilizadores,
+    perfisVendedor: store.perfisVendedor,
+    enderecos: store.enderecos,
+    produtos: store.produtos,
+    servicos: store.servicos,
+    imoveis: store.imoveis,
+    avaliacoes: store.avaliacoes,
+    notificacoes: store.notificacoes,
+    periodo,
+  });
+
+  const directory = buildUserDirectory(
+    store.utilizadores,
+    store.perfisVendedor,
+    store.enderecos
+  );
+
+  const registrosRecentes = directory.filter((u) => u.conta_categoria !== 'admin').slice(0, 8);
+  const lojasPendentes = directory.filter(
+    (u) => u.perfil_vendedor && !u.perfil_vendedor.verificado
+  );
+
+  const adminNotifs = store.notificacoes
+    .filter((n) => n.utilizador_id === req.user!.id)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
+    .slice(0, 10);
+
+  const alertas: Array<{
+    id: string;
+    tipo: 'warning' | 'info' | 'error' | 'success';
+    mensagem: string;
+    criado_em: string;
+    lida?: boolean;
+    targetView?: string;
+  }> = [];
+
+  for (const p of lojasPendentes.slice(0, 3)) {
+    alertas.push({
+      id: `pend-${p.id}`,
+      tipo: 'warning',
+      mensagem: `Registo de ${p.conta_categoria === 'empresa' ? 'empresa' : 'vendedor'} "${p.perfil_vendedor?.nome_loja || p.nome_completo}" aguardando aprovação.`,
+      criado_em: p.criado_em,
+      targetView: 'registros',
+    });
+  }
+
+  for (const d of adminDenunciasQueue.filter((x) => x.status === 'pendente').slice(0, 2)) {
+    alertas.push({
+      id: `den-${d.id}`,
+      tipo: 'error',
+      mensagem: `Denúncia em "${d.alvo_nome}": ${d.motivo}.`,
+      criado_em: d.criado_em,
+      targetView: 'denuncias',
+    });
+  }
+
+  for (const n of adminNotifs.slice(0, 4)) {
+    alertas.push({
+      id: `notif-${n.id}`,
+      tipo: n.tipo === 'alerta' ? 'warning' : 'info',
+      mensagem: `${n.titulo}: ${n.mensagem}`,
+      criado_em: n.criado_em,
+      lida: n.lida,
+      targetView: 'configuracoes',
+    });
+  }
+
+  const mapPoints = directory
+    .filter((u) => u.endereco?.latitude != null && u.endereco?.longitude != null)
+    .map((u) => ({
+      id: u.id,
+      nome: u.perfil_vendedor?.nome_loja || u.nome_completo,
+      categoria: u.conta_categoria,
+      provincia: u.endereco!.provincia,
+      municipio: u.endereco!.municipio,
+      lat: u.endereco!.latitude!,
+      lon: u.endereco!.longitude!,
+      verificado: u.perfil_vendedor?.verificado ?? true,
+    }));
+
+  return res.json({
+    summary,
+    registrosRecentes,
+    lojasPendentes,
+    alertas: alertas.slice(0, 6),
+    denuncias: adminDenunciasQueue,
+    mapPoints,
+  });
+});
+
+app.get('/api/v1/admin/utilizadores', authMiddleware, (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  const directory = buildUserDirectory(
+    store.utilizadores,
+    store.perfisVendedor,
+    store.enderecos
+  );
+  return res.json(directory);
+});
+
+app.patch('/api/v1/admin/utilizadores/:id/estado', authMiddleware, async (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  const targetId = Number(req.params.id);
+  const target = store.utilizadores.find((u) => u.id === targetId);
+  if (!target) {
+    return res.status(404).json({ detail: 'Utilizador não encontrado' });
+  }
+  if (target.id === req.user!.id) {
+    return res.status(400).json({ detail: 'Não pode bloquear a sua própria conta de administrador' });
+  }
+  const ativo = Boolean(req.body?.ativo);
+  target.ativo = ativo;
+  await dbUpdateUtilizador(target.id, { ativo });
+
+  const perfil = store.perfisVendedor.find((p) => p.utilizador_id === target.id);
+  if (perfil) {
+    perfil.ativo = ativo;
+    await dbUpdatePerfilVendedor(perfil.id, { ativo });
+  }
+
+  return res.json({
+    mensagem: ativo ? 'Utilizador ativado com sucesso' : 'Utilizador bloqueado com sucesso',
+    id: target.id,
+    ativo: target.ativo,
+  });
+});
+
+app.patch('/api/v1/admin/vendedores/:id/verificacao', authMiddleware, async (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  const perfilId = Number(req.params.id);
+  const perfil = store.perfisVendedor.find((p) => p.id === perfilId || p.utilizador_id === perfilId);
+  if (!perfil) {
+    return res.status(404).json({ detail: 'Perfil de vendedor/empresa não encontrado' });
+  }
+
+  const aprovado = req.body?.verificado !== false;
+  perfil.verificado = aprovado;
+  if (aprovado) perfil.ativo = true;
+
+  await dbUpdatePerfilVendedor(perfil.id, {
+    verificado: perfil.verificado,
+    ativo: perfil.ativo,
+  });
+
+  const notif = await dbCreateNotificacao(
+    {
+      utilizador_id: perfil.utilizador_id,
+      titulo: aprovado ? 'Conta verificada pela ByClick' : 'Verificação pendente de revisão',
+      mensagem: aprovado
+        ? `A loja/empresa "${perfil.nome_loja}" foi verificada pela equipa de administração.`
+        : `A verificação da loja "${perfil.nome_loja}" precisa de revisão nos documentos enviados.`,
+      lida: false,
+      tipo: aprovado ? 'sistema' : 'alerta',
+      criado_em: new Date().toISOString(),
+    },
+    store.genId('notificacao')
+  );
+  store.notificacoes.push(notif);
+
+  return res.json({
+    mensagem: aprovado ? 'Loja/empresa aprovada com sucesso' : 'Verificação colocada em revisão',
+    perfil,
+  });
+});
+
+app.post('/api/v1/admin/avisos', authMiddleware, async (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  const titulo = String(req.body?.titulo || '').trim();
+  const mensagem = String(req.body?.mensagem || '').trim();
+  const publico = String(req.body?.publico || 'todos').trim();
+
+  if (!titulo || !mensagem) {
+    return res.status(400).json({ detail: 'Título e mensagem do aviso são obrigatórios' });
+  }
+
+  const perfilByUser = new Map(store.perfisVendedor.map((p) => [p.utilizador_id, p]));
+  const destinos = store.utilizadores.filter((u) => {
+    if (!u.ativo || u.tipo_utilizador === 'admin') return false;
+    if (publico === 'comprador') return u.tipo_utilizador === 'comprador';
+    if (publico === 'vendedor') return u.tipo_utilizador === 'vendedor';
+    if (publico === 'empresa') {
+      return u.tipo_utilizador === 'vendedor' && perfilByUser.get(u.id)?.tipo_vendedor === 'empresa';
+    }
+    return true;
+  });
+
+  const now = new Date().toISOString();
+  let enviados = 0;
+  for (const dest of destinos) {
+    const n = await dbCreateNotificacao(
+      {
+        utilizador_id: dest.id,
+        titulo,
+        mensagem,
+        lida: false,
+        tipo: 'aviso',
+        criado_em: now,
+      },
+      store.genId('notificacao')
+    );
+    store.notificacoes.push(n);
+    enviados++;
+  }
+
+  // Registar também para o próprio administrador para histórico
+  const adminCopy = await dbCreateNotificacao(
+    {
+      utilizador_id: req.user!.id,
+      titulo: `Aviso enviado (${enviados} destinatários)`,
+      mensagem: `${titulo} — ${mensagem}`,
+      lida: true,
+      tipo: 'sistema',
+      criado_em: now,
+    },
+    store.genId('notificacao')
+  );
+  store.notificacoes.push(adminCopy);
+
+  return res.status(201).json({
+    mensagem: `Aviso enviado para ${enviados} utilizador(es).`,
+    enviados,
+  });
+});
+
+app.get('/api/v1/admin/denuncias', authMiddleware, (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  return res.json(adminDenunciasQueue);
+});
+
+app.post('/api/v1/denuncias', (req, res) => {
+  const alvoNome = String(req.body?.alvo_nome || '').trim();
+  const motivo = String(req.body?.motivo || '').trim();
+  const detalhes = String(req.body?.detalhes || '').trim();
+  if (!alvoNome || !motivo) {
+    return res.status(400).json({ detail: 'Indique o alvo e o motivo da denúncia' });
+  }
+  const item: AdminDenunciaItem = {
+    id: nextDenunciaId++,
+    alvo_nome: alvoNome,
+    alvo_tipo: (req.body?.alvo_tipo || 'loja') as AdminDenunciaItem['alvo_tipo'],
+    vendedor_id: req.body?.vendedor_id ? Number(req.body.vendedor_id) : null,
+    motivo,
+    detalhes: detalhes || 'Sem detalhes adicionais.',
+    autor_email: String(req.body?.autor_email || 'anonimo@byclick.ao'),
+    status: 'pendente',
+    criado_em: new Date().toISOString(),
+  };
+  adminDenunciasQueue.unshift(item);
+  return res.status(201).json(item);
+});
+
+app.patch('/api/v1/admin/denuncias/:id', authMiddleware, (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
+  const item = adminDenunciasQueue.find((d) => d.id === Number(req.params.id));
+  if (!item) {
+    return res.status(404).json({ detail: 'Denúncia não encontrada' });
+  }
+  const status = req.body?.status;
+  if (status === 'pendente' || status === 'em_analise' || status === 'resolvida' || status === 'arquivada') {
+    item.status = status;
+  }
+  return res.json(item);
+});
+
+app.put('/api/v1/admin/meu-perfil', authMiddleware, async (req: AuthRequest, res) => {
+  if (!requireAdminUser(req, res)) return;
   const d = req.body || {};
   if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
   if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
