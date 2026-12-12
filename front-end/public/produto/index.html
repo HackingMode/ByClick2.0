@@ -267,8 +267,8 @@
 
                 <div class="grid grid-cols-2 gap-gutter-sm">
                   <button type="button" id="btnTraceRoute" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-primary font-label text-label-md hover:border-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">near_me</span>
-                    <span>Traçar Rota</span>
+                    <span class="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">directions</span>
+                    <span class="truncate">Traçar rota até a loja</span>
                   </button>
                   <button type="button" id="btnEnviarMensagem" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
                     <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
@@ -453,7 +453,7 @@
 
             <!-- Right: Localização da Loja (5 cols) -->
             <div id="mapa-loja" class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
-              <div class="flex items-center justify-between gap-gutter-sm">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div class="flex items-center gap-gutter-xs">
                   <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">location_on</span>
                   <h2 class="font-headline text-title-lg text-light-on-surface">Localização da Loja</h2>
@@ -463,13 +463,28 @@
                 </span>
               </div>
 
+              <!-- Travel Mode Selector (Carro / A pé) -->
+              <div id="storeRouteModeControls" class="hidden items-center justify-between gap-2">
+                <div class="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low p-0.5" role="group" aria-label="Modo de deslocação">
+                  <button type="button" data-route-mode="driving" aria-pressed="true" class="route-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">directions_car</span>
+                    <span>Carro</span>
+                  </button>
+                  <button type="button" data-route-mode="walking" aria-pressed="false" class="route-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm transition-colors">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">directions_walk</span>
+                    <span>A pé</span>
+                  </button>
+                </div>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Pelas estradas</span>
+              </div>
+
               <!-- Company Map Container -->
               <div id="storeMapWrapper" class="hidden relative rounded-md border border-light-outline-variant overflow-hidden flex-1 min-h-[260px] bg-light-surface-container">
                 <div id="storeMap" class="w-full h-full min-h-[260px] z-10"></div>
 
-                <button type="button" id="trace-map-btn" class="absolute bottom-3 left-3 z-[500] inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary shadow-sm transition-colors">
-                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">near_me</span>
-                  <span>Traçar rota</span>
+                <button type="button" id="trace-map-btn" class="absolute bottom-3 left-3 z-[500] inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary shadow-sm transition-colors">
+                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">directions</span>
+                  <span>Traçar rota até a loja</span>
                 </button>
 
                 <span id="mapProvinceLabel" class="absolute bottom-3 right-3 z-[500] px-2.5 py-0.5 rounded bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface shadow-sm">Luanda</span>

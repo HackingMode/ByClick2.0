@@ -35,6 +35,11 @@
   let mainRadiusCircle = null;
   let mainOffersLayer = null;
   let mainDistanceLine = null;
+  let mainRouteCasingLine = null;
+  let mainRouteCalloutMarker = null;
+  let vitrineRouteMode = 'driving';
+  let lastVitrineRouteTarget = null;
+  let vitrineRouteSeq = 0;
   const markerByOfferKey = new Map();
 
   let miniMap = null;
@@ -307,6 +312,27 @@
     document.querySelectorAll('.radius-preset-btn').forEach((btn) => {
       btn.addEventListener('click', async () => {
         await definirRaio(btn.dataset.radiusPreset || 'all');
+      });
+    });
+
+    document.querySelectorAll('.vitrine-route-mode-btn[data-vitrine-route-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        vitrineRouteMode = btn.dataset.vitrineRouteMode === 'walking' ? 'walking' : 'driving';
+        document.querySelectorAll('.vitrine-route-mode-btn[data-vitrine-route-mode]').forEach((b) => {
+          const active = b.dataset.vitrineRouteMode === vitrineRouteMode;
+          b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          b.classList.toggle('bg-light-primary', active);
+          b.classList.toggle('text-light-on-primary', active);
+          b.classList.toggle('text-light-on-surface-variant', !active);
+          b.classList.toggle('hover:text-light-on-surface', !active);
+        });
+        if (lastVitrineRouteTarget) {
+          desenharLinhaDistancia(
+            lastVitrineRouteTarget.lat,
+            lastVitrineRouteTarget.lon,
+            lastVitrineRouteTarget.name
+          );
+        }
       });
     });
 
@@ -1151,9 +1177,17 @@
 
     mainOffersLayer.clearLayers();
     markerByOfferKey.clear();
+    if (mainRouteCasingLine) {
+      mainMap.removeLayer(mainRouteCasingLine);
+      mainRouteCasingLine = null;
+    }
     if (mainDistanceLine) {
       mainMap.removeLayer(mainDistanceLine);
       mainDistanceLine = null;
+    }
+    if (mainRouteCalloutMarker) {
+      mainMap.removeLayer(mainRouteCalloutMarker);
+      mainRouteCalloutMarker = null;
     }
 
     const boundsPoints = [];
@@ -1194,14 +1228,31 @@
           ? `${Number(item.preco || 0).toLocaleString('pt-AO')} Kz/mês`
           : `${Number(item.preco || 0).toLocaleString('pt-AO')} Kz`;
 
+      const maxRouteM = effectiveRadiusMeters != null ? clampRadius(effectiveRadiusMeters) : MAX_RADIUS_M;
+      const distMeters =
+        userCoords && Number.isFinite(lat) && Number.isFinite(lon)
+          ? Math.round((calcularHaversineKm(userCoords.lat, userCoords.lon, lat, lon) || 0) * 1000)
+          : null;
+      const routeInRange = distMeters !== null && distMeters <= maxRouteM;
+
+      const routeTitle = item.vendedor_nome || item.nome || 'Loja';
+      const routeActionHtml = !userCoords
+        ? `<button type="button" class="vitrine-popup-route-btn" data-route-lat="${lat}" data-route-lon="${lon}" data-route-name="${escapeHtml(routeTitle)}" style="font-size:12px;font-weight:600;color:#005D90;background:transparent;border:none;padding:0;cursor:pointer;text-decoration:underline;">Traçar rota até a loja</button>`
+        : routeInRange
+          ? `<button type="button" class="vitrine-popup-route-btn" data-route-lat="${lat}" data-route-lon="${lon}" data-route-name="${escapeHtml(routeTitle)}" style="font-size:12px;font-weight:600;color:#005D90;background:transparent;border:none;padding:0;cursor:pointer;text-decoration:underline;">Traçar rota até a loja</button>`
+          : `<span style="font-size:11px;font-weight:600;color:#9A3412;">Fora do alcance de rota (máx. ${escapeHtml(formatRadiusLabel(maxRouteM))})</span>`;
+
       const popupHtml = `
-        <div style="min-width:190px;font-family:'Red Hat Text',sans-serif;">
+        <div style="min-width:205px;font-family:'Red Hat Text',sans-serif;">
           <div style="font-size:11px;font-weight:600;color:${color};text-transform:uppercase;">${escapeHtml(item.tipo === 'imovel' ? 'Imóvel' : item.tipo === 'servico' ? 'Empresa de Serviço' : 'Loja Física')}</div>
           <div style="font-size:14px;font-weight:700;margin:2px 0;color:#141B29;">${escapeHtml(item.nome)}</div>
           <div style="font-size:12px;color:#4B5565;">${escapeHtml(item.vendedor_nome || '')}</div>
           ${distLabel ? `<div style="font-size:12px;font-weight:600;color:#005D90;margin-top:4px;">A ${escapeHtml(distLabel)} de si</div>` : ''}
-          <div style="font-size:13px;font-weight:700;margin:4px 0 6px;color:#141B29;">${escapeHtml(precoTexto)}</div>
-          <a href="${detailUrl}" style="font-size:12px;font-weight:600;color:#A13303;text-decoration:underline;">Ver oferta</a>
+          <div style="font-size:13px;font-weight:700;margin:4px 0 8px;color:#141B29;">${escapeHtml(precoTexto)}</div>
+          <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+            <a href="${detailUrl}" style="font-size:12px;font-weight:600;color:#A13303;text-decoration:underline;">Ver oferta</a>
+            ${routeActionHtml}
+          </div>
         </div>
       `;
 
@@ -1210,7 +1261,33 @@
         .bindPopup(popupHtml);
 
       marker.on('click', () => {
-        desenharLinhaDistancia(lat, lon);
+        if (userCoords && routeInRange) {
+          desenharLinhaDistancia(lat, lon, routeTitle);
+        }
+      });
+
+      marker.on('popupopen', () => {
+        setTimeout(() => {
+          document.querySelectorAll('.vitrine-popup-route-btn').forEach((btn) => {
+            btn.onclick = async () => {
+              const tLat = Number(btn.getAttribute('data-route-lat'));
+              const tLon = Number(btn.getAttribute('data-route-lon'));
+              const tName = btn.getAttribute('data-route-name') || 'Loja';
+              if (!userCoords) {
+                if (typeof obterLocalizacaoComprador === 'function') {
+                  await obterLocalizacaoComprador(true);
+                }
+                if (!userCoords) {
+                  if (typeof mostrarToast === 'function') {
+                    mostrarToast('Ative a sua localização para traçar rota até lojas próximas (10 m a 15 km).', 'info');
+                  }
+                  return;
+                }
+              }
+              await desenharLinhaDistancia(tLat, tLon, tName, true);
+            };
+          });
+        }, 0);
       });
 
       markerByOfferKey.set(`${item.tipo}:${item.id}`, marker);
@@ -1227,7 +1304,7 @@
       if (userCoords) {
         caption.textContent = `${plotCount} ponto(s) físicos no mapa a partir de ${userCoords.label} (raio de ${formatRadiusLabel(effectiveRadiusMeters)}).`;
       } else {
-        caption.textContent = `${plotCount} lojas e imóveis com localização pública no mapa. Ative a sua localização para ver a distância até cada ponto.`;
+        caption.textContent = `${plotCount} lojas e imóveis com localização pública no mapa. Ative a sua localização para ver a rota pelas estradas até cada loja.`;
       }
     }
 
@@ -1244,19 +1321,170 @@
     }
   }
 
-  function desenharLinhaDistancia(targetLat, targetLon) {
-    if (typeof L === 'undefined' || !mainMap || !userCoords) return;
+  function clearVitrineRouteLayers() {
+    if (!mainMap) return;
+    if (mainRouteCasingLine) {
+      mainMap.removeLayer(mainRouteCasingLine);
+      mainRouteCasingLine = null;
+    }
     if (mainDistanceLine) {
       mainMap.removeLayer(mainDistanceLine);
       mainDistanceLine = null;
     }
+    if (mainRouteCalloutMarker) {
+      mainMap.removeLayer(mainRouteCalloutMarker);
+      mainRouteCalloutMarker = null;
+    }
+  }
+
+  async function desenharLinhaDistancia(targetLat, targetLon, targetName = 'Loja', showToastOnReject = false) {
+    if (typeof L === 'undefined' || !mainMap || !userCoords) return;
+    lastVitrineRouteTarget = { lat: targetLat, lon: targetLon, name: targetName };
+    const reqSeq = ++vitrineRouteSeq;
+    const mode = vitrineRouteMode === 'walking' ? 'walking' : 'driving';
+    const maxRouteM = effectiveRadiusMeters != null ? clampRadius(effectiveRadiusMeters) : MAX_RADIUS_M;
+    const distKm = calcularHaversineKm(userCoords.lat, userCoords.lon, targetLat, targetLon);
+    const distM = distKm !== null ? Math.round(distKm * 1000) : Infinity;
+
+    const caption = document.getElementById('map-status-caption');
+    const mapEl = document.getElementById('vitrine-main-map');
+
+    if (distM > maxRouteM || distM > MAX_RADIUS_M) {
+      clearVitrineRouteLayers();
+      if (mapEl) {
+        mapEl.setAttribute('data-route-points', '0');
+        mapEl.setAttribute('data-route-in-range', 'false');
+      }
+      const distLabel = formatarDistancia(distKm) || 'fora do raio';
+      const msg = `${targetName} está a ${distLabel} — só é possível traçar rota para lojas próximas (10 m a ${formatRadiusLabel(maxRouteM)}).`;
+      if (caption) caption.textContent = msg;
+      if (showToastOnReject && typeof mostrarToast === 'function') {
+        mostrarToast(msg, 'warning');
+      }
+      return;
+    }
+
+    if (caption) {
+      caption.textContent = `A traçar rota ${mode === 'walking' ? 'a pé' : 'de carro'} até ${targetName}...`;
+    }
+
+    let routeData = null;
+    let rejectedOutOfRange = false;
+    try {
+      const qs = new URLSearchParams({
+        fromLat: String(userCoords.lat),
+        fromLon: String(userCoords.lon),
+        toLat: String(targetLat),
+        toLon: String(targetLon),
+        mode,
+        radiusMeters: String(maxRouteM),
+      });
+      const resp = await fetch(`${API_BASE_URL}/rotas?${qs.toString()}`);
+      if (resp.ok) {
+        routeData = await resp.json();
+      } else if (resp.status === 422) {
+        const errBody = await resp.json().catch(() => null);
+        if (errBody?.code === 'OUT_OF_RANGE') {
+          rejectedOutOfRange = true;
+          if (caption && errBody.detail) caption.textContent = errBody.detail;
+          if (showToastOnReject && errBody.detail && typeof mostrarToast === 'function') {
+            mostrarToast(errBody.detail, 'warning');
+          }
+        }
+      }
+    } catch {
+      routeData = null;
+    }
+
+    if (reqSeq !== vitrineRouteSeq || !mainMap) return;
+
+    if (rejectedOutOfRange) {
+      clearVitrineRouteLayers();
+      if (mapEl) {
+        mapEl.setAttribute('data-route-points', '0');
+        mapEl.setAttribute('data-route-in-range', 'false');
+      }
+      return;
+    }
+
+    clearVitrineRouteLayers();
+
+    const coords = Array.isArray(routeData?.coordinates) && routeData.coordinates.length >= 2
+      ? routeData.coordinates
+      : [
+          [userCoords.lat, userCoords.lon],
+          [targetLat, targetLon],
+        ];
+    const isFallback = !routeData || Boolean(routeData.fallback) || coords.length < 2;
+    const isWalking = mode === 'walking';
+
+    mainRouteCasingLine = L.polyline(coords, {
+      color: isWalking ? '#1E3A8A' : '#ffffff',
+      weight: isWalking ? 7.5 : 8.5,
+      dashArray: isWalking ? '1 10' : undefined,
+      opacity: isWalking ? 0.85 : 0.94,
+      lineJoin: 'round',
+      lineCap: 'round',
+    }).addTo(mainMap);
+
     mainDistanceLine = L.polyline(
-      [
-        [userCoords.lat, userCoords.lon],
-        [targetLat, targetLon],
-      ],
-      { color: '#005D90', weight: 2.5, dashArray: '6 6' }
+      coords,
+      isWalking
+        ? {
+            color: '#2563EB',
+            weight: 4.5,
+            dashArray: '1 10',
+            opacity: 0.98,
+            lineJoin: 'round',
+            lineCap: 'round',
+          }
+        : {
+            color: isFallback ? '#A13303' : '#1A73E8',
+            weight: 4.5,
+            dashArray: isFallback ? '6 6' : undefined,
+            opacity: 0.96,
+            lineJoin: 'round',
+            lineCap: 'round',
+          }
     ).addTo(mainMap);
+
+    const midPoint = Array.isArray(routeData?.midpoint) && routeData.midpoint.length === 2
+      ? routeData.midpoint
+      : coords[Math.floor(coords.length / 2)];
+    if (midPoint && routeData?.formattedDuration && routeData?.formattedDistance) {
+      const iconName = isWalking ? 'directions_walk' : 'directions_car';
+      const bgColor = isFallback ? '#A13303' : '#1A73E8';
+      mainRouteCalloutMarker = L.marker(midPoint, {
+        interactive: false,
+        zIndexOffset: 900,
+        icon: L.divIcon({
+          className: '',
+          html: `<div style="display:inline-flex;align-items:center;gap:4px;background:${bgColor};color:#ffffff;padding:4px 8px;border-radius:6px;box-shadow:0 3px 10px rgba(15,23,42,0.28);border:1.5px solid #ffffff;white-space:nowrap;font-family:'Red Hat Text',sans-serif;font-size:11px;line-height:1.15;transform:translate(-50%,-120%);">
+            <span class="material-symbols-outlined" style="font-size:14px;">${iconName}</span>
+            <span><strong>${escapeHtml(routeData.formattedDuration)}</strong> · ${escapeHtml(routeData.formattedDistance)}</span>
+          </div>`,
+          iconSize: [0, 0],
+          iconAnchor: [0, 0],
+        }),
+      }).addTo(mainMap);
+    }
+
+    if (mapEl) {
+      mapEl.setAttribute('data-route-points', String(coords.length));
+      mapEl.setAttribute('data-route-mode', mode);
+      mapEl.setAttribute('data-route-in-range', 'true');
+    }
+
+    try {
+      const bounds = mainDistanceLine.getBounds().extend([userCoords.lat, userCoords.lon]).extend([targetLat, targetLon]);
+      mainMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
+    } catch {
+      // ignora
+    }
+
+    if (caption && routeData?.label) {
+      caption.textContent = `Rota até ${targetName} — ${routeData.label}`;
+    }
   }
 
   function focarOfertaNoMapa(tipo, id) {
@@ -1265,10 +1493,21 @@
     if (!marker || !mainMap) return;
     setMapVisible(true);
     const latLng = marker.getLatLng();
-    desenharLinhaDistancia(latLng.lat, latLng.lng);
+    const matched = ofertasFiltradas.find((o) => o.tipo === tipo && Number(o.id) === Number(id));
+    const targetName = matched?.vendedor_nome || matched?.nome || 'Loja';
+
     mainMap.setView(latLng, Math.max(mainMap.getZoom(), 14), { animate: true });
     marker.openPopup();
     document.getElementById('vitrine-map-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+    if (userCoords) {
+      desenharLinhaDistancia(latLng.lat, latLng.lng, targetName, true);
+    } else {
+      const caption = document.getElementById('map-status-caption');
+      if (caption) {
+        caption.textContent = `Ative a sua localização para traçar rota até ${targetName} (apenas lojas entre 10 m e 15 km).`;
+      }
+    }
   }
 
   // ─────────────── RENDERING RESULTS ───────────────

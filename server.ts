@@ -27,6 +27,15 @@ import {
   clampRadiusMeters,
   evaluateOfferGeoAndPrivacy,
 } from './src/utils/vitrineGeo.js';
+import {
+  buildFallbackRoadRoute,
+  buildOsrmUpstreamUrls,
+  evaluateRouteProximity,
+  normalizeRouteMode,
+  parseOsrmRoutePayload,
+  validateRouteCoords,
+  type RoadRouteResult,
+} from './src/utils/roadRouting.js';
 import { resolvePostLoginRedirect } from './src/utils/authRedirect.js';
 import {
   buildAccountBlockedPayload,
@@ -429,6 +438,70 @@ app.get('/api/v1/localidades/reverse', async (req, res) => {
     // Fallback determinístico em Angola quando offline/limitado
   }
   return res.json(parseNominatimAddress(null, lat, lon, knownProvincias, municipiosByProvincia));
+});
+
+const roadRouteCache = new Map<string, { expiresAt: number; result: RoadRouteResult }>();
+
+app.get('/api/v1/rotas', async (req, res) => {
+  const coords = validateRouteCoords(
+    req.query.fromLat,
+    req.query.fromLon,
+    req.query.toLat,
+    req.query.toLon
+  );
+  if (!coords) {
+    return res.status(422).json({ detail: 'Coordenadas de origem e destino inválidas.' });
+  }
+
+  const proximity = evaluateRouteProximity(coords, req.query.radiusMeters);
+  if (!proximity.allowed) {
+    return res.status(422).json({
+      ok: false,
+      code: proximity.code,
+      distanceMeters: proximity.distanceMeters,
+      maxAllowedMeters: proximity.maxAllowedMeters,
+      detail: proximity.detail,
+    });
+  }
+
+  const mode = normalizeRouteMode(req.query.mode);
+  const cacheKey = `${mode}:${coords.fromLat.toFixed(5)},${coords.fromLon.toFixed(5)}->${coords.toLat.toFixed(5)},${coords.toLon.toFixed(5)}`;
+  const cached = roadRouteCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) {
+    return res.json({ ok: true, cached: true, ...cached.result });
+  }
+
+  const urls = buildOsrmUpstreamUrls(coords, mode);
+  for (const upstreamUrl of urls) {
+    try {
+      const resp = await fetch(upstreamUrl, {
+        headers: { 'User-Agent': 'ByClick-Marketplace/1.0' },
+        signal: AbortSignal.timeout(5500),
+      });
+      if (!resp.ok) continue;
+      const json = await resp.json();
+      const provider = upstreamUrl.includes('routing.openstreetmap.de')
+        ? 'routing.openstreetmap.de'
+        : 'router.project-osrm.org';
+      const parsed = parseOsrmRoutePayload(json, mode, provider);
+      if (parsed) {
+        if (roadRouteCache.size >= 300) {
+          const oldestKey = roadRouteCache.keys().next().value;
+          if (oldestKey) roadRouteCache.delete(oldestKey);
+        }
+        roadRouteCache.set(cacheKey, {
+          expiresAt: Date.now() + 10 * 60 * 1000,
+          result: parsed,
+        });
+        return res.json({ ok: true, cached: false, ...parsed });
+      }
+    } catch {
+      // Try next upstream provider or fallback
+    }
+  }
+
+  const fallbackResult = buildFallbackRoadRoute(coords, mode);
+  return res.json({ ok: true, cached: false, ...fallbackResult });
 });
 
 // ─────────────────────────── CATEGORIAS ───────────────────────────
