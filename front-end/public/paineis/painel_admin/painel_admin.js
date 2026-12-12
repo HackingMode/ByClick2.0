@@ -167,7 +167,13 @@ function renderAdminProfileHeader(usuario) {
   const sbInitials = document.getElementById('sidebarAdminInitials');
   const hdInitials = document.getElementById('headerAdminInitials');
   if (sbInitials) sbInitials.textContent = initials;
-  if (hdInitials) hdInitials.textContent = initials;
+  if (hdInitials) {
+    if (usuario.foto_perfil_url) {
+      hdInitials.innerHTML = `<img src="${esc(resolveMediaUrl(usuario.foto_perfil_url))}" alt="Foto do administrador" referrerPolicy="no-referrer" class="w-full h-full object-cover" onerror="this.src='../../favicon.svg';this.className='w-6 h-6 object-contain'">`;
+    } else {
+      hdInitials.innerHTML = '<img src="../../favicon.svg" alt="ByClick" class="w-6 h-6 object-contain">';
+    }
+  }
 
   const sbAvatarWrap = document.getElementById('sidebarAdminAvatarWrap');
   if (sbAvatarWrap && usuario.foto_perfil_url) {
@@ -638,13 +644,28 @@ function renderUsersDirectoryTable() {
           <td class="py-2.5 pr-3">${getCategoriaTag(u.conta_categoria)}</td>
           <td class="py-2.5 pr-3 text-light-on-surface-variant">${esc(loc)}</td>
           <td class="py-2.5 pr-3">${getEstadoTag(u)}</td>
-          <td class="py-2.5 text-right">
-            <button type="button" data-open-user="${u.id}" class="px-3 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:border-light-primary">Gerir</button>
+          <td class="py-2.5 text-right whitespace-nowrap">
+            <div class="inline-flex items-center justify-end gap-1.5">
+              ${
+                u.conta_categoria !== 'admin'
+                  ? `<button type="button" data-toggle-block-user="${u.id}" data-next-ativo="${u.ativo ? 'false' : 'true'}" class="px-2.5 py-1 rounded font-label text-label-sm ${u.ativo ? 'border border-light-error/40 text-light-error hover:bg-light-error-container' : 'bg-success text-on-success hover:opacity-90'}">${u.ativo ? 'Bloquear' : 'Desbloquear'}</button>`
+                  : ''
+              }
+              <button type="button" data-open-user="${u.id}" class="px-3 py-1 rounded border border-light-outline-variant font-label text-label-sm text-light-on-surface hover:border-light-primary">Gerir</button>
+            </div>
           </td>
         </tr>
       `;
     })
     .join('');
+
+  tbody.querySelectorAll('[data-toggle-block-user]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const uid = Number(btn.getAttribute('data-toggle-block-user'));
+      const nextAtivo = btn.getAttribute('data-next-ativo') === 'true';
+      alternarEstadoUtilizador(uid, nextAtivo);
+    });
+  });
 
   tbody.querySelectorAll('[data-open-user]').forEach((btn) => {
     btn.addEventListener('click', () => abrirDetalhesUtilizador(Number(btn.getAttribute('data-open-user'))));

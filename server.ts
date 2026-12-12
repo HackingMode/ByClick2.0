@@ -29,6 +29,11 @@ import {
 } from './src/utils/vitrineGeo.js';
 import { resolvePostLoginRedirect } from './src/utils/authRedirect.js';
 import {
+  buildAccountBlockedPayload,
+  isAccountActive,
+  isListingOwnerActive,
+} from './src/utils/accountBlock.js';
+import {
   buildAdminRatingsSummary,
   buildUserDirectory,
   computeAdminDashboardSummary,
@@ -108,9 +113,12 @@ function authMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
   try {
     const decoded = jwt.verify(token, JWT_SECRET) as { sub: string };
     const userId = Number(decoded.sub);
-    const user = store.utilizadores.find((u) => u.id === userId && u.ativo);
+    const user = store.utilizadores.find((u) => u.id === userId);
     if (!user) {
-      return res.status(401).json({ detail: 'Utilizador não encontrado ou inativo' });
+      return res.status(401).json({ detail: 'Utilizador não encontrado' });
+    }
+    if (!isAccountActive(user)) {
+      return res.status(403).json(buildAccountBlockedPayload(user.email));
     }
     req.user = user;
     return next();
@@ -881,8 +889,8 @@ app.post('/api/v1/auth/login', async (req, res) => {
   if (!user || !bcrypt.compareSync(senha, user.senha_hash)) {
     return res.status(401).json({ detail: 'Credenciais invalidas' });
   }
-  if (!user.ativo) {
-    return res.status(403).json({ detail: 'Conta desativada' });
+  if (!isAccountActive(user)) {
+    return res.status(403).json(buildAccountBlockedPayload(user.email));
   }
 
   user.ultimo_login = new Date().toISOString();
@@ -928,7 +936,11 @@ app.post('/api/v1/auth/firebase', requireAuth, async (req: FirebaseAuthRequest, 
       store.utilizadores.push(localUser);
     } else {
       localUser.uid = dbUser.uid ?? localUser.uid;
+      localUser.ativo = dbUser.ativo;
       localUser.ultimo_login = dbUser.ultimo_login ?? localUser.ultimo_login;
+    }
+    if (!isAccountActive(localUser)) {
+      return res.status(403).json(buildAccountBlockedPayload(localUser.email));
     }
     const payload = { sub: String(localUser.id), tipo: localUser.tipo_utilizador };
     const serializedUser = serializeUser(localUser);
@@ -1138,6 +1150,9 @@ app.post('/api/v1/auth/redefinir-senha', async (req, res) => {
   const ident = String(identificador || '').trim().toLowerCase();
   const user = store.utilizadores.find((u) => u.email.toLowerCase() === ident || u.numero_telefone === ident);
   if (!user) return res.status(400).json({ detail: 'Código inválido ou expirado' });
+  if (!isAccountActive(user)) {
+    return res.status(403).json(buildAccountBlockedPayload(user.email));
+  }
 
   const entry = store.codigosVerificacao.find(
     (c) =>
@@ -1241,6 +1256,7 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
       const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
       const tipoVendedor = loja?.tipo_vendedor === 'empresa' ? 'empresa' : 'individual';
       const dono = donoByLoja(p.vendedor_id);
+      if (!isListingOwnerActive(loja, dono)) continue;
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const cat = store.categorias.find((c) => c.id === p.categoria_id);
       const textoBusca = [
@@ -1311,6 +1327,7 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
       const loja = store.perfisVendedor.find((v) => v.id === s.vendedor_id);
       const tipoVendedor = loja?.tipo_vendedor === 'empresa' ? 'empresa' : 'individual';
       const dono = donoByLoja(s.vendedor_id);
+      if (!isListingOwnerActive(loja, dono)) continue;
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const cat = store.categorias.find((c) => c.id === s.categoria_id);
       const locaisTexto = Array.isArray(s.locais_prestacao)
@@ -1389,6 +1406,7 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
       const loja = store.perfisVendedor.find((v) => v.id === im.vendedor_id);
       const tipoVendedor = loja?.tipo_vendedor === 'empresa' ? 'empresa' : 'individual';
       const dono = donoByLoja(im.vendedor_id);
+      if (!isListingOwnerActive(loja, dono)) continue;
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const textoBusca = [
         im.titulo,
@@ -1482,7 +1500,12 @@ app.get('/api/v1/produtos', (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
   const ordenar = String(req.query.ordenar || '');
 
-  let list = store.produtos.filter((p) => p.ativo);
+  let list = store.produtos.filter((p) => {
+    if (!p.ativo) return false;
+    const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
+    const dono = donoByLoja(p.vendedor_id);
+    return isListingOwnerActive(loja, dono);
+  });
   if (categoriaId) list = list.filter((p) => p.categoria_id === categoriaId);
   if (vendedorId) list = list.filter((p) => p.vendedor_id === vendedorId);
   if (q) {
@@ -1639,7 +1662,12 @@ app.get('/api/v1/servicos', (req, res) => {
   const q = String(req.query.q || '').trim().toLowerCase();
   const ordenar = String(req.query.ordenar || '');
 
-  let list = store.servicos.filter((s) => s.ativo);
+  let list = store.servicos.filter((s) => {
+    if (!s.ativo) return false;
+    const loja = store.perfisVendedor.find((v) => v.id === s.vendedor_id);
+    const dono = donoByLoja(s.vendedor_id);
+    return isListingOwnerActive(loja, dono);
+  });
   if (categoriaId) list = list.filter((s) => s.categoria_id === categoriaId);
   if (q) {
     list = list.filter(
@@ -2685,6 +2713,9 @@ app.patch('/api/v1/admin/utilizadores/:id/estado', authMiddleware, async (req: A
   if (target.id === req.user!.id) {
     return res.status(400).json({ detail: 'Não pode bloquear a sua própria conta de administrador' });
   }
+  if (target.tipo_utilizador === 'admin' && !req.body?.ativo) {
+    return res.status(400).json({ detail: 'Não é permitido bloquear contas de administrador' });
+  }
   const ativo = Boolean(req.body?.ativo);
   target.ativo = ativo;
   await dbUpdateUtilizador(target.id, { ativo });
@@ -2710,9 +2741,10 @@ app.patch('/api/v1/admin/vendedores/:id/verificacao', authMiddleware, async (req
     return res.status(404).json({ detail: 'Perfil de vendedor/empresa não encontrado' });
   }
 
+  const dono = store.utilizadores.find((u) => u.id === perfil.utilizador_id);
   const aprovado = req.body?.verificado !== false;
   perfil.verificado = aprovado;
-  if (aprovado) perfil.ativo = true;
+  if (aprovado && (!dono || isAccountActive(dono))) perfil.ativo = true;
 
   await dbUpdatePerfilVendedor(perfil.id, {
     verificado: perfil.verificado,
@@ -2864,7 +2896,12 @@ app.get('/api/v1/imoveis', (req, res) => {
   const limit = Number(req.query.limit || 50);
   const skip = Number(req.query.skip || 0);
 
-  let list = store.imoveis.filter((i) => i.ativo);
+  let list = store.imoveis.filter((i) => {
+    if (!i.ativo) return false;
+    const loja = store.perfisVendedor.find((v) => v.id === i.vendedor_id);
+    const dono = donoByLoja(i.vendedor_id);
+    return isListingOwnerActive(loja, dono);
+  });
   if (vendedorId) list = list.filter((i) => i.vendedor_id === vendedorId);
   if (tipoNegocio) list = list.filter((i) => i.finalidade === tipoNegocio);
   if (tipoImovel) list = list.filter((i) => i.tipo_imovel === tipoImovel);

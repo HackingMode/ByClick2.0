@@ -102,6 +102,28 @@
           </button>
 
           <div id="formError" style="display:none;" class="rounded border border-light-error/30 bg-light-error-container text-light-on-error-container px-3 py-2 font-body text-body-sm text-center"></div>
+
+          <div id="blockedAccountNotice" role="alert" class="hidden rounded-md border border-light-error/40 bg-light-error-container text-light-on-error-container p-gutter-md flex flex-col gap-gutter-sm">
+            <div class="flex items-start gap-2">
+              <span class="material-symbols-outlined text-title-lg text-light-error shrink-0" aria-hidden="true">gpp_bad</span>
+              <div class="flex flex-col gap-1 min-w-0">
+                <strong class="font-headline text-title-md text-light-on-error-container">Conta Bloqueada</strong>
+                <p id="blockedAccountMessage" class="font-body text-body-sm text-light-on-error-container text-pretty">
+                  A sua conta foi bloqueada por violar as políticas de privacidade ou de utilização da plataforma ByClick. Permanecerá bloqueada até ser desbloqueada pelo administrador.
+                </p>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-light-error/20 flex flex-col gap-2">
+              <div class="flex items-center justify-between gap-2 font-body text-body-sm">
+                <span class="text-light-on-error-container">WhatsApp da ByClick:</span>
+                <strong id="blockedWhatsappNumber" class="font-mono text-label-md text-light-on-error-container">+244 928 144 032</strong>
+              </div>
+              <a id="btnBlockedWhatsapp" href="https://wa.me/244928144032" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-2 px-gutter-md py-2.5 min-h-10 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">chat</span>
+                <span>Contactar no WhatsApp para Recuperar Conta</span>
+              </a>
+            </div>
+          </div>
         </form>
 
         <p class="text-center font-body text-body-md text-light-on-surface-variant">
@@ -117,8 +139,8 @@
     </footer>
   </div>
 
-  <script src="../js/api.js?v=20261210"></script>
+  <script src="../js/api.js?v=20261212"></script>
   <script src="../js/toast.js"></script>
-  <script src="../js/login.js?v=20261210"></script>
+  <script src="../js/login.js?v=20261212"></script>
 </body>
 </html>

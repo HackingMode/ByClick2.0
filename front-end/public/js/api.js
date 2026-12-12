@@ -54,9 +54,29 @@ function respostaErro(error) {
   return {
     success: false,
     error: extrairMensagemErro(error),
+    code: error.data?.code || null,
+    support_whatsapp: error.data?.support_whatsapp || null,
+    support_whatsapp_display: error.data?.support_whatsapp_display || null,
+    support_whatsapp_url: error.data?.support_whatsapp_url || null,
     details: error.data,
     status: error.status
   };
+}
+
+function resolveLoginRedirectUrl() {
+  const path = window.location.pathname;
+  if (path.includes('/paineis/')) return '../../login/?blocked=1';
+  if (
+    path.includes('/vitrine/') ||
+    path.includes('/explorar/') ||
+    path.includes('/produto/') ||
+    path.includes('/servico/') ||
+    path.includes('/imovel/') ||
+    path.includes('/checkout/')
+  ) {
+    return '../login/?blocked=1';
+  }
+  return '/login/?blocked=1';
 }
 
 async function apiCall(method, endpoint, data = null) {
@@ -89,6 +109,26 @@ async function apiCall(method, endpoint, data = null) {
     }
 
     if (!response.ok) {
+      if (
+        response.status === 403 &&
+        result?.code === 'ACCOUNT_BLOCKED' &&
+        !endpoint.startsWith('/auth/login') &&
+        !endpoint.startsWith('/auth/firebase')
+      ) {
+        localStorage.removeItem('access_token');
+        localStorage.removeItem('refresh_token');
+        localStorage.removeItem('token_type');
+        localStorage.removeItem('login_timestamp');
+        localStorage.removeItem('usuario');
+        try {
+          sessionStorage.setItem('byclick_blocked_notice', JSON.stringify(result));
+        } catch (_) {
+          // ignore storage quota errors
+        }
+        if (!window.location.pathname.includes('/login')) {
+          window.location.href = resolveLoginRedirectUrl();
+        }
+      }
       throw {
         status: response.status,
         message: result?.detail || `Erro na requisição (${response.status})`,
@@ -353,10 +393,7 @@ async function login(identificador, senha) {
       data: response
     };
   } catch (error) {
-    return {
-      success: false,
-      error: error.message
-    };
+    return respostaErro(error);
   }
 }
 

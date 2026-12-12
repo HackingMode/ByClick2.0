@@ -7,6 +7,51 @@ document.addEventListener('DOMContentLoaded', function() {
   const identificadorInput = document.getElementById('identificador');
   const senhaInput = document.getElementById('senha');
   const lembrarCheckbox = document.getElementById('lembrar');
+  const blockedNoticeEl = document.getElementById('blockedAccountNotice');
+  const blockedMessageEl = document.getElementById('blockedAccountMessage');
+  const blockedWhatsappNumberEl = document.getElementById('blockedWhatsappNumber');
+  const blockedWhatsappBtn = document.getElementById('btnBlockedWhatsapp');
+
+  function exibirNotificacaoContaBloqueada(dados) {
+    if (!blockedNoticeEl) return;
+    const msg =
+      dados?.error ||
+      dados?.detail ||
+      'A sua conta foi bloqueada por violar as políticas de privacidade ou de utilização da plataforma ByClick. Permanecerá bloqueada até ser desbloqueada pelo administrador.';
+    const wppDisplay = dados?.support_whatsapp_display || '+244 928 144 032';
+    const rawUrl = String(dados?.support_whatsapp_url || '');
+    const safeUrl = rawUrl.startsWith('https://wa.me/')
+      ? rawUrl
+      : 'https://wa.me/244928144032';
+
+    if (blockedMessageEl) blockedMessageEl.textContent = msg;
+    if (blockedWhatsappNumberEl) blockedWhatsappNumberEl.textContent = wppDisplay;
+    if (blockedWhatsappBtn) blockedWhatsappBtn.href = safeUrl;
+
+    blockedNoticeEl.classList.remove('hidden');
+    const formErrorDiv = document.getElementById('formError');
+    if (formErrorDiv) {
+      formErrorDiv.textContent = '';
+      formErrorDiv.style.display = 'none';
+    }
+  }
+
+  function ocultarNotificacaoContaBloqueada() {
+    if (blockedNoticeEl) blockedNoticeEl.classList.add('hidden');
+  }
+
+  // Exibir aviso se uma sessão ativa foi terminada por bloqueio do administrador
+  try {
+    const blockedRaw = sessionStorage.getItem('byclick_blocked_notice');
+    if (blockedRaw) {
+      const parsed = JSON.parse(blockedRaw);
+      exibirNotificacaoContaBloqueada(parsed);
+      mostrarToast(parsed.detail || 'A sua conta foi bloqueada pela administração.', 'error');
+      sessionStorage.removeItem('byclick_blocked_notice');
+    }
+  } catch (_) {
+    // ignorar armazenamento indisponível
+  }
 
   // Preencher dados se "manter-me ligado" foi marcado
   if (localStorage.getItem('lembrar_login')) {
@@ -56,6 +101,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const formErrorDiv = document.getElementById('formError');
     formErrorDiv.textContent = '';
     formErrorDiv.style.display = 'none';
+    ocultarNotificacaoContaBloqueada();
 
     // Validar campos
     let temErros = false;
@@ -139,6 +185,12 @@ document.addEventListener('DOMContentLoaded', function() {
         setTimeout(() => {
           window.location.href = redirecionamento;
         }, 600);
+      } else if (resultado.code === 'ACCOUNT_BLOCKED' || resultado.status === 403) {
+        exibirNotificacaoContaBloqueada(resultado);
+        mostrarToast(
+          'Conta bloqueada por violar as políticas da plataforma. Contacte a ByClick pelo WhatsApp.',
+          'error'
+        );
       } else {
         const mensagem = resultado.error === 'Credenciais invalidas'
           ? 'Email/telefone ou senha incorretos'
