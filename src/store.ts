@@ -4,6 +4,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ANGOLA_PROVINCIAS } from './data/angolaDivisao.js';
+import { ensureAdminInMemoryStore } from './db/adminSeed.js';
 
 export { ANGOLA_PROVINCIAS };
 
@@ -610,6 +611,7 @@ class Store {
     };
 
     this.utilizadores.push(uCompradorDemo, uVendedorDemo, uEmpresaTeste, uAdminTeste, uEmpresaLuanda);
+    ensureAdminInMemoryStore(this);
 
     this.enderecos.push(
       {

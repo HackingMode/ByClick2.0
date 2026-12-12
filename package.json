@@ -9,6 +9,8 @@
     "build:css": "node scripts/sync-local-assets.mjs",
     "db:push": "drizzle-kit push --config=src/db/drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config=src/db/drizzle.config.ts",
+    "db:seed-admin": "tsx src/db/seedAdmin.ts",
+    "db:update": "drizzle-kit push --config=src/db/drizzle.config.ts && tsx src/db/seedAdmin.ts",
     "start": "tsx server.ts",
     "lint": "tsc --noEmit"
   },

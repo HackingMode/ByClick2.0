@@ -6,22 +6,35 @@ declare global {
   var _postgresPool: Pool | undefined;
 }
 
+function getSqlCredentials() {
+  return {
+    host: process.env.SQL_HOST,
+    port: Number(process.env.SQL_PORT || 5432),
+    user: process.env.SQL_USER || process.env.SQL_ADMIN_USER,
+    password: process.env.SQL_PASSWORD ?? process.env.SQL_ADMIN_PASSWORD,
+    database: process.env.SQL_DB_NAME,
+  };
+}
+
 export function hasSqlConfig(): boolean {
+  const creds = getSqlCredentials();
   return Boolean(
-    process.env.SQL_HOST &&
-      process.env.SQL_USER &&
-      process.env.SQL_PASSWORD !== undefined &&
-      process.env.SQL_DB_NAME,
+    creds.host &&
+      creds.user &&
+      creds.password !== undefined &&
+      creds.database,
   );
 }
 
 export const createPool = () => {
   if (!global._postgresPool) {
+    const creds = getSqlCredentials();
     global._postgresPool = new Pool({
-      host: process.env.SQL_HOST,
-      user: process.env.SQL_USER,
-      password: process.env.SQL_PASSWORD,
-      database: process.env.SQL_DB_NAME,
+      host: creds.host,
+      port: creds.port,
+      user: creds.user,
+      password: creds.password,
+      database: creds.database,
       max: 10,
       connectionTimeoutMillis: 15000,
     });

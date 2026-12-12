@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db, hasSqlConfig } from './index.js';
+import { ensureAdminInPostgres } from './adminSeed.js';
 import {
   avaliacoes,
   categorias,
@@ -194,6 +195,7 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
 
   const existingUsers = await db.select().from(utilizadores);
   if (existingUsers.length > 0) {
+    await ensureAdminInPostgres();
     return;
   }
 
