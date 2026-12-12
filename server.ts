@@ -29,6 +29,7 @@ import {
 } from './src/utils/vitrineGeo.js';
 import { resolvePostLoginRedirect } from './src/utils/authRedirect.js';
 import {
+  buildAdminRatingsSummary,
   buildUserDirectory,
   computeAdminDashboardSummary,
   type AdminChartPeriod,
@@ -2644,18 +2645,14 @@ app.get('/api/v1/admin/dashboard', authMiddleware, (req: AuthRequest, res) => {
     });
   }
 
-  const mapPoints = directory
-    .filter((u) => u.endereco?.latitude != null && u.endereco?.longitude != null)
-    .map((u) => ({
-      id: u.id,
-      nome: u.perfil_vendedor?.nome_loja || u.nome_completo,
-      categoria: u.conta_categoria,
-      provincia: u.endereco!.provincia,
-      municipio: u.endereco!.municipio,
-      lat: u.endereco!.latitude!,
-      lon: u.endereco!.longitude!,
-      verificado: u.perfil_vendedor?.verificado ?? true,
-    }));
+  const avaliacoesResumo = buildAdminRatingsSummary({
+    utilizadores: store.utilizadores,
+    perfisVendedor: store.perfisVendedor,
+    produtos: store.produtos,
+    servicos: store.servicos,
+    imoveis: store.imoveis,
+    avaliacoes: store.avaliacoes,
+  });
 
   return res.json({
     summary,
@@ -2663,7 +2660,8 @@ app.get('/api/v1/admin/dashboard', authMiddleware, (req: AuthRequest, res) => {
     lojasPendentes,
     alertas: alertas.slice(0, 6),
     denuncias: adminDenunciasQueue,
-    mapPoints,
+    mapPoints: summary.mapPoints,
+    avaliacoesResumo,
   });
 });
 

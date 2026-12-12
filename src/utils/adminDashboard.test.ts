@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildAdminCsvReport,
+  buildAdminRatingsSummary,
   buildUserDirectory,
   computeAdminDashboardSummary,
   filterAdminUsers,
@@ -101,7 +102,7 @@ const sampleEnderecos: Endereco[] = [
   },
 ];
 
-test('computeAdminDashboardSummary calculates KPIs, distributions, and provinces accurately', () => {
+test('computeAdminDashboardSummary tracks clientes/vendedores/empresas series and counts only stores/companies per province', () => {
   const summary = computeAdminDashboardSummary({
     utilizadores: sampleUsers,
     perfisVendedor: samplePerfis,
@@ -109,7 +110,7 @@ test('computeAdminDashboardSummary calculates KPIs, distributions, and provinces
     produtos: [],
     servicos: [],
     imoveis: [],
-    avaliacoes: [{ id: 1, avaliador_id: 1, vendedor_id: 10, nota: 5, criado_em: '2026-12-10T10:00:00.000Z' }],
+    avaliacoes: [],
     notificacoes: [],
     periodo: '30d',
     now: new Date('2026-12-12T12:00:00.000Z'),
@@ -119,14 +120,59 @@ test('computeAdminDashboardSummary calculates KPIs, distributions, and provinces
   assert.equal(summary.kpis.lojasAtivas, 2);
   assert.equal(summary.kpis.empresasCadastradas, 1);
   assert.equal(summary.kpis.registrosPendentes, 1);
-  assert.equal(summary.kpis.avaliacaoMedia, 5);
-  assert.equal(summary.distribuicaoContas.clientes, 1);
-  assert.equal(summary.distribuicaoContas.vendedores, 1);
-  assert.equal(summary.distribuicaoContas.empresas, 1);
-  assert.equal(summary.provinciasAtividade[0].nome, 'Luanda');
-  assert.equal(summary.provinciasAtividade[0].total, 2);
+
+  // Provincias atividade must count ONLY stores/companies (1 in Luanda, 1 in Benguela = 50% each), excluding comprador in Luanda
+  assert.equal(summary.provinciasAtividade.length, 2);
+  assert.equal(summary.provinciasAtividade[0].total, 1);
+  assert.equal(summary.provinciasAtividade[0].percent, 50);
+  assert.equal(summary.mapPoints.length, 2);
+
+  // Series tracks clientes, vendedores, empresas separately
   assert.equal(summary.series.labels.length, 6);
-  assert.equal(summary.series.utilizadores[5], 3);
+  assert.equal(summary.series.clientes[5], 1);
+  assert.equal(summary.series.vendedores[5], 1);
+  assert.equal(summary.series.empresas[5], 1);
+});
+
+test('buildAdminRatingsSummary separates ratings across empresas, lojas, produtos, servicos, and imoveis', () => {
+  const ratings = buildAdminRatingsSummary({
+    utilizadores: sampleUsers,
+    perfisVendedor: samplePerfis,
+    produtos: [
+      {
+        id: 50,
+        vendedor_id: 10,
+        nome: 'Portátil X',
+        preco: 250000,
+        stock: 3,
+        ativo: true,
+        destaque: false,
+        avaliacao_media: 4.7,
+        total_avaliacoes: 4,
+        criado_em: '2026-12-06T10:00:00.000Z',
+        imagens: [],
+      },
+    ],
+    servicos: [],
+    imoveis: [],
+    avaliacoes: [
+      {
+        id: 1,
+        avaliador_id: 1,
+        vendedor_id: 10,
+        produto_id: 50,
+        nota: 5,
+        comentario: 'Excelente produto',
+        criado_em: '2026-12-10T10:00:00.000Z',
+      },
+    ],
+  });
+
+  assert.equal(ratings.empresas.length, 1);
+  assert.equal(ratings.lojas.length, 1);
+  assert.equal(ratings.produtos.length, 1);
+  assert.equal(ratings.comentarios.length, 1);
+  assert.equal(ratings.comentarios[0].alvo_categoria, 'produto');
 });
 
 test('buildUserDirectory and filterAdminUsers filter by query, category, and pending status', () => {

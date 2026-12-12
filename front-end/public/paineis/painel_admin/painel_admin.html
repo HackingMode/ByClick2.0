@@ -109,6 +109,11 @@
             <span class="truncate">Gestão de Empresas</span>
           </button>
 
+          <button type="button" data-nav-view="avaliacoes" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors whitespace-nowrap">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">star</span>
+            <span class="truncate">Avaliações</span>
+          </button>
+
           <button type="button" data-nav-view="registros" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors whitespace-nowrap">
             <span class="flex items-center gap-gutter-sm min-w-0">
               <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">description</span>
@@ -193,17 +198,17 @@
       <!-- ==================== VIEW: PAINEL INICIAL ==================== -->
       <main id="view-painel" class="admin-view flex-1 p-gutter-md lg:p-gutter-lg flex flex-col gap-gutter-lg max-w-[1280px] w-full mx-auto">
 
-        <!-- Top 5 KPI Cards -->
-        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-gutter-sm items-stretch" aria-label="Indicadores principais">
+        <!-- Top 4 KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch" aria-label="Indicadores principais">
           <!-- KPI 1 -->
-          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm flex items-center gap-gutter-sm">
-            <span class="w-9 h-9 shrink-0 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">groups</span>
             </span>
             <div class="flex flex-col min-w-0">
               <span class="font-body text-body-sm text-light-on-surface-variant truncate">Total de Utilizadores</span>
               <div class="flex items-center gap-1.5">
-                <span id="kpiTotalUsers" class="font-mono text-title-md text-light-on-surface tabular-nums">0</span>
+                <span id="kpiTotalUsers" class="font-mono text-title-lg text-light-on-surface tabular-nums">0</span>
                 <span id="kpiUsersGrowth" class="font-mono text-label-sm text-success tabular-nums">+0%</span>
               </div>
               <span class="font-body text-body-sm text-light-on-surface-variant">contas registadas</span>
@@ -211,14 +216,14 @@
           </div>
 
           <!-- KPI 2 -->
-          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm flex items-center gap-gutter-sm">
-            <span class="w-9 h-9 shrink-0 rounded-full bg-light-tertiary-container text-light-tertiary flex items-center justify-center">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-light-tertiary-container text-light-tertiary flex items-center justify-center">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">storefront</span>
             </span>
             <div class="flex flex-col min-w-0">
               <span class="font-body text-body-sm text-light-on-surface-variant truncate">Lojas Ativas</span>
               <div class="flex items-center gap-1.5">
-                <span id="kpiActiveStores" class="font-mono text-title-md text-light-on-surface tabular-nums">0</span>
+                <span id="kpiActiveStores" class="font-mono text-title-lg text-light-on-surface tabular-nums">0</span>
                 <span class="font-mono text-label-sm text-success tabular-nums">Ativas</span>
               </div>
               <span class="font-body text-body-sm text-light-on-surface-variant">vendedores e empresas</span>
@@ -226,14 +231,14 @@
           </div>
 
           <!-- KPI 3 -->
-          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm flex items-center gap-gutter-sm">
-            <span class="w-9 h-9 shrink-0 rounded-full bg-light-secondary-container text-light-secondary flex items-center justify-center">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-light-secondary-container text-light-secondary flex items-center justify-center">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">apartment</span>
             </span>
             <div class="flex flex-col min-w-0">
               <span class="font-body text-body-sm text-light-on-surface-variant truncate">Empresas Cadastradas</span>
               <div class="flex items-center gap-1.5">
-                <span id="kpiCompanies" class="font-mono text-title-md text-light-on-surface tabular-nums">0</span>
+                <span id="kpiCompanies" class="font-mono text-title-lg text-light-on-surface tabular-nums">0</span>
                 <span class="font-mono text-label-sm text-light-tertiary tabular-nums">B2B</span>
               </div>
               <span class="font-body text-body-sm text-light-on-surface-variant">contas empresariais</span>
@@ -241,32 +246,17 @@
           </div>
 
           <!-- KPI 4 -->
-          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm flex items-center gap-gutter-sm">
-            <span class="w-9 h-9 shrink-0 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <span class="w-10 h-10 shrink-0 rounded-full bg-success-container text-on-success-container flex items-center justify-center">
               <span class="material-symbols-outlined text-title-md" aria-hidden="true">fact_check</span>
             </span>
             <div class="flex flex-col min-w-0">
               <span class="font-body text-body-sm text-light-on-surface-variant truncate">Registros Pendentes</span>
               <div class="flex items-center gap-1.5">
-                <span id="kpiPendingRegs" class="font-mono text-title-md text-light-on-surface tabular-nums">0</span>
+                <span id="kpiPendingRegs" class="font-mono text-title-lg text-light-on-surface tabular-nums">0</span>
                 <span id="kpiPendingLabel" class="font-mono text-label-sm text-accent-ochre tabular-nums">Fila</span>
               </div>
               <span class="font-body text-body-sm text-light-on-surface-variant">aguardando aprovação</span>
-            </div>
-          </div>
-
-          <!-- KPI 5 -->
-          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-sm flex items-center gap-gutter-sm">
-            <span class="w-9 h-9 shrink-0 rounded-full bg-warning-container text-on-warning-container flex items-center justify-center">
-              <span class="material-symbols-outlined text-title-md" aria-hidden="true">star</span>
-            </span>
-            <div class="flex flex-col min-w-0">
-              <span class="font-body text-body-sm text-light-on-surface-variant truncate">Avaliação Média</span>
-              <div class="flex items-center gap-1.5">
-                <span id="kpiAvgRating" class="font-mono text-title-md text-light-on-surface tabular-nums">4.8</span>
-                <span class="font-mono text-label-sm text-accent-ochre tabular-nums">/ 5.0</span>
-              </div>
-              <span id="kpiRatingsCount" class="font-body text-body-sm text-light-on-surface-variant">0 avaliações</span>
             </div>
           </div>
         </section>
@@ -282,24 +272,33 @@
                 <h2 class="font-headline text-title-lg text-light-on-surface">Visão Geral da Plataforma</h2>
               </div>
 
-              <div class="flex items-center gap-1" role="tablist" aria-label="Período">
-                <button type="button" data-period="7d" class="period-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low whitespace-nowrap">7 dias</button>
-                <button type="button" data-period="30d" class="period-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap">30 dias</button>
-                <button type="button" data-period="90d" class="period-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low whitespace-nowrap">90 dias</button>
-                <button type="button" data-period="1y" class="period-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low whitespace-nowrap">1 ano</button>
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <div class="flex items-center gap-1 p-0.5 rounded bg-light-surface-container" role="group" aria-label="Tipo de gráfico">
+                  <button type="button" data-chart-mode="line" class="chart-mode-btn px-2.5 py-1 rounded bg-light-surface text-light-on-surface shadow-sm font-label text-label-sm whitespace-nowrap">Polígono</button>
+                  <button type="button" data-chart-mode="bar" class="chart-mode-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant whitespace-nowrap">Barras</button>
+                </div>
+
+                <div class="flex items-center gap-1" role="tablist" aria-label="Período">
+                  <button type="button" data-period="7d" class="period-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low whitespace-nowrap">7 dias</button>
+                  <button type="button" data-period="30d" class="period-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap">30 dias</button>
+                  <button type="button" data-period="90d" class="period-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low whitespace-nowrap">90 dias</button>
+                  <button type="button" data-period="1y" class="period-btn px-2.5 py-1 rounded font-label text-label-sm text-light-on-surface-variant hover:bg-light-surface-container-low whitespace-nowrap">1 ano</button>
+                </div>
               </div>
             </div>
 
             <div class="grid grid-cols-1 md:grid-cols-12 gap-gutter-md items-center flex-1">
-              <!-- Multi-line Chart -->
+              <!-- Growth Frequency Polygon / Bar Chart -->
               <div class="md:col-span-7 flex flex-col gap-gutter-xs">
                 <div class="flex flex-wrap items-center gap-gutter-md font-label text-label-sm text-light-on-surface">
-                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-light-primary"></span> Utilizadores</span>
-                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-light-tertiary"></span> Lojas</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-light-primary"></span> Clientes</span>
+                  <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-light-tertiary"></span> Vendedores</span>
                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-light-secondary"></span> Empresas</span>
                 </div>
 
-                <svg id="overviewLineChartSvg" viewBox="0 0 380 165" class="w-full h-44" role="img" aria-label="Crescimento de utilizadores, lojas e empresas"></svg>
+                <div class="relative h-48 w-full">
+                  <canvas id="overviewGrowthChart" aria-label="Crescimento de clientes, vendedores e empresas"></canvas>
+                </div>
               </div>
 
               <!-- Donut Chart -->
@@ -345,19 +344,20 @@
               </select>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-center flex-1">
-              <!-- Stylized Crisp Interactive Angola Map SVG -->
-              <div class="sm:col-span-6 relative rounded border border-light-outline-variant overflow-hidden h-44 bg-light-surface-container-low flex items-center justify-center p-2">
-                <svg id="angolaSvgMap" viewBox="0 0 220 220" class="w-full h-full" role="img" aria-label="Mapa de atividade por província em Angola">
-                  <path d="M58,18 L72,14 L76,30 L64,34 Z" fill="#E9ECF1" stroke="#717C8E" stroke-width="1.4" />
-                  <path d="M72,38 L108,34 L132,44 L168,46 L186,74 L176,104 L196,120 L182,158 L194,198 L142,196 L112,188 L74,192 L48,176 L56,142 L66,104 L62,72 Z" fill="#FFFFFF" stroke="#717C8E" stroke-width="1.5" />
-                  <g id="angolaMapPins"></g>
-                </svg>
-                <span id="mapSelectedLabel" class="absolute bottom-1.5 left-2 font-mono text-label-sm text-light-on-surface-variant bg-light-surface/90 px-1.5 py-0.5 rounded border border-light-outline-variant">Angola · 21 Províncias</span>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-gutter-md items-stretch flex-1">
+              <!-- OpenStreetMap (Leaflet) showing all of Angola with Companies & Stores -->
+              <div class="sm:col-span-7 relative rounded border border-light-outline-variant overflow-hidden min-h-[220px] bg-light-surface-container-low">
+                <div id="activityLeafletMap" class="w-full h-full min-h-[220px] z-10" aria-label="Mapa OpenStreetMap de Angola com lojas e empresas"></div>
               </div>
 
-              <div id="provinciasProgressList" class="sm:col-span-6 flex flex-col gap-gutter-sm">
-                <div class="font-body text-body-sm text-light-on-surface-variant">A carregar distribuição...</div>
+              <div class="sm:col-span-5 flex flex-col justify-between gap-gutter-sm">
+                <div id="provinciasProgressList" class="flex flex-col gap-gutter-sm">
+                  <div class="font-body text-body-sm text-light-on-surface-variant">A carregar lojas por província...</div>
+                </div>
+                <div id="mapLegendSummary" class="pt-2 border-t border-light-outline-variant flex flex-wrap items-center gap-3 font-body text-body-sm text-light-on-surface-variant">
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-light-secondary"></span> Empresas</span>
+                  <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span> Lojas</span>
+                </div>
               </div>
             </div>
           </div>
@@ -560,6 +560,30 @@
               </tr>
             </thead>
             <tbody id="tabelaEmpresasAdmin" class="divide-y divide-light-outline-variant font-body text-body-sm"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ==================== VIEW: AVALIAÇÕES (EMPRESAS, PRODUTOS, SERVIÇOS E IMÓVEIS) ==================== -->
+      <section id="view-avaliacoes" class="admin-view hidden flex-1 p-gutter-md lg:p-gutter-lg flex-col gap-gutter-lg max-w-[1280px] w-full mx-auto">
+        <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+          <div>
+            <h2 class="font-headline text-headline-sm text-light-on-surface">Avaliações de Empresas, Produtos, Serviços e Imóveis</h2>
+            <p class="font-body text-body-md text-light-on-surface-variant">Monitorize a reputação e notas atribuídas pelos clientes a cada loja, produto, serviço e imóvel publicado.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1 p-1 rounded bg-light-surface-container">
+            <button type="button" data-rating-tab="empresas" class="rating-tab-btn px-3 py-1.5 rounded bg-light-surface text-light-on-surface shadow-sm font-label text-label-sm">Empresas &amp; Lojas</button>
+            <button type="button" data-rating-tab="produtos" class="rating-tab-btn px-3 py-1.5 rounded text-light-on-surface-variant font-label text-label-sm">Produtos</button>
+            <button type="button" data-rating-tab="servicos" class="rating-tab-btn px-3 py-1.5 rounded text-light-on-surface-variant font-label text-label-sm">Serviços</button>
+            <button type="button" data-rating-tab="imoveis" class="rating-tab-btn px-3 py-1.5 rounded text-light-on-surface-variant font-label text-label-sm">Imóveis</button>
+            <button type="button" data-rating-tab="comentarios" class="rating-tab-btn px-3 py-1.5 rounded text-light-on-surface-variant font-label text-label-sm">Comentários</button>
+          </div>
+        </div>
+
+        <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead id="avaliacoesTableHead"></thead>
+            <tbody id="avaliacoesTableBody" class="divide-y divide-light-outline-variant font-body text-body-sm"></tbody>
           </table>
         </div>
       </section>
@@ -783,6 +807,7 @@
   </div>
 
   <div id="toast-container"></div>
+  <script src="../../vendor/chartjs/chart.umd.min.js"></script>
   <script src="../../vendor/leaflet/leaflet.js"></script>
   <script src="../../js/api.js"></script>
   <script src="../../js/toast.js"></script>

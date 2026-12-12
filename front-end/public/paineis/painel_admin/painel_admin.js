@@ -4,9 +4,16 @@
  * com gráficos SVG dinâmicos, mapa de províncias, moderação, aprovação documental e exportação CSV.
  */
 
+const ANGOLA_BOUNDS = [
+  [-18.05, 11.6],
+  [-4.35, 24.1],
+];
+
 const adminState = {
   usuario: null,
   periodo: '30d',
+  chartMode: 'line',
+  ratingTab: 'empresas',
   provinciaSelecionada: '',
   regFilter: 'pendentes',
   activeView: 'painel',
@@ -14,6 +21,9 @@ const adminState = {
   utilizadores: [],
   denuncias: [],
   selectedDocUserId: null,
+  growthChart: null,
+  activityLeafletMap: null,
+  activityMarkersLayer: null,
   leafletMap: null,
   leafletMarkersLayer: null,
 };
@@ -94,6 +104,7 @@ const VIEW_META = {
   utilizadores: { title: 'Gestão de Utilizadores', sub: 'Contas, permissões e bloqueios' },
   lojas: { title: 'Gestão de Lojas', sub: 'Lojas individuais e empresariais' },
   empresas: { title: 'Gestão de Empresas', sub: 'NIF, certidão comercial e verificação' },
+  avaliacoes: { title: 'Avaliações e Reputação', sub: 'Empresas, lojas, produtos, serviços e imóveis' },
   registros: { title: 'Registros e Documentos', sub: 'Aprovação documental de vendedores' },
   localizacoes: { title: 'Localizações em Angola', sub: 'Distribuição geográfica de atividade' },
   denuncias: { title: 'Central de Denúncias', sub: 'Moderação e segurança da plataforma' },
@@ -130,8 +141,14 @@ function switchView(viewName) {
   if (titleEl) titleEl.textContent = meta.title;
   if (subEl) subEl.textContent = meta.sub;
 
+  if (viewName === 'painel') {
+    setTimeout(() => adminState.activityLeafletMap?.invalidateSize(), 80);
+  }
   if (viewName === 'localizacoes') {
     setTimeout(renderLeafletLocationsMap, 80);
+  }
+  if (viewName === 'avaliacoes') {
+    renderRatingsView();
   }
 
   closeMobileSidebar();
@@ -168,58 +185,122 @@ function renderAdminProfileHeader(usuario) {
   if (editTelefone) editTelefone.value = usuario.numero_telefone || '';
 }
 
-function renderOverviewLineChart(series) {
-  const svg = document.getElementById('overviewLineChartSvg');
-  if (!svg || !series) return;
+function renderOverviewGrowthChart(series) {
+  const canvas = document.getElementById('overviewGrowthChart');
+  if (!canvas || !series || typeof Chart === 'undefined') return;
 
-  const maxRaw = Math.max(
-    4,
-    ...(series.utilizadores || []),
-    ...(series.lojas || []),
-    ...(series.empresas || [])
-  );
-  const maxY = Math.ceil(maxRaw / 4) * 4;
-  const xStart = 38;
-  const xEnd = 364;
-  const yTop = 18;
-  const yBottom = 140;
-  const count = Math.max(2, (series.labels || []).length);
+  if (adminState.growthChart) {
+    adminState.growthChart.destroy();
+    adminState.growthChart = null;
+  }
 
-  const toCoords = (vals) =>
-    (vals || [])
-      .map((v, idx) => {
-        const x = xStart + ((xEnd - xStart) * idx) / (count - 1);
-        const y = yBottom - ((Number(v || 0) / maxY) * (yBottom - yTop));
-        return `${x.toFixed(1)},${y.toFixed(1)}`;
-      })
-      .join(' ');
+  const isBar = adminState.chartMode === 'bar';
+  const labels = series.labels || [];
+  const clientes = series.clientes || [];
+  const vendedores = series.vendedores || [];
+  const empresas = series.empresas || [];
+  const novosClientes = series.novosClientes || [];
+  const novosVendedores = series.novosVendedores || [];
+  const novosEmpresas = series.novosEmpresas || [];
 
-  const ticks = [maxY, Math.round(maxY * 0.75), Math.round(maxY * 0.5), Math.round(maxY * 0.25), 0];
-  const gridLines = ticks
-    .map((val, i) => {
-      const y = yTop + ((yBottom - yTop) * i) / (ticks.length - 1);
-      return `
-        <line x1="${xStart}" y1="${y.toFixed(1)}" x2="${xEnd}" y2="${y.toFixed(1)}" stroke="#DCE1E9" stroke-width="1"></line>
-        <text x="4" y="${(y + 4).toFixed(1)}" fill="#4B5565" font-size="10" font-family="Red Hat Mono">${val}</text>
-      `;
-    })
-    .join('');
-
-  const xLabels = (series.labels || [])
-    .map((lbl, idx) => {
-      const x = xStart + ((xEnd - xStart) * idx) / (count - 1);
-      const anchor = idx === 0 ? 'start' : idx === count - 1 ? 'end' : 'middle';
-      return `<text x="${x.toFixed(1)}" y="158" text-anchor="${anchor}" fill="#4B5565" font-size="10" font-family="Red Hat Mono">${esc(lbl)}</text>`;
-    })
-    .join('');
-
-  svg.innerHTML = `
-    ${gridLines}
-    <polyline fill="none" stroke="#A13303" stroke-width="2.5" points="${toCoords(series.utilizadores)}"></polyline>
-    <polyline fill="none" stroke="#005D90" stroke-width="2" points="${toCoords(series.lojas)}"></polyline>
-    <polyline fill="none" stroke="#141B29" stroke-width="2" points="${toCoords(series.empresas)}"></polyline>
-    ${xLabels}
-  `;
+  adminState.growthChart = new Chart(canvas.getContext('2d'), {
+    type: isBar ? 'bar' : 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: 'Clientes',
+          data: clientes,
+          novosArr: novosClientes,
+          borderColor: '#A13303',
+          backgroundColor: isBar ? '#A13303' : 'rgba(161, 51, 3, 0.12)',
+          pointBackgroundColor: '#A13303',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 1.5,
+          pointRadius: isBar ? 0 : 4,
+          pointHoverRadius: 6,
+          borderWidth: isBar ? 0 : 2.5,
+          borderRadius: isBar ? 4 : 0,
+          tension: 0,
+          fill: !isBar,
+        },
+        {
+          label: 'Vendedores',
+          data: vendedores,
+          novosArr: novosVendedores,
+          borderColor: '#005D90',
+          backgroundColor: isBar ? '#005D90' : 'rgba(0, 93, 144, 0.10)',
+          pointBackgroundColor: '#005D90',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 1.5,
+          pointRadius: isBar ? 0 : 4,
+          pointHoverRadius: 6,
+          borderWidth: isBar ? 0 : 2.5,
+          borderRadius: isBar ? 4 : 0,
+          tension: 0,
+          fill: !isBar,
+        },
+        {
+          label: 'Empresas',
+          data: empresas,
+          novosArr: novosEmpresas,
+          borderColor: '#141B29',
+          backgroundColor: isBar ? '#141B29' : 'rgba(20, 27, 41, 0.08)',
+          pointBackgroundColor: '#141B29',
+          pointBorderColor: '#FFFFFF',
+          pointBorderWidth: 1.5,
+          pointRadius: isBar ? 0 : 4,
+          pointHoverRadius: 6,
+          borderWidth: isBar ? 0 : 2.5,
+          borderRadius: isBar ? 4 : 0,
+          tension: 0,
+          fill: !isBar,
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: {
+        mode: 'index',
+        intersect: false,
+      },
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: '#141B29',
+          titleFont: { family: 'Red Hat Display', size: 12, weight: '600' },
+          bodyFont: { family: 'Red Hat Mono', size: 11 },
+          callbacks: {
+            label(ctx) {
+              const novos = ctx.dataset.novosArr?.[ctx.dataIndex] ?? 0;
+              return `${ctx.dataset.label}: ${ctx.parsed.y} (+${novos} no período)`;
+            },
+          },
+        },
+      },
+      scales: {
+        x: {
+          grid: { display: false },
+          ticks: {
+            color: '#4B5565',
+            font: { family: 'Red Hat Mono', size: 10 },
+          },
+        },
+        y: {
+          beginAtZero: true,
+          ticks: {
+            precision: 0,
+            color: '#4B5565',
+            font: { family: 'Red Hat Mono', size: 10 },
+          },
+          grid: {
+            color: '#DCE1E9',
+          },
+        },
+      },
+    },
+  });
 }
 
 function renderDonutChart(dist) {
@@ -250,29 +331,42 @@ function renderDonutChart(dist) {
   setText('donutEmpresasPct', `${dist.empresasPct}% (${dist.empresas})`);
 }
 
-function latLonToAngolaSvg(lat, lon) {
-  // Angola bounds approx: lat -4.3 to -18.1, lon 11.6 to 24.1
-  const x = 44 + ((lon - 11.6) / (24.1 - 11.6)) * 145;
-  const y = 16 + ((-4.3 - lat) / (-4.3 - -18.1)) * 182;
-  return {
-    x: Math.max(24, Math.min(198, x)),
-    y: Math.max(18, Math.min(200, y)),
-  };
+function getDispersedCoords(points) {
+  const seen = new Map();
+  return points.map((pt) => {
+    const key = `${Number(pt.lat).toFixed(4)}:${Number(pt.lon).toFixed(4)}`;
+    const count = seen.get(key) || 0;
+    seen.set(key, count + 1);
+    if (count === 0) return { ...pt, displayLat: pt.lat, displayLon: pt.lon };
+    const angle = count * 2.39996; // golden angle
+    const radius = 0.012 * Math.sqrt(count);
+    return {
+      ...pt,
+      displayLat: pt.lat + Math.sin(angle) * radius,
+      displayLon: pt.lon + Math.cos(angle) * radius,
+    };
+  });
 }
 
-function renderActivityMap(provincias) {
+function renderActivityMap(provincias, mapPoints) {
   const select = document.getElementById('filtroMapaProvincia');
   const listEl = document.getElementById('provinciasProgressList');
-  const pinsGroup = document.getElementById('angolaMapPins');
-  const mapLabel = document.getElementById('mapSelectedLabel');
-  if (!listEl || !pinsGroup) return;
+  const legendEl = document.getElementById('mapLegendSummary');
+  const mapEl = document.getElementById('activityLeafletMap');
+  if (!listEl) return;
+
+  const allPoints = Array.isArray(mapPoints)
+    ? mapPoints
+    : adminState.dashboard?.mapPoints || adminState.dashboard?.summary?.mapPoints || [];
+
+  const totalLojas = provincias.reduce((acc, p) => acc + p.total, 0);
 
   if (select) {
     const prev = adminState.provinciaSelecionada;
-    const opts = ['<option value="">Todas as Províncias</option>']
+    const opts = [`<option value="">Todas as Províncias (${totalLojas})</option>`]
       .concat(
         provincias.map(
-          (p) => `<option value="${esc(p.nome)}" ${p.nome === prev ? 'selected' : ''}>${esc(p.nome)} (${p.total})</option>`
+          (p) => `<option value="${esc(p.nome)}" ${p.nome === prev ? 'selected' : ''}>${esc(p.nome)} (${p.total} · ${p.percent}%)</option>`
         )
       )
       .join('');
@@ -281,55 +375,105 @@ function renderActivityMap(provincias) {
 
   const visibleProvs = adminState.provinciaSelecionada
     ? provincias.filter((p) => p.nome === adminState.provinciaSelecionada)
-    : provincias.slice(0, 4);
+    : provincias.slice(0, 5);
 
   if (visibleProvs.length === 0) {
-    listEl.innerHTML = '<div class="font-body text-body-sm text-light-on-surface-variant">Sem atividade registada nesta seleção.</div>';
+    listEl.innerHTML = '<div class="font-body text-body-sm text-light-on-surface-variant">Nenhuma loja ou empresa registada nesta seleção.</div>';
   } else {
     listEl.innerHTML = visibleProvs
-      .map(
-        (p) => `
-          <div class="flex flex-col gap-1">
-            <div class="flex items-center justify-between font-label text-label-sm">
-              <span class="text-light-on-surface truncate">${esc(p.nome)}</span>
-              <span class="font-mono text-light-on-surface tabular-nums">${p.percent}% (${p.total})</span>
+      .map((p) => {
+        const selected = adminState.provinciaSelecionada === p.nome;
+        const unitLabel = p.total === 1 ? 'loja/empresa' : 'lojas/empresas';
+        return `
+          <button type="button" data-prov-filter="${esc(p.nome)}" class="w-full text-left flex flex-col gap-1 rounded px-2 py-1.5 transition-colors ${selected ? 'bg-light-surface-container-low ring-1 ring-light-primary' : 'hover:bg-light-surface-container-low'}">
+            <div class="flex items-center justify-between gap-2 font-label text-label-sm">
+              <span class="text-light-on-surface font-semibold truncate">${esc(p.nome)}</span>
+              <span class="font-mono text-light-on-surface tabular-nums shrink-0">${p.percent}%</span>
             </div>
             <div class="h-1.5 rounded-full bg-light-surface-container overflow-hidden">
               <div class="h-full bg-light-primary rounded-full" style="width:${Math.max(6, p.percent)}%"></div>
             </div>
-          </div>
-        `
-      )
+            <div class="flex items-center justify-between gap-2 font-body text-[11px] text-light-on-surface-variant">
+              <span class="font-mono text-light-on-surface tabular-nums">${p.total} ${unitLabel}</span>
+              <span class="tabular-nums">${p.empresas} emp. · ${p.lojasIndividuais} loja</span>
+            </div>
+          </button>
+        `;
+      })
       .join('');
+
+    listEl.querySelectorAll('[data-prov-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const prov = btn.getAttribute('data-prov-filter') || '';
+        adminState.provinciaSelecionada = adminState.provinciaSelecionada === prov ? '' : prov;
+        renderActivityMap(provincias, allPoints);
+      });
+    });
   }
 
-  pinsGroup.innerHTML = provincias
-    .map((p, idx) => {
-      const pt = latLonToAngolaSvg(p.lat, p.lon);
-      const selected = adminState.provinciaSelecionada === p.nome;
-      const fill = selected ? '#15803D' : idx === 0 ? '#A13303' : idx === 1 ? '#005D90' : '#B45309';
-      const r = selected ? 7 : idx === 0 ? 6.5 : 5;
-      return `
-        <g class="cursor-pointer" data-map-prov="${esc(p.nome)}">
-          <circle cx="${pt.x.toFixed(1)}" cy="${pt.y.toFixed(1)}" r="${r}" fill="${fill}" stroke="#FFFFFF" stroke-width="2"></circle>
-          <title>${esc(p.nome)}: ${p.total} conta(s) (${p.percent}%)</title>
-        </g>
-      `;
-    })
-    .join('');
+  const filteredPoints = adminState.provinciaSelecionada
+    ? allPoints.filter((pt) => pt.provincia === adminState.provinciaSelecionada)
+    : allPoints;
 
-  pinsGroup.querySelectorAll('[data-map-prov]').forEach((node) => {
-    node.addEventListener('click', () => {
-      const prov = node.getAttribute('data-map-prov') || '';
-      adminState.provinciaSelecionada = adminState.provinciaSelecionada === prov ? '' : prov;
-      renderActivityMap(provincias);
+  if (legendEl) {
+    const empCount = filteredPoints.filter((pt) => pt.tipo_vendedor === 'empresa').length;
+    const indCount = filteredPoints.filter((pt) => pt.tipo_vendedor !== 'empresa').length;
+    legendEl.innerHTML = `
+      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-light-secondary"></span> Empresas (${empCount})</span>
+      <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-light-primary"></span> Lojas (${indCount})</span>
+      <span class="font-mono text-label-sm text-light-on-surface tabular-nums ml-auto">${filteredPoints.length} em Angola</span>
+    `;
+  }
+
+  if (!mapEl || typeof L === 'undefined') return;
+
+  if (!adminState.activityLeafletMap) {
+    adminState.activityLeafletMap = L.map('activityLeafletMap', {
+      zoomControl: true,
+      scrollWheelZoom: false,
     });
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; OpenStreetMap',
+    }).addTo(adminState.activityLeafletMap);
+    adminState.activityMarkersLayer = L.layerGroup().addTo(adminState.activityLeafletMap);
+    adminState.activityLeafletMap.fitBounds(ANGOLA_BOUNDS, { padding: [12, 12] });
+  }
+
+  adminState.activityLeafletMap.invalidateSize();
+  adminState.activityMarkersLayer.clearLayers();
+
+  const plotted = getDispersedCoords(filteredPoints);
+  plotted.forEach((pt) => {
+    const isEmpresa = pt.tipo_vendedor === 'empresa';
+    const badge = isEmpresa ? 'Empresa' : 'Loja Individual';
+    const status = pt.verificado ? 'Verificada' : 'Pendente';
+    L.circleMarker([pt.displayLat, pt.displayLon], {
+      radius: isEmpresa ? 7 : 6,
+      color: '#FFFFFF',
+      weight: 2,
+      fillColor: isEmpresa ? '#141B29' : '#A13303',
+      fillOpacity: 0.92,
+    })
+      .bindPopup(
+        `<div style="min-width:160px"><strong>${esc(pt.nome_loja)}</strong><br><span style="font-size:12px;color:#4B5565">${badge} · ${status}</span><br><span style="font-size:12px">${esc(pt.municipio)}, ${esc(pt.provincia)}</span></div>`
+      )
+      .addTo(adminState.activityMarkersLayer);
   });
 
-  if (mapLabel) {
-    mapLabel.textContent = adminState.provinciaSelecionada
-      ? `${adminState.provinciaSelecionada} · Filtrado`
-      : `Angola · ${provincias.length} província(s) ativa(s)`;
+  if (adminState.provinciaSelecionada) {
+    if (plotted.length > 0) {
+      const latLngs = plotted.map((p) => [p.displayLat, p.displayLon]);
+      const bounds = L.latLngBounds(latLngs);
+      adminState.activityLeafletMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 11 });
+    } else {
+      const provInfo = provincias.find((p) => p.nome === adminState.provinciaSelecionada);
+      if (provInfo) {
+        adminState.activityLeafletMap.setView([provInfo.lat, provInfo.lon], 8);
+      }
+    }
+  } else {
+    adminState.activityLeafletMap.fitBounds(ANGOLA_BOUNDS, { padding: [12, 12] });
   }
 }
 
@@ -717,6 +861,109 @@ function renderDenunciasTable() {
   });
 }
 
+function renderRatingsView() {
+  const thead = document.getElementById('avaliacoesTableHead');
+  const tbody = document.getElementById('avaliacoesTableBody');
+  const resumo = adminState.dashboard?.avaliacoesResumo;
+  if (!thead || !tbody) return;
+
+  if (!resumo) {
+    tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-light-on-surface-variant">A carregar avaliações...</td></tr>';
+    return;
+  }
+
+  const tab = adminState.ratingTab || 'empresas';
+
+  const renderStars = (nota) => {
+    const val = Number(nota || 0);
+    return `<span class="inline-flex items-center gap-1 font-mono text-label-sm text-light-on-surface tabular-nums"><span class="material-symbols-outlined text-body-md text-accent-ochre" aria-hidden="true">star</span>${val.toFixed(1)}</span>`;
+  };
+
+  if (tab === 'comentarios') {
+    thead.innerHTML = `
+      <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+        <th class="py-2.5 pr-3">Alvo Avaliado</th>
+        <th class="py-2.5 pr-3">Cliente</th>
+        <th class="py-2.5 pr-3">Nota</th>
+        <th class="py-2.5 pr-3">Comentário</th>
+        <th class="py-2.5 text-right">Data</th>
+      </tr>
+    `;
+    const comments = resumo.comentarios || [];
+    if (comments.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-light-on-surface-variant">Sem comentários de avaliação registados até ao momento.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = comments
+      .map(
+        (c) => `
+          <tr class="hover:bg-light-surface-container-low">
+            <td class="py-2.5 pr-3">
+              <div class="font-label text-light-on-surface">${esc(c.alvo_nome)}</div>
+              <div class="font-body text-body-sm text-light-on-surface-variant capitalize">${esc(c.alvo_categoria)}</div>
+            </td>
+            <td class="py-2.5 pr-3 text-light-on-surface">${esc(c.avaliador_nome)}</td>
+            <td class="py-2.5 pr-3">${renderStars(c.nota)}</td>
+            <td class="py-2.5 pr-3 text-light-on-surface-variant max-w-md">${esc(c.comentario)}</td>
+            <td class="py-2.5 text-right font-mono text-label-sm text-light-on-surface-variant whitespace-nowrap">${esc(formatCurtaDataHora(c.criado_em))}</td>
+          </tr>
+        `
+      )
+      .join('');
+    return;
+  }
+
+  let items = [];
+  if (tab === 'empresas') {
+    items = [...(resumo.empresas || []), ...(resumo.lojas || [])];
+  } else if (tab === 'produtos') {
+    items = resumo.produtos || [];
+  } else if (tab === 'servicos') {
+    items = resumo.servicos || [];
+  } else if (tab === 'imoveis') {
+    items = resumo.imoveis || [];
+  }
+
+  items = [...items].sort((a, b) => b.nota_media - a.nota_media || b.total_avaliacoes - a.total_avaliacoes);
+
+  const labelCat = {
+    empresa: 'Empresa',
+    loja: 'Loja Individual',
+    produto: 'Produto',
+    servico: 'Serviço',
+    imovel: 'Imóvel',
+  };
+
+  thead.innerHTML = `
+    <tr class="border-b border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+      <th class="py-2.5 pr-3">Nome</th>
+      <th class="py-2.5 pr-3">Categoria</th>
+      <th class="py-2.5 pr-3">Empresa / Loja Responsável</th>
+      <th class="py-2.5 pr-3">Nota Média</th>
+      <th class="py-2.5 text-right">Total Avaliações</th>
+    </tr>
+  `;
+
+  if (items.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-light-on-surface-variant">Nenhum item encontrado nesta categoria.</td></tr>';
+    return;
+  }
+
+  tbody.innerHTML = items
+    .map(
+      (item) => `
+        <tr class="hover:bg-light-surface-container-low">
+          <td class="py-2.5 pr-3 font-label text-light-on-surface">${esc(item.nome)}</td>
+          <td class="py-2.5 pr-3"><span class="px-2 py-0.5 rounded bg-light-surface-container text-light-on-surface font-label text-label-sm">${esc(labelCat[item.categoria] || item.categoria)}</span></td>
+          <td class="py-2.5 pr-3 text-light-on-surface-variant">${esc(item.proprietario)}</td>
+          <td class="py-2.5 pr-3">${renderStars(item.nota_media)}</td>
+          <td class="py-2.5 text-right font-mono text-label-sm text-light-on-surface tabular-nums">${item.total_avaliacoes}</td>
+        </tr>
+      `
+    )
+    .join('');
+}
+
 function renderLeafletLocationsMap() {
   const container = document.getElementById('adminLocationsMap');
   const listEl = document.getElementById('locationsProvinceList');
@@ -728,7 +975,7 @@ function renderLeafletLocationsMap() {
         <div class="p-2.5 rounded border border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2">
           <div>
             <div class="font-label text-label-md text-light-on-surface">${esc(p.nome)}</div>
-            <div class="font-mono text-label-sm text-light-on-surface-variant">${p.lat.toFixed(2)}, ${p.lon.toFixed(2)}</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">${p.empresas} emp. · ${p.lojasIndividuais} loja(s)</div>
           </div>
           <span class="font-mono text-label-md text-light-primary tabular-nums">${p.total} (${p.percent}%)</span>
         </div>
@@ -739,23 +986,25 @@ function renderLeafletLocationsMap() {
 
   if (!container || typeof L === 'undefined') return;
   if (!adminState.leafletMap) {
-    adminState.leafletMap = L.map('adminLocationsMap').setView([-11.2027, 17.8739], 5);
+    adminState.leafletMap = L.map('adminLocationsMap');
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18 }).addTo(adminState.leafletMap);
     adminState.leafletMarkersLayer = L.layerGroup().addTo(adminState.leafletMap);
+    adminState.leafletMap.fitBounds(ANGOLA_BOUNDS, { padding: [16, 16] });
   }
   adminState.leafletMap.invalidateSize();
   adminState.leafletMarkersLayer.clearLayers();
 
-  const points = adminState.dashboard?.mapPoints || [];
+  const points = getDispersedCoords(adminState.dashboard?.mapPoints || []);
   points.forEach((pt) => {
-    L.circleMarker([pt.lat, pt.lon], {
+    const isEmpresa = pt.tipo_vendedor === 'empresa';
+    L.circleMarker([pt.displayLat, pt.displayLon], {
       radius: 7,
       color: '#FFFFFF',
       weight: 2,
-      fillColor: pt.categoria === 'empresa' ? '#141B29' : '#A13303',
+      fillColor: isEmpresa ? '#141B29' : '#A13303',
       fillOpacity: 0.9,
     })
-      .bindPopup(`<strong>${esc(pt.nome)}</strong><br>${esc(pt.municipio)}, ${esc(pt.provincia)}`)
+      .bindPopup(`<strong>${esc(pt.nome_loja)}</strong><br>${isEmpresa ? 'Empresa' : 'Loja Individual'}<br>${esc(pt.municipio)}, ${esc(pt.provincia)}`)
       .addTo(adminState.leafletMarkersLayer);
   });
 }
@@ -791,19 +1040,18 @@ function renderDashboardData(data) {
   setText('kpiActiveStores', k.lojasAtivas.toLocaleString('pt-AO'));
   setText('kpiCompanies', k.empresasCadastradas.toLocaleString('pt-AO'));
   setText('kpiPendingRegs', k.registrosPendentes.toLocaleString('pt-AO'));
-  setText('kpiAvgRating', k.avaliacaoMedia.toFixed(1));
-  setText('kpiRatingsCount', `${k.totalAvaliacoes} avaliações`);
 
   setText('repProdutosCount', k.produtosAtivos);
   setText('repServicosCount', k.servicosAtivos);
   setText('repImoveisCount', k.imoveisAtivos);
 
-  renderOverviewLineChart(data.summary.series);
+  renderOverviewGrowthChart(data.summary.series);
   renderDonutChart(data.summary.distribuicaoContas);
-  renderActivityMap(data.summary.provinciasAtividade || []);
+  renderActivityMap(data.summary.provinciasAtividade || [], data.mapPoints || data.summary.mapPoints || []);
   renderRecentRegistrations(data.registrosRecentes || []);
   renderAlertsFeed(data.alertas || []);
   renderDenunciasTable();
+  renderRatingsView();
   updateBadges();
 }
 
@@ -1023,6 +1271,37 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => closeModal(btn.getAttribute('data-close-modal')));
   });
 
+  // Chart mode selector buttons (Polígono / Barras)
+  document.querySelectorAll('[data-chart-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const mode = btn.getAttribute('data-chart-mode') || 'line';
+      adminState.chartMode = mode;
+      document.querySelectorAll('[data-chart-mode]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('bg-light-surface', active);
+        b.classList.toggle('text-light-on-surface', active);
+        b.classList.toggle('shadow-sm', active);
+        b.classList.toggle('text-light-on-surface-variant', !active);
+      });
+      renderOverviewGrowthChart(adminState.dashboard?.summary?.series);
+    });
+  });
+
+  // Ratings tab switcher
+  document.querySelectorAll('[data-rating-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      adminState.ratingTab = btn.getAttribute('data-rating-tab') || 'empresas';
+      document.querySelectorAll('[data-rating-tab]').forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('bg-light-surface', active);
+        b.classList.toggle('text-light-on-surface', active);
+        b.classList.toggle('shadow-sm', active);
+        b.classList.toggle('text-light-on-surface-variant', !active);
+      });
+      renderRatingsView();
+    });
+  });
+
   // Period selector buttons
   document.querySelectorAll('.period-btn').forEach((btn) => {
     btn.addEventListener('click', async () => {
@@ -1033,6 +1312,7 @@ document.addEventListener('DOMContentLoaded', () => {
         b.classList.toggle('bg-light-primary', active);
         b.classList.toggle('text-light-on-primary', active);
         b.classList.toggle('text-light-on-surface-variant', !active);
+        b.classList.toggle('hover:bg-light-surface-container-low', !active);
       });
       try {
         const dash = await apiCall('GET', `/admin/dashboard?periodo=${encodeURIComponent(p)}`);
@@ -1046,7 +1326,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // Province map filter
   document.getElementById('filtroMapaProvincia')?.addEventListener('change', (e) => {
     adminState.provinciaSelecionada = e.target.value || '';
-    renderActivityMap(adminState.dashboard?.summary?.provinciasAtividade || []);
+    renderActivityMap(
+      adminState.dashboard?.summary?.provinciasAtividade || [],
+      adminState.dashboard?.mapPoints || []
+    );
   });
 
   // Users / Stores filters

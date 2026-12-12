@@ -8,6 +8,8 @@ import type {
   Servico,
   Utilizador,
 } from '../store.js';
+import { ANGOLA_REFERENCE_POINTS, normalizeProvinciaName } from './angolaGeo.js';
+import { ANGOLA_PROVINCIAS } from '../data/angolaDivisao.js';
 
 export type AdminChartPeriod = '7d' | '30d' | '90d' | '1y';
 
@@ -27,9 +29,46 @@ export interface AdminSummaryInput {
 export interface AdminProvinciaStat {
   nome: string;
   total: number;
+  lojasIndividuais: number;
+  empresas: number;
   percent: number;
   lat: number;
   lon: number;
+}
+
+export interface AdminStoreMapPoint {
+  perfilId: number;
+  utilizadorId: number;
+  nome_loja: string;
+  tipo_vendedor: 'individual' | 'empresa';
+  tipo_loja: string;
+  verificado: boolean;
+  ativo: boolean;
+  provincia: string;
+  municipio: string;
+  bairro: string | null;
+  endereco_completo: string | null;
+  lat: number;
+  lon: number;
+}
+
+export interface AdminEntityRatingItem {
+  id: number;
+  categoria: 'empresa' | 'loja' | 'produto' | 'servico' | 'imovel';
+  nome: string;
+  proprietario: string;
+  nota_media: number;
+  total_avaliacoes: number;
+}
+
+export interface AdminReviewCommentItem {
+  id: number;
+  avaliador_nome: string;
+  alvo_nome: string;
+  alvo_categoria: 'produto' | 'servico' | 'loja';
+  nota: number;
+  comentario: string;
+  criado_em: string;
 }
 
 export interface AdminUserDirectoryItem {
@@ -71,36 +110,72 @@ export interface AdminUserDirectoryItem {
   } | null;
 }
 
-const PROVINCE_COORDS: Record<string, { lat: number; lon: number }> = {
-  Luanda: { lat: -8.8383, lon: 13.2344 },
-  Icolo_e_Bengo: { lat: -9.1167, lon: 13.65 },
-  'Icolo e Bengo': { lat: -9.1167, lon: 13.65 },
-  Bengo: { lat: -8.5786, lon: 13.6642 },
-  Benguela: { lat: -12.5763, lon: 13.4055 },
-  Huíla: { lat: -14.9172, lon: 13.4925 },
-  Huambo: { lat: -12.7761, lon: 15.7392 },
-  Cabinda: { lat: -5.55, lon: 12.2 },
-  Huíla_Lubango: { lat: -14.9172, lon: 13.4925 },
-  Namibe: { lat: -15.1961, lon: 12.1522 },
-  Kwanza_Sul: { lat: -11.2061, lon: 13.8437 },
-  'Cuanza Sul': { lat: -11.2061, lon: 13.8437 },
-  'Kwanza Sul': { lat: -11.2061, lon: 13.8437 },
-  'Cuanza Norte': { lat: -9.2978, lon: 14.9116 },
-  Malanje: { lat: -9.5402, lon: 16.341 },
-  Uíge: { lat: -7.6087, lon: 15.0613 },
-  Zaire: { lat: -6.2697, lon: 14.2401 },
-  Bié: { lat: -12.3829, lon: 16.9438 },
-  Moxico: { lat: -11.7833, lon: 19.9167 },
-  'Lunda Norte': { lat: -7.35, lon: 20.8333 },
-  'Lunda Sul': { lat: -9.65, lon: 20.3833 },
-  Cunene: { lat: -17.0667, lon: 15.7333 },
-  Cubango: { lat: -14.6611, lon: 17.6908 },
-};
+const KNOWN_PROVINCE_NAMES = Object.keys(ANGOLA_PROVINCIAS);
 
 function parseDateMs(iso?: string | null, fallbackMs = Date.now()): number {
   if (!iso) return fallbackMs;
   const ms = Date.parse(iso);
   return Number.isFinite(ms) ? ms : fallbackMs;
+}
+
+function stripKey(v?: string | null): string {
+  return String(v || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[-_]+/g, ' ')
+    .toLowerCase()
+    .trim();
+}
+
+export function resolveAngolaCoordsForAddress(
+  provincia?: string | null,
+  municipio?: string | null,
+  lat?: number | null,
+  lon?: number | null
+): { provincia: string; municipio: string; lat: number; lon: number } {
+  const normProv = normalizeProvinciaName(provincia, KNOWN_PROVINCE_NAMES, 'Luanda');
+  const munClean = String(municipio || '').trim();
+
+  if (typeof lat === 'number' && Number.isFinite(lat) && typeof lon === 'number' && Number.isFinite(lon)) {
+    return {
+      provincia: normProv,
+      municipio: munClean || normProv,
+      lat,
+      lon,
+    };
+  }
+
+  const targetMun = stripKey(munClean);
+  const targetProv = stripKey(normProv);
+
+  const byMun = targetMun
+    ? ANGOLA_REFERENCE_POINTS.find((pt) => stripKey(pt.municipio) === targetMun)
+    : undefined;
+  if (byMun) {
+    return {
+      provincia: normProv,
+      municipio: munClean || byMun.municipio,
+      lat: byMun.lat,
+      lon: byMun.lon,
+    };
+  }
+
+  const byProv = ANGOLA_REFERENCE_POINTS.find((pt) => stripKey(pt.provincia) === targetProv);
+  if (byProv) {
+    return {
+      provincia: normProv,
+      municipio: munClean || byProv.municipio,
+      lat: byProv.lat,
+      lon: byProv.lon,
+    };
+  }
+
+  return {
+    provincia: normProv || 'Luanda',
+    municipio: munClean || 'Luanda',
+    lat: -8.8383,
+    lon: 13.2344,
+  };
 }
 
 export function resolveAccountCategory(
@@ -122,66 +197,293 @@ export function buildTimeSeriesForPeriod(
 ): {
   periodo: AdminChartPeriod;
   labels: string[];
-  utilizadores: number[];
-  lojas: number[];
+  clientes: number[];
+  vendedores: number[];
   empresas: number[];
+  novosClientes: number[];
+  novosVendedores: number[];
+  novosEmpresas: number[];
 } {
   const nowMs = now.getTime();
-  const bucketCount = 6;
-  const spanDays =
-    periodo === '7d' ? 7 : periodo === '90d' ? 90 : periodo === '1y' ? 365 : 30;
-  const stepMs = (spanDays * 24 * 60 * 60 * 1000) / (bucketCount - 1);
-
   const perfilByUserId = new Map<number, PerfilVendedor>();
   for (const p of perfisVendedor) {
     perfilByUserId.set(p.utilizador_id, p);
   }
 
+  // Definir pontos temporais reais (dias recentes ou meses recentes)
+  const cutoffs: number[] = [];
   const labels: string[] = [];
-  const seriesUsers: number[] = [];
-  const seriesLojas: number[] = [];
-  const seriesEmpresas: number[] = [];
 
-  for (let i = 0; i < bucketCount; i++) {
-    const cutoff = nowMs - (bucketCount - 1 - i) * stepMs;
-    const d = new Date(cutoff);
-    const label =
-      periodo === '1y'
-        ? d.toLocaleDateString('pt-AO', { month: 'short', year: '2-digit' })
-        : d.toLocaleDateString('pt-AO', { day: '2-digit', month: '2-digit' });
-    labels.push(label);
+  if (periodo === '7d') {
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now);
+      d.setHours(23, 59, 59, 999);
+      d.setDate(d.getDate() - i);
+      cutoffs.push(d.getTime());
+      labels.push(d.toLocaleDateString('pt-AO', { day: '2-digit', month: '2-digit' }));
+    }
+  } else if (periodo === '30d') {
+    const steps = 6;
+    const stepDays = 5;
+    for (let i = steps - 1; i >= 0; i--) {
+      const d = new Date(now);
+      d.setHours(23, 59, 59, 999);
+      d.setDate(d.getDate() - i * stepDays);
+      cutoffs.push(d.getTime());
+      labels.push(d.toLocaleDateString('pt-AO', { day: '2-digit', month: '2-digit' }));
+    }
+  } else if (periodo === '90d') {
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now);
+      d.setHours(23, 59, 59, 999);
+      d.setDate(d.getDate() - i * 15);
+      cutoffs.push(d.getTime());
+      labels.push(d.toLocaleDateString('pt-AO', { day: '2-digit', month: '2-digit' }));
+    }
+  } else {
+    // 1y -> últimos 6 meses ou 12 meses (usamos 6 últimos meses para legibilidade no card)
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(now.getFullYear(), now.getMonth() - i + 1, 0, 23, 59, 59, 999);
+      cutoffs.push(Math.min(d.getTime(), nowMs));
+      const mDate = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      labels.push(mDate.toLocaleDateString('pt-AO', { month: 'short', year: '2-digit' }));
+    }
+  }
 
-    let uCount = 0;
-    let lCount = 0;
-    let eCount = 0;
+  const clientes: number[] = [];
+  const vendedores: number[] = [];
+  const empresas: number[] = [];
+  const novosClientes: number[] = [];
+  const novosVendedores: number[] = [];
+  const novosEmpresas: number[] = [];
+
+  for (let idx = 0; idx < cutoffs.length; idx++) {
+    const endCutoff = cutoffs[idx];
+    const prevCutoff = idx > 0 ? cutoffs[idx - 1] : -Infinity;
+
+    let cCum = 0;
+    let vCum = 0;
+    let eCum = 0;
+    let cNew = 0;
+    let vNew = 0;
+    let eNew = 0;
 
     for (const u of utilizadores) {
-      if (parseDateMs(u.criado_em, nowMs) <= cutoff + 1000) {
-        uCount++;
+      const perfil = perfilByUserId.get(u.id);
+      const cat = resolveAccountCategory(u, perfil);
+      if (cat === 'admin') continue;
+
+      const createdAt = parseDateMs(
+        cat === 'cliente' ? u.criado_em : perfil?.criado_em || u.criado_em,
+        nowMs
+      );
+
+      if (createdAt <= endCutoff) {
+        if (cat === 'cliente') cCum++;
+        else if (cat === 'vendedor') vCum++;
+        else if (cat === 'empresa') eCum++;
+
+        if (createdAt > prevCutoff) {
+          if (cat === 'cliente') cNew++;
+          else if (cat === 'vendedor') vNew++;
+          else if (cat === 'empresa') eNew++;
+        }
       }
     }
 
-    for (const p of perfisVendedor) {
-      const owner = utilizadores.find((u) => u.id === p.utilizador_id);
-      const createdAt = parseDateMs(p.criado_em || owner?.criado_em, nowMs);
-      if (createdAt <= cutoff + 1000) {
-        if (p.ativo) lCount++;
-        if (p.tipo_vendedor === 'empresa') eCount++;
-      }
-    }
-
-    seriesUsers.push(uCount);
-    seriesLojas.push(lCount);
-    seriesEmpresas.push(eCount);
+    clientes.push(cCum);
+    vendedores.push(vCum);
+    empresas.push(eCum);
+    novosClientes.push(cNew);
+    novosVendedores.push(vNew);
+    novosEmpresas.push(eNew);
   }
 
   return {
     periodo,
     labels,
-    utilizadores: seriesUsers,
-    lojas: seriesLojas,
-    empresas: seriesEmpresas,
+    clientes,
+    vendedores,
+    empresas,
+    novosClientes,
+    novosVendedores,
+    novosEmpresas,
   };
+}
+
+export function buildStoreProvinceStatsAndPoints(
+  perfisVendedor: PerfilVendedor[],
+  enderecos: Endereco[]
+): {
+  provinciasAtividade: AdminProvinciaStat[];
+  mapPoints: AdminStoreMapPoint[];
+} {
+  const endByUserId = new Map<number, Endereco>();
+  for (const e of enderecos) {
+    if (!endByUserId.has(e.utilizador_id)) {
+      endByUserId.set(e.utilizador_id, e);
+    }
+  }
+
+  const provMap = new Map<
+    string,
+    { total: number; lojasIndividuais: number; empresas: number; lat: number; lon: number }
+  >();
+  const mapPoints: AdminStoreMapPoint[] = [];
+
+  for (const p of perfisVendedor) {
+    const end = endByUserId.get(p.utilizador_id);
+    const resolved = resolveAngolaCoordsForAddress(
+      end?.provincia,
+      end?.municipio,
+      end?.latitude,
+      end?.longitude
+    );
+
+    const existing = provMap.get(resolved.provincia) ?? {
+      total: 0,
+      lojasIndividuais: 0,
+      empresas: 0,
+      lat: resolved.lat,
+      lon: resolved.lon,
+    };
+
+    existing.total += 1;
+    if (p.tipo_vendedor === 'empresa') existing.empresas += 1;
+    else existing.lojasIndividuais += 1;
+
+    provMap.set(resolved.provincia, existing);
+
+    mapPoints.push({
+      perfilId: p.id,
+      utilizadorId: p.utilizador_id,
+      nome_loja: p.nome_loja,
+      tipo_vendedor: p.tipo_vendedor,
+      tipo_loja: p.tipo_loja,
+      verificado: p.verificado,
+      ativo: p.ativo,
+      provincia: resolved.provincia,
+      municipio: resolved.municipio,
+      bairro: end?.bairro ?? null,
+      endereco_completo: end?.endereco_completo ?? null,
+      lat: resolved.lat,
+      lon: resolved.lon,
+    });
+  }
+
+  const totalStores = Math.max(1, perfisVendedor.length);
+  const provinciasAtividade: AdminProvinciaStat[] = Array.from(provMap.entries())
+    .map(([nome, info]) => ({
+      nome,
+      total: info.total,
+      lojasIndividuais: info.lojasIndividuais,
+      empresas: info.empresas,
+      percent: Math.round((info.total / totalStores) * 100),
+      lat: info.lat,
+      lon: info.lon,
+    }))
+    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+
+  return { provinciasAtividade, mapPoints };
+}
+
+export function buildAdminRatingsSummary(input: {
+  utilizadores: Utilizador[];
+  perfisVendedor: PerfilVendedor[];
+  produtos: Produto[];
+  servicos: Servico[];
+  imoveis: Imovel[];
+  avaliacoes: Avaliacao[];
+}): {
+  empresas: AdminEntityRatingItem[];
+  lojas: AdminEntityRatingItem[];
+  produtos: AdminEntityRatingItem[];
+  servicos: AdminEntityRatingItem[];
+  imoveis: AdminEntityRatingItem[];
+  comentarios: AdminReviewCommentItem[];
+} {
+  const userById = new Map(input.utilizadores.map((u) => [u.id, u]));
+  const perfilById = new Map(input.perfisVendedor.map((p) => [p.id, p]));
+  const prodById = new Map(input.produtos.map((p) => [p.id, p]));
+  const servById = new Map(input.servicos.map((s) => [s.id, s]));
+
+  const empresas: AdminEntityRatingItem[] = [];
+  const lojas: AdminEntityRatingItem[] = [];
+
+  for (const p of input.perfisVendedor) {
+    const reviewsForSeller = input.avaliacoes.filter((a) => a.vendedor_id === p.id);
+    const avg =
+      reviewsForSeller.length > 0
+        ? Number(
+            (
+              reviewsForSeller.reduce((s, r) => s + r.nota, 0) / reviewsForSeller.length
+            ).toFixed(1)
+          )
+        : Number((p.avaliacao_media || 0).toFixed(1));
+    const item: AdminEntityRatingItem = {
+      id: p.id,
+      categoria: p.tipo_vendedor === 'empresa' ? 'empresa' : 'loja',
+      nome: p.nome_loja,
+      proprietario: userById.get(p.utilizador_id)?.nome_completo || p.nome_loja,
+      nota_media: avg,
+      total_avaliacoes: Math.max(reviewsForSeller.length, p.total_vendas || 0),
+    };
+    if (p.tipo_vendedor === 'empresa') empresas.push(item);
+    else lojas.push(item);
+  }
+
+  const produtos: AdminEntityRatingItem[] = input.produtos.map((pr) => ({
+    id: pr.id,
+    categoria: 'produto',
+    nome: pr.nome,
+    proprietario: perfilById.get(pr.vendedor_id)?.nome_loja || 'Loja',
+    nota_media: Number((pr.avaliacao_media || 0).toFixed(1)),
+    total_avaliacoes: pr.total_avaliacoes || 0,
+  }));
+
+  const servicos: AdminEntityRatingItem[] = input.servicos.map((sv) => ({
+    id: sv.id,
+    categoria: 'servico',
+    nome: sv.nome,
+    proprietario: perfilById.get(sv.vendedor_id)?.nome_loja || 'Prestador',
+    nota_media: Number((sv.avaliacao_media || 0).toFixed(1)),
+    total_avaliacoes: sv.total_avaliacoes || 0,
+  }));
+
+  const imoveis: AdminEntityRatingItem[] = input.imoveis.map((im) => ({
+    id: im.id,
+    categoria: 'imovel',
+    nome: im.titulo,
+    proprietario: perfilById.get(im.vendedor_id)?.nome_loja || 'Anunciante',
+    nota_media: Number((im.avaliacao_media || 0).toFixed(1)),
+    total_avaliacoes: im.total_avaliacoes || 0,
+  }));
+
+  const comentarios: AdminReviewCommentItem[] = input.avaliacoes
+    .map((av) => {
+      const avaliador = userById.get(av.avaliador_id)?.nome_completo || 'Cliente ByClick';
+      let alvoNome = perfilById.get(av.vendedor_id)?.nome_loja || 'Loja';
+      let alvoCat: AdminReviewCommentItem['alvo_categoria'] = 'loja';
+      if (av.produto_id && prodById.has(av.produto_id)) {
+        alvoNome = prodById.get(av.produto_id)!.nome;
+        alvoCat = 'produto';
+      } else if (av.servico_id && servById.has(av.servico_id)) {
+        alvoNome = servById.get(av.servico_id)!.nome;
+        alvoCat = 'servico';
+      }
+      return {
+        id: av.id,
+        avaliador_nome: avaliador,
+        alvo_nome: alvoNome,
+        alvo_categoria: alvoCat,
+        nota: av.nota,
+        comentario: av.comentario || 'Sem comentário escrito.',
+        criado_em: av.criado_em,
+      };
+    })
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+
+  return { empresas, lojas, produtos, servicos, imoveis, comentarios };
 }
 
 export function computeAdminDashboardSummary(input: AdminSummaryInput) {
@@ -190,13 +492,6 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
   const perfilByUserId = new Map<number, PerfilVendedor>();
   for (const p of input.perfisVendedor) {
     perfilByUserId.set(p.utilizador_id, p);
-  }
-
-  const endByUserId = new Map<number, Endereco>();
-  for (const e of input.enderecos) {
-    if (!endByUserId.has(e.utilizador_id)) {
-      endByUserId.set(e.utilizador_id, e);
-    }
   }
 
   let clientes = 0;
@@ -216,18 +511,6 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
   ).length;
   const registrosPendentes = input.perfisVendedor.filter((p) => !p.verificado).length;
 
-  const avaliacoesValidas = input.avaliacoes.filter((a) => Number.isFinite(a.nota));
-  const avgFromRatings =
-    avaliacoesValidas.length > 0
-      ? avaliacoesValidas.reduce((acc, a) => acc + a.nota, 0) / avaliacoesValidas.length
-      : null;
-  const perfRatings = input.perfisVendedor.filter((p) => p.avaliacao_media > 0);
-  const avgFromSellers =
-    perfRatings.length > 0
-      ? perfRatings.reduce((acc, p) => acc + p.avaliacao_media, 0) / perfRatings.length
-      : 4.8;
-  const avaliacaoMedia = Number((avgFromRatings ?? avgFromSellers).toFixed(1));
-
   // Crescimento 30 dias
   const cutoff30d = now.getTime() - 30 * 24 * 60 * 60 * 1000;
   const prevUsers = input.utilizadores.filter(
@@ -240,27 +523,10 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
         ? 100
         : 0;
 
-  // Provincias atividade (enderecos + imoveis fallback)
-  const provCountMap = new Map<string, number>();
-  for (const u of input.utilizadores) {
-    if (u.tipo_utilizador === 'admin') continue;
-    const end = endByUserId.get(u.id);
-    const prov = String(end?.provincia || '').trim() || 'Luanda';
-    provCountMap.set(prov, (provCountMap.get(prov) || 0) + 1);
-  }
-  const totalGeo = Array.from(provCountMap.values()).reduce((a, b) => a + b, 0) || 1;
-  const sortedProvs: AdminProvinciaStat[] = Array.from(provCountMap.entries())
-    .map(([nome, total]) => {
-      const coords = PROVINCE_COORDS[nome] ?? { lat: -11.2027, lon: 17.8739 };
-      return {
-        nome,
-        total,
-        percent: Math.round((total / totalGeo) * 100),
-        lat: coords.lat,
-        lon: coords.lon,
-      };
-    })
-    .sort((a, b) => b.total - a.total || a.nome.localeCompare(b.nome));
+  const { provinciasAtividade, mapPoints } = buildStoreProvinceStatsAndPoints(
+    input.perfisVendedor,
+    input.enderecos
+  );
 
   return {
     kpis: {
@@ -268,11 +534,6 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
       lojasAtivas,
       empresasCadastradas,
       registrosPendentes,
-      avaliacaoMedia,
-      totalAvaliacoes: Math.max(
-        avaliacoesValidas.length,
-        input.produtos.reduce((s, p) => s + (p.total_avaliacoes || 0), 0)
-      ),
       produtosAtivos: input.produtos.filter((p) => p.ativo).length,
       servicosAtivos: input.servicos.filter((s) => s.ativo).length,
       imoveisAtivos: input.imoveis.filter((i) => i.ativo).length,
@@ -282,13 +543,14 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
       clientes,
       vendedores,
       empresas,
-      total: input.utilizadores.length,
+      total: clientes + vendedores + empresas,
       clientesPct: Number(((clientes / totalContasDist) * 100).toFixed(1)),
       vendedoresPct: Number(((vendedores / totalContasDist) * 100).toFixed(1)),
       empresasPct: Number(((empresas / totalContasDist) * 100).toFixed(1)),
     },
     series: buildTimeSeriesForPeriod(input.utilizadores, input.perfisVendedor, periodo, now),
-    provinciasAtividade: sortedProvs,
+    provinciasAtividade,
+    mapPoints,
   };
 }
 
