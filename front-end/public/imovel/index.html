@@ -1,123 +1,363 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kitanda - Detalhe do Imóvel</title>
-  
+  <title>ByClick — Detalhe do Imóvel</title>
+  <meta name="description" content="Explore detalhes, fotografias, localização e envie propostas para este imóvel na ByClick Angola.">
+  <meta property="og:title" content="ByClick — Detalhe do Imóvel">
+  <meta property="og:description" content="A maior plataforma de intermediação para compra e arrendamento de imóveis em Angola.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/byclick-fonts.css">
-  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css">
-  
-  <!-- Leaflet para Mapas -->
+  <link rel="stylesheet" href="../css/byclick-tailwind.css">
   <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
-  <script src="../vendor/leaflet/leaflet.js"></script>
-
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="imovel.css">
-<link rel="stylesheet" href="../css/byclick-system.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 34px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); mix-blend-mode: multiply; display: block;
+    }
+    .byclick-logo-badge {
+      display: inline-flex; align-items: center; background: #ffffff;
+      border-radius: 8px; padding: 6px 12px;
+    }
+    .byclick-logo-badge .byclick-logo { height: 28px; }
+    .byclick-logo-badge .byclick-logo img { mix-blend-mode: normal; }
+  </style>
 </head>
-<body>
-  
-  <div id="navbar-container"></div>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
 
-  <main class="container">
-    <div id="imovelLoading" class="loading-spinner">
-      <i class="fa-solid fa-spinner fa-spin fa-3x"></i>
-    </div>
+  <div class="min-h-screen flex flex-col">
 
-    <div id="imovelContent" class="imovel-detail-grid" style="display: none;">
-      
-      <!-- Lado Esquerdo: Galeria e Descrição -->
-      <div class="imovel-main">
-        <div class="imovel-gallery">
-          <img id="mainImage" src="" alt="Imagem Principal" class="main-image">
-          <div id="thumbnailContainer" class="thumbnail-list"></div>
-        </div>
+    <!-- Two-Tier Header (Intermediação — Sem Carrinho) -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-gutter-md">
+        <div class="flex items-center gap-3 sm:gap-gutter-md flex-1 min-w-0">
+          <a href="../vitrine/" class="flex items-center shrink-0" aria-label="ByClick Início">
+            <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
+          </a>
 
-        <div class="imovel-info-card">
-          <span id="badgeFinalidade" class="badge"></span>
-          <h1 id="imovelTitulo">...</h1>
-          <p id="imovelLocalizacao" class="location-text"><i class="fa-solid fa-location-dot"></i> ...</p>
-          
-          <div class="key-features">
-            <div class="kf-item">
-              <i class="fa-solid fa-bed"></i>
-              <span id="imovelQuartos">-</span> Quartos
-            </div>
-            <div class="kf-item">
-              <i class="fa-solid fa-bath"></i>
-              <span id="imovelWC">-</span> WC
-            </div>
-            <div class="kf-item">
-              <i class="fa-solid fa-vector-square"></i>
-              <span id="imovelArea">-</span>
-            </div>
-            <div class="kf-item">
-              <i class="fa-solid fa-house"></i>
-              <span id="imovelTipo">-</span>
-            </div>
-          </div>
+          <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors shrink-0 max-w-[240px]">
+            <span class="material-symbols-outlined text-body-lg text-light-primary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">location_on</span>
+            <span id="header-geo-label" class="truncate">Luanda • 10 m</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+          </button>
 
-          <div class="divider"></div>
-
-          <h2>Descrição</h2>
-          <p id="imovelDescricao" class="descricao-text">...</p>
-        </div>
-        
-        <div class="imovel-info-card">
-          <h2>Localização no Mapa</h2>
-          <div id="mapaImovel" class="mapa-container"></div>
-        </div>
-      </div>
-
-      <!-- Lado Direito: Preço e Formulário de Proposta -->
-      <div class="imovel-sidebar">
-        <div class="price-card">
-          <h2 id="imovelPreco" class="price">...</h2>
-          <p class="moeda" id="imovelMoeda"></p>
-        </div>
-
-        <div class="seller-card">
-          <h3>Vendedor / Imobiliária</h3>
-          <div class="seller-info">
-            <div class="seller-avatar">
-              <i class="fa-solid fa-building"></i>
+          <form action="../vitrine/" class="hidden sm:flex items-center flex-1 max-w-xl min-w-0">
+            <div class="relative flex-1 flex items-center">
+              <input type="search" name="q" placeholder="Pesquisar produtos, serviços ou imóveis perto de si..." aria-label="Pesquisar na ByClick" class="w-full h-10 pl-gutter-md pr-12 rounded-l border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+              <button type="submit" aria-label="Pesquisar" class="inline-flex items-center justify-center px-gutter-md h-10 rounded-r bg-light-primary text-light-on-primary hover:bg-brand-terracotta transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              </button>
             </div>
-            <div>
-              <h4 id="vendedorNome">...</h4>
-              <p id="vendedorTelefone">...</p>
-            </div>
-          </div>
-        </div>
-
-        <div class="proposal-card">
-          <h3>Tem interesse?</h3>
-          <p>Envie uma mensagem ou proposta diretamente ao vendedor.</p>
-          
-          <form id="formProposta">
-            <div class="input-group">
-              <label for="propMensagem">Sua Mensagem</label>
-              <textarea id="propMensagem" rows="4" placeholder="Gostaria de agendar uma visita..." required></textarea>
-            </div>
-            <div class="input-group">
-              <label for="propValor">Oferta (Opcional - Kz)</label>
-              <input type="number" id="propValor" placeholder="Ex: 5000000">
-            </div>
-            <button type="submit" class="btn-primary w-100" id="btnEnviarProposta">
-              Enviar Proposta <i class="fa-regular fa-paper-plane"></i>
-            </button>
           </form>
-          <div id="propostaFeedback"></div>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+          <a href="../vitrine/?favoritos=1" id="header-fav-btn" aria-label="Lista de interesse" title="Ver lista de interesse" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-gutter-sm h-9 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">favorite</span>
+            <span class="hidden lg:inline">Lista de interesse</span>
+            <span id="fav-count-badge" class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums">0</span>
+          </a>
+
+          <button type="button" id="header-messages-btn" aria-label="Mensagens" title="Mensagens da conta" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+            <span id="header-msg-count" class="hidden absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <a href="../login/" id="btnLogin" class="hidden md:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap">
+            Entrar
+          </a>
+          <a href="../cadastro/" id="btnCadastro" class="hidden sm:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap">
+            Criar conta
+          </a>
+          <a href="#" id="btnPainel" style="display:none;" class="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 min-h-10 rounded-full border border-light-outline-variant bg-light-surface hover:border-light-primary transition-colors whitespace-nowrap">
+            <span id="headerUserInitials" class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm flex items-center justify-center">U</span>
+            <span class="hidden sm:inline font-label text-label-md text-light-on-surface">Minha conta</span>
+          </a>
         </div>
       </div>
 
-    </div>
-  </main>
+      <!-- Sub-Navigation Categories -->
+      <nav aria-label="Categorias da plataforma" class="border-t border-light-outline-variant bg-light-surface">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-gutter-lg overflow-x-auto">
+          <div class="flex items-center gap-5 sm:gap-gutter-lg shrink-0">
+            <a href="../vitrine/" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface hover:text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">storefront</span>
+              <span>Vitrine</span>
+            </a>
+            <a href="../vitrine/?tipo=produto" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">shopping_bag</span>
+              <span>Produtos</span>
+            </a>
+            <a href="../vitrine/?tipo=servico" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
+              <span>Serviços</span>
+            </a>
+            <a href="../imoveis/" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">home_work</span>
+              <span>Imóveis</span>
+            </a>
+          </div>
+          <span class="hidden md:inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">handshake</span>
+            Intermediação direta • Sem pagamentos na plataforma
+          </span>
+        </div>
+      </nav>
+    </header>
 
-  <div id="footer-container"></div>
+    <main class="flex-1 py-gutter-lg">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-gutter-md">
 
-  <script src="../js/api.js"></script>
+        <!-- Loading / Error States -->
+        <div id="imovelLoading" class="rounded-lg border border-light-outline-variant bg-light-surface p-16 text-center flex flex-col items-center gap-3">
+          <span class="material-symbols-outlined text-display-lg-mobile text-light-primary animate-spin" aria-hidden="true">progress_activity</span>
+          <p class="font-body text-body-md text-light-on-surface-variant">A carregar detalhes do imóvel...</p>
+        </div>
+
+        <div id="imovelNotFound" class="hidden rounded-lg border border-light-outline-variant bg-light-surface p-16 text-center flex flex-col items-center gap-3">
+          <span class="material-symbols-outlined text-display-lg-mobile text-light-error" aria-hidden="true">error</span>
+          <h2 class="font-headline text-title-lg text-light-on-surface">Imóvel não encontrado ou indisponível</h2>
+          <a href="../imoveis/" class="inline-flex items-center gap-1.5 px-gutter-md h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Voltar para Imóveis</a>
+        </div>
+
+        <!-- Main Detail Grid -->
+        <div id="imovelContent" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+          <!-- Left Column (8 cols) -->
+          <div class="lg:col-span-8 flex flex-col gap-gutter-lg">
+
+            <!-- 1. Photo Gallery Card -->
+            <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col gap-gutter-sm">
+              <div class="relative rounded overflow-hidden aspect-[16/9] bg-light-surface-container">
+                <img id="main-property-img" src="" alt="Fotografia do imóvel" class="w-full h-full object-cover">
+
+                <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface border border-light-outline-variant font-mono text-label-sm text-light-on-surface tabular-nums">
+                  <span class="material-symbols-outlined text-body-sm text-light-primary" aria-hidden="true">near_me</span>
+                  Próximo de si
+                </span>
+
+                <button type="button" id="fav-toggle" aria-label="Guardar na Lista de interesse" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:text-light-primary transition-colors">
+                  <span id="fav-icon" class="material-symbols-outlined text-title-md" aria-hidden="true">favorite_border</span>
+                </button>
+
+                <button type="button" id="prev-img-btn" aria-label="Imagem anterior" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_left</span>
+                </button>
+                <button type="button" id="next-img-btn" aria-label="Próxima imagem" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_right</span>
+                </button>
+              </div>
+
+              <!-- Thumbnails -->
+              <div id="thumbnailContainer" class="grid grid-cols-4 gap-gutter-sm"></div>
+            </section>
+
+            <!-- 2. Property Details & Description Card -->
+            <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-start justify-between gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <h1 id="imovelTitulo" class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">—</h1>
+                  <p id="imovelLocalizacao" class="inline-flex items-center gap-1 font-body text-body-md text-light-on-surface-variant">
+                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">location_on</span>
+                    —
+                  </p>
+                </div>
+                <span id="badgeFinalidade" class="px-3 py-1 rounded bg-light-primary-container text-light-on-primary-container font-label text-label-md">VENDA</span>
+              </div>
+
+              <!-- Key Specs Row -->
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-gutter-sm py-gutter-md border-y border-light-outline-variant">
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">bed</span>
+                  <span class="font-label text-label-lg text-light-on-surface"><span id="imovelQuartos">-</span> Quartos</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">bathtub</span>
+                  <span class="font-label text-label-lg text-light-on-surface"><span id="imovelWC">-</span> WC</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">square_foot</span>
+                  <span id="imovelArea" class="font-mono text-label-lg text-light-on-surface tabular-nums">-</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">apartment</span>
+                  <span id="imovelTipo" class="font-label text-label-lg text-light-on-surface">Imóvel</span>
+                </div>
+              </div>
+
+              <!-- Description -->
+              <div class="flex flex-col gap-gutter-sm">
+                <h2 class="font-headline text-title-lg text-light-on-surface">Descrição</h2>
+                <p id="imovelDescricao" class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-prose">
+                  —
+                </p>
+              </div>
+            </section>
+
+            <!-- 3. Localização no Mapa Card -->
+            <section id="mapa-imovel" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex items-center justify-between gap-gutter-sm">
+                <h2 class="font-headline text-title-lg text-light-on-surface">Localização no Mapa</h2>
+                <div class="flex items-center gap-gutter-sm">
+                  <span id="route-status-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums">
+                    Rota interativa ativa
+                  </span>
+                </div>
+              </div>
+
+              <div class="relative rounded-md border border-light-outline-variant overflow-hidden h-[280px] bg-light-surface-container">
+                <div id="mapaImovel" class="w-full h-full z-0"></div>
+              </div>
+            </section>
+          </div>
+
+          <!-- Right Sidebar Column (4 cols) -->
+          <aside class="lg:col-span-4 flex flex-col gap-gutter-lg">
+
+            <!-- 1. Price Card -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col items-center text-center gap-1">
+              <span id="imovelPreco" class="font-mono text-headline-lg text-light-primary tabular-nums">0 Kz</span>
+              <span id="imovelMoeda" class="font-label text-label-md text-light-on-surface-variant">AOA</span>
+              <span class="pt-gutter-xs font-body text-body-sm text-light-on-surface-variant">Valor negociado diretamente com o anunciante</span>
+            </div>
+
+            <!-- 2. Vendedor / Imobiliária Card -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Vendedor / Imobiliária</h2>
+
+              <div class="flex items-center gap-gutter-sm">
+                <div class="w-12 h-12 shrink-0 rounded-full bg-light-surface-container border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant">
+                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">apartment</span>
+                </div>
+                <div class="flex flex-col min-w-0">
+                  <span class="inline-flex items-center gap-1 font-headline text-title-md text-light-on-surface">
+                    <span id="vendedorNome">Vendedor</span>
+                    <span class="material-symbols-outlined text-body-md text-light-tertiary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+                  </span>
+                  <span id="vendedorTelefone" class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">-</span>
+                </div>
+              </div>
+
+              <div class="flex items-center justify-between gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant">
+                <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface">
+                  <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                  Atendimento na ByClick
+                </span>
+                <span class="font-label text-label-sm text-light-tertiary">Verificado</span>
+              </div>
+
+              <a id="whatsapp-link" href="#" target="_blank" rel="noopener noreferrer" class="hidden w-full inline-flex items-center justify-center gap-1.5 h-10 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">call</span>
+                <span>Conversar no WhatsApp</span>
+              </a>
+            </div>
+
+            <!-- 3. Tem interesse? Proposal / Visit Form Card -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-col gap-1">
+                <h2 class="font-headline text-title-lg text-light-on-surface">Tem interesse?</h2>
+                <p class="font-body text-body-sm text-light-on-surface-variant">
+                  Envie uma mensagem ou proposta diretamente ao vendedor.
+                </p>
+              </div>
+
+              <form id="formProposta" class="flex flex-col gap-gutter-sm">
+                <div class="flex flex-col gap-1">
+                  <label for="propMensagem" class="font-label text-label-md text-light-on-surface">Sua Mensagem</label>
+                  <textarea id="propMensagem" rows="3" required placeholder="Gostaria de agendar uma visita..." class="w-full p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0"></textarea>
+                </div>
+
+                <div class="flex flex-col gap-1">
+                  <label for="propValor" class="font-label text-label-md text-light-on-surface">Oferta (Opcional - Kz)</label>
+                  <input id="propValor" type="number" placeholder="Ex: 80000000" class="w-full h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+                </div>
+
+                <button type="submit" id="btnEnviarProposta" class="w-full h-11 mt-gutter-xs inline-flex items-center justify-center gap-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors">
+                  <span>Enviar Proposta</span>
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">send</span>
+                </button>
+              </form>
+
+              <div id="propostaFeedback" class="hidden rounded border border-success bg-success-container text-on-success-container p-gutter-sm font-body text-body-sm"></div>
+
+              <button type="button" id="btn-save-list" class="w-full h-10 inline-flex items-center justify-center gap-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
+                <span id="save-list-icon" class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">favorite_border</span>
+                <span id="save-list-text">Guardar na Lista de interesse</span>
+              </button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant py-10 sm:py-12">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-gutter-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-gutter-xl">
+          <div class="sm:col-span-2 lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="byclick-logo-badge"><span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span></span>
+            </div>
+            <p class="font-body text-body-md text-dark-on-surface-variant max-w-prose">
+              Plataforma de intermediação e descoberta local em Angola. Conectamos interessados a proprietários e imobiliárias verificadas.
+            </p>
+            <div class="flex flex-col gap-gutter-xs">
+              <a href="tel:928144032" class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface hover:text-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">call</span>
+                <span>928144032</span>
+              </a>
+              <a href="mailto:contacto@byclick.com" class="inline-flex items-center gap-gutter-xs font-body text-body-md text-dark-on-surface hover:text-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">mail</span>
+                <span>contacto@byclick.com</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 lg:col-start-7 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Plataforma</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../sobre-nos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Sobre Nós</a></li>
+              <li><a href="../como-funciona/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Como Funciona</a></li>
+              <li><a href="../seguranca/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Segurança</a></li>
+            </ul>
+          </div>
+
+          <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Apoio</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../ajuda/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Ajuda</a></li>
+              <li><a href="../denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Denunciar anúncio</a></li>
+              <li><a href="../termos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Termos de Intermediação</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg border-t border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-sm text-center sm:text-left">
+          <p class="font-body text-body-sm text-dark-on-surface-variant">© 2026 ByClick — Todos os direitos reservados.</p>
+          <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-gutter-lg">
+            <a href="../vitrine/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
+            <a href="../imoveis/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Imóveis</a>
+            <a href="../paineis/painel_comprador/painel_comprador.html" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Painel</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <script src="../vendor/leaflet/leaflet.js"></script>
+  <script src="../js/api.js?v=20261213d"></script>
   <script src="../js/toast.js"></script>
-  <script src="imovel.js"></script>
+  <script src="imovel.js?v=20261213d"></script>
 </body>
 </html>

@@ -1,79 +1,286 @@
 <!DOCTYPE html>
-<html lang="pt-BR">
+<html lang="pt-AO">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Kitanda - Imóveis</title>
-  
+  <title>ByClick — Imóveis em Angola</title>
+  <meta name="description" content="Encontre apartamentos, vivendas, estúdios e escritórios para compra ou arrendamento em Angola na ByClick.">
+  <meta property="og:title" content="ByClick — Imóveis em Angola">
+  <meta property="og:description" content="A maior plataforma de intermediação para compra e arrendamento de imóveis em Angola.">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/byclick-fonts.css">
-  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css">
-  
-  <link rel="stylesheet" href="../css/style.css">
-  <link rel="stylesheet" href="imoveis.css">
-<link rel="stylesheet" href="../css/byclick-system.css">
+  <link rel="stylesheet" href="../css/byclick-tailwind.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 34px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); mix-blend-mode: multiply; display: block;
+    }
+    .byclick-logo-badge {
+      display: inline-flex; align-items: center; background: #ffffff;
+      border-radius: 8px; padding: 6px 12px;
+    }
+    .byclick-logo-badge .byclick-logo { height: 28px; }
+    .byclick-logo-badge .byclick-logo img { mix-blend-mode: normal; }
+  </style>
 </head>
-<body>
-  
-  <!-- Navbar será injetada aqui -->
-  <div id="navbar-container"></div>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
 
-  <main class="imoveis-page">
-    <header class="imoveis-hero">
-      <div class="hero-content">
-        <h1>Encontre o Imóvel dos seus sonhos</h1>
-        <p>A maior plataforma de compra e aluguer de imóveis em Angola.</p>
-        
-        <div class="search-bar">
-          <select id="filtroFinalidade">
-            <option value="">Comprar ou Alugar?</option>
-            <option value="venda">Comprar</option>
-            <option value="aluguer">Alugar</option>
-          </select>
-          <select id="filtroTipo">
-            <option value="">Tipo de Imóvel</option>
-            <option value="apartamento">Apartamento</option>
-            <option value="moradia">Moradia</option>
-            <option value="terreno">Terreno</option>
-            <option value="escritorio">Escritório</option>
-          </select>
-          <button id="btnSearch" class="btn-primary"><i class="fa-solid fa-search"></i> Pesquisar</button>
+  <div class="min-h-screen flex flex-col">
+
+    <!-- Two-Tier Header (Intermediação — Sem Carrinho) -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-gutter-md">
+        <div class="flex items-center gap-3 sm:gap-gutter-md flex-1 min-w-0">
+          <a href="../vitrine/" class="flex items-center shrink-0" aria-label="ByClick Início">
+            <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
+          </a>
+
+          <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors shrink-0 max-w-[240px]">
+            <span class="material-symbols-outlined text-body-lg text-light-primary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">location_on</span>
+            <span id="header-geo-label" class="truncate">Luanda • 10 m</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+          </button>
+
+          <form action="../vitrine/" class="hidden sm:flex items-center flex-1 max-w-xl min-w-0">
+            <div class="relative flex-1 flex items-center">
+              <input type="search" name="q" placeholder="Pesquisar produtos, serviços ou imóveis perto de si..." aria-label="Pesquisar na ByClick" class="w-full h-10 pl-gutter-md pr-12 rounded-l border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+              <button type="submit" aria-label="Pesquisar" class="inline-flex items-center justify-center px-gutter-md h-10 rounded-r bg-light-primary text-light-on-primary hover:bg-brand-terracotta transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+          <a href="../vitrine/?favoritos=1" id="header-fav-btn" aria-label="Lista de interesse" title="Ver lista de interesse" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-gutter-sm h-9 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">favorite</span>
+            <span class="hidden lg:inline">Lista de interesse</span>
+            <span id="fav-count-badge" class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums">0</span>
+          </a>
+
+          <button type="button" id="header-messages-btn" aria-label="Mensagens" title="Mensagens da conta" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+            <span id="header-msg-count" class="hidden absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <a href="../login/" id="btnLogin" class="hidden md:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap">
+            Entrar
+          </a>
+          <a href="../cadastro/" id="btnCadastro" class="hidden sm:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap">
+            Criar conta
+          </a>
+          <a href="#" id="btnPainel" style="display:none;" class="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 min-h-10 rounded-full border border-light-outline-variant bg-light-surface hover:border-light-primary transition-colors whitespace-nowrap">
+            <span id="headerUserInitials" class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm flex items-center justify-center">U</span>
+            <span class="hidden sm:inline font-label text-label-md text-light-on-surface">Minha conta</span>
+          </a>
         </div>
       </div>
+
+      <!-- Sub-Navigation Categories (Imóveis active) -->
+      <nav aria-label="Categorias da plataforma" class="border-t border-light-outline-variant bg-light-surface">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-gutter-lg overflow-x-auto">
+          <div class="flex items-center gap-5 sm:gap-gutter-lg shrink-0">
+            <a href="../vitrine/" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface hover:text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">storefront</span>
+              <span>Vitrine</span>
+            </a>
+            <a href="../vitrine/?tipo=produto" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">shopping_bag</span>
+              <span>Produtos</span>
+            </a>
+            <a href="../vitrine/?tipo=servico" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
+              <span>Serviços</span>
+            </a>
+            <a href="../imoveis/" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">home_work</span>
+              <span>Imóveis</span>
+            </a>
+          </div>
+          <span class="hidden md:inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">handshake</span>
+            Intermediação direta • Negocie com proprietários e imobiliárias
+          </span>
+        </div>
+      </nav>
     </header>
 
-    <section class="imoveis-grid-section container">
-      <div class="section-header">
-        <h2>Imóveis Disponíveis</h2>
-        <div class="sort-options">
-          <label for="ordenar">Ordenar por:</label>
-          <select id="ordenar">
-            <option value="recentes">Mais recentes</option>
-            <option value="preco-asc">Preço: Menor ao Maior</option>
-            <option value="preco-desc">Preço: Maior ao Menor</option>
-          </select>
+    <main class="flex-1">
+      <!-- Hero Banner -->
+      <section class="relative min-h-[340px] flex items-center justify-center overflow-hidden bg-light-secondary">
+        <img src="../images/landing/imoveis.jpg" alt="Imóveis em Angola" class="absolute inset-0 w-full h-full object-cover">
+        <div class="absolute inset-0 bg-light-secondary/65" aria-hidden="true"></div>
+
+        <div class="relative z-10 w-full max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-10 sm:py-14 flex flex-col items-center text-center gap-gutter-md">
+          <h1 class="font-headline text-display-lg-mobile md:text-display-lg text-dark-on-surface text-balance">
+            Encontre o Imóvel dos seus sonhos
+          </h1>
+          <p class="font-body text-body-lg text-dark-on-surface max-w-2xl text-pretty">
+            A maior plataforma de intermediação para compra e arrendamento de imóveis em Angola.
+          </p>
+
+          <!-- Floating Search Bar -->
+          <form id="property-search-form" class="w-full max-w-4xl mt-gutter-sm rounded-lg bg-light-surface p-gutter-sm shadow-lg grid grid-cols-1 md:grid-cols-12 gap-gutter-sm items-center">
+            <div class="md:col-span-4">
+              <label for="filtroFinalidade" class="sr-only">Comprar ou Arrendar?</label>
+              <select id="filtroFinalidade" class="w-full h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0">
+                <option value="">Comprar ou Arrendar?</option>
+                <option value="venda">Comprar (Venda)</option>
+                <option value="aluguer">Arrendar</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-3">
+              <label for="filtroTipo" class="sr-only">Tipo de Imóvel</label>
+              <select id="filtroTipo" class="w-full h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0">
+                <option value="">Tipo de Imóvel</option>
+                <option value="apartamento">Apartamento</option>
+                <option value="moradia">Moradia / Vivenda</option>
+                <option value="estudio">Estúdio</option>
+                <option value="escritorio">Escritório</option>
+                <option value="terreno">Terreno</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-3">
+              <label for="filtroProvincia" class="sr-only">Província ou Município</label>
+              <select id="filtroProvincia" class="w-full h-11 px-gutter-md rounded border border-light-outline-variant bg-light-surface font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0">
+                <option value="">Toda Angola / Luanda</option>
+                <option value="Luanda">Luanda</option>
+                <option value="Ingombota">Ingombota</option>
+                <option value="Talatona">Talatona</option>
+                <option value="Maianga">Maianga</option>
+                <option value="Benguela">Benguela</option>
+                <option value="Huíla">Huíla</option>
+              </select>
+            </div>
+
+            <div class="md:col-span-2">
+              <button type="submit" id="btnSearch" class="w-full h-11 inline-flex items-center justify-center gap-1.5 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+                <span>Pesquisar</span>
+              </button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- Listings Section -->
+      <section class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 py-gutter-xl flex flex-col gap-gutter-lg">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+          <div class="flex items-baseline gap-gutter-sm">
+            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">Imóveis Disponíveis</h2>
+            <span id="results-count" class="font-body text-body-md text-light-on-surface-variant tabular-nums">A carregar imóveis...</span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-gutter-sm">
+            <label for="ordenar" class="font-body text-body-md text-light-on-surface-variant">Ordenar por:</label>
+            <select id="ordenar" class="h-10 px-gutter-md rounded border border-light-outline-variant bg-light-surface font-label text-label-md text-light-on-surface focus:border-light-primary focus:ring-0">
+              <option value="recentes">Mais recentes</option>
+              <option value="preco-asc">Preço: Menor ao Maior</option>
+              <option value="preco-desc">Preço: Maior ao Menor</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- 3-Column Property Grid -->
+        <div id="imoveisContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-8 text-center text-light-on-surface-variant animate-pulse">A carregar imóveis...</div>
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-8 text-center text-light-on-surface-variant animate-pulse">A carregar imóveis...</div>
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-8 text-center text-light-on-surface-variant animate-pulse">A carregar imóveis...</div>
+        </div>
+        
+        <div id="emptyState" class="hidden rounded-md border border-light-outline-variant bg-light-surface-container-low p-12 text-center flex flex-col items-center gap-3">
+          <span class="material-symbols-outlined text-display-lg-mobile text-light-on-surface-variant" aria-hidden="true">house_siding</span>
+          <h3 class="font-headline text-title-lg text-light-on-surface">Nenhum imóvel encontrado</h3>
+          <p class="font-body text-body-md text-light-on-surface-variant">Tente ajustar os seus filtros de pesquisa ou termos na barra superior.</p>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant py-10 sm:py-12">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-gutter-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-gutter-xl">
+          <div class="sm:col-span-2 lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="byclick-logo-badge"><span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span></span>
+            </div>
+            <p class="font-body text-body-md text-dark-on-surface-variant max-w-prose">
+              Plataforma de intermediação e descoberta local em Angola. Conectamos interessados a proprietários e imobiliárias verificadas.
+            </p>
+            <div class="flex flex-col gap-gutter-xs">
+              <a href="tel:928144032" class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface hover:text-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">call</span>
+                <span>928144032</span>
+              </a>
+              <a href="mailto:contacto@byclick.com" class="inline-flex items-center gap-gutter-xs font-body text-body-md text-dark-on-surface hover:text-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">mail</span>
+                <span>contacto@byclick.com</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 lg:col-start-7 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Plataforma</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../sobre-nos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Sobre Nós</a></li>
+              <li><a href="../como-funciona/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Como Funciona</a></li>
+              <li><a href="../seguranca/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Segurança</a></li>
+            </ul>
+          </div>
+
+          <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Apoio</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../ajuda/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Ajuda</a></li>
+              <li><a href="../denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Denunciar anúncio</a></li>
+              <li><a href="../termos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Termos de Intermediação</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg border-t border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-sm text-center sm:text-left">
+          <p class="font-body text-body-sm text-dark-on-surface-variant">© 2026 ByClick — Todos os direitos reservados.</p>
+          <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-gutter-lg">
+            <a href="../vitrine/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
+            <a href="../imoveis/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Imóveis</a>
+            <a href="../paineis/painel_comprador/painel_comprador.html" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Painel</a>
+          </div>
         </div>
       </div>
+    </footer>
+  </div>
 
-      <div id="imoveisContainer" class="imoveis-grid">
-        <!-- Esqueleto de Carregamento -->
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
-        <div class="skeleton-card"></div>
+  <!-- Visit Scheduling Modal -->
+  <div id="visit-modal" class="hidden fixed inset-0 z-50 bg-light-secondary/50 items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="visit-modal-title">
+    <div class="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h3 id="visit-modal-title" class="font-headline text-title-lg text-light-on-surface">Agendar visita ao imóvel</h3>
+        <button type="button" id="close-visit-modal" aria-label="Fechar" class="w-8 h-8 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
       </div>
-      
-      <div id="emptyState" class="empty-state" style="display: none;">
-        <i class="fa-solid fa-house-circle-xmark"></i>
-        <h3>Nenhum imóvel encontrado</h3>
-        <p>Tente ajustar os seus filtros de pesquisa.</p>
-      </div>
-    </section>
-  </main>
+      <p id="visit-property-name" class="font-label text-label-md text-light-primary"></p>
+      <input type="text" id="visit-date-input" placeholder="Data sugerida (ex.: Sábado, 10h00)" class="w-full h-10 px-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-0">
+      <textarea id="visit-msg-input" rows="2" placeholder="Mensagem opcional para o proprietário ou imobiliária..." class="w-full p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-0"></textarea>
+      <button type="button" id="confirm-visit-btn" class="w-full min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Enviar pedido de visita</button>
+      <div id="visit-feedback" class="hidden rounded border border-success bg-success-container text-on-success-container p-gutter-sm font-body text-body-sm"></div>
+    </div>
+  </div>
 
-  <!-- Footer será injetado aqui -->
-  <div id="footer-container"></div>
-
-  <script src="../js/api.js"></script>
+  <script src="../js/api.js?v=20261213c"></script>
   <script src="../js/toast.js"></script>
-  <script src="imoveis.js"></script>
+  <script src="imoveis.js?v=20261213c"></script>
 </body>
 </html>

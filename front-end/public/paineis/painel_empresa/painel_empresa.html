@@ -581,28 +581,40 @@
           <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex flex-wrap items-center justify-between gap-gutter-md">
               <div>
-                <h1 class="font-headline text-headline-md text-light-on-surface">Solicitações e Pedidos Recentes</h1>
-                <p class="font-body text-body-md text-light-on-surface-variant">Atualize o estado de encomendas, serviços solicitados e propostas de imóveis.</p>
+                <h1 class="font-headline text-headline-md text-light-on-surface">Solicitações e Pedidos da Empresa</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant">Gerencie encomendas nas filiais, agendamentos de serviços corporativos e propostas imobiliárias.</p>
               </div>
-              <a href="../painel_vendedor/pedidos.html" class="inline-flex items-center gap-1 px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary">
+              <a href="../painel_vendedor/pedidos.html" class="inline-flex items-center gap-1 px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
                 <span>Histórico Completo</span>
               </a>
             </div>
+
+            <!-- Category Filter Pills -->
+            <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
+              <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Filtrar pedidos">
+                <button type="button" data-emp-req-filter="all" class="emp-req-filter-btn px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Todos</button>
+                <button type="button" data-emp-req-filter="produto" class="emp-req-filter-btn px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">Produtos / Lojas</button>
+                <button type="button" data-emp-req-filter="servico" class="emp-req-filter-btn px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">Serviços</button>
+                <button type="button" data-emp-req-filter="imovel" class="emp-req-filter-btn px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">Imóveis</button>
+              </div>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Rede multiloja • Intermediação direta</span>
+            </div>
+
             <div class="overflow-x-auto">
               <table class="w-full text-left border-collapse">
                 <thead>
                   <tr class="border-b border-light-outline-variant font-label text-label-md text-light-on-surface-variant">
-                    <th class="py-3 pr-4">Pedido</th>
+                    <th class="py-3 pr-4">Pedido / Referência</th>
                     <th class="py-3 pr-4">Cliente</th>
-                    <th class="py-3 pr-4">Valor</th>
+                    <th class="py-3 pr-4">Valor Total</th>
                     <th class="py-3 pr-4">Estado</th>
                     <th class="py-3 pr-4">Data</th>
-                    <th class="py-3">Ações</th>
+                    <th class="py-3">Atualizar Estado</th>
                   </tr>
                 </thead>
                 <tbody id="ordersTableBody" class="divide-y divide-light-outline-variant font-body text-body-md">
                   <tr>
-                    <td colspan="6" class="py-8 text-center text-light-on-surface-variant">A carregar pedidos...</td>
+                    <td colspan="6" class="py-8 text-center text-light-on-surface-variant">A carregar pedidos da empresa...</td>
                   </tr>
                 </tbody>
               </table>

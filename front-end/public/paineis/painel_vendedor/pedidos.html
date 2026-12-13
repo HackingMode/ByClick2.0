@@ -1,168 +1,480 @@
 <!DOCTYPE html>
-<html lang="pt">
+<html lang="pt-AO">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pedidos - Dashboard Vendedor</title>
-    <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="../../css/byclick-fonts.css">
-    <link rel="stylesheet" href="../../vendor/fontawesome/css/all.min.css">
-    <link rel="stylesheet" href="../../css/painel_vendedor.css">
-    <style>
-        .table-container {
-            background: #fff;
-            border-radius: 12px;
-            box-shadow: 0 2px 10px rgba(0,0,0,0.02);
-            border: 1px solid var(--border);
-            overflow-x: auto;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            text-align: left;
-        }
-        th {
-            padding: 1rem;
-            background: #f9fafb;
-            color: var(--text-light);
-            font-weight: 600;
-            border-bottom: 2px solid var(--border);
-        }
-    </style>
-<link rel="stylesheet" href="../../css/byclick-system.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ByClick — Solicitações e Pedidos do Vendedor</title>
+  <meta name="description" content="Gerencie solicitações, entregas, pontos de encontro, serviços solicitados e propostas de imóveis no painel do vendedor ByClick.">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../css/byclick-fonts.css">
+  <link rel="stylesheet" href="../../css/byclick-tailwind.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 28px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); display: block;
+    }
+    @media (max-width: 1023px) {
+      #sidebar {
+        position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
+        transform: translateX(-100%);
+        transition: transform 220ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      #sidebar.active { transform: translateX(0); }
+    }
+  </style>
 </head>
-<body>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
+  <div id="overlay" class="fixed inset-0 bg-black/50 z-40 hidden lg:hidden" aria-hidden="true"></div>
 
-<div class="sidebar-overlay" id="overlay"></div>
+  <div class="min-h-screen flex">
 
-<aside class="sidebar" id="sidebar">
-    <div class="sidebar-brand">
-        <a href="../../" aria-label="ByClick"><span class="byclick-logo-badge"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></span></a>
-    </div>
-    <div class="profile-section">
-        <img src="https://via.placeholder.com/150" alt="Foto de perfil" class="profile-img" data-user-photo>
-        <div class="profile-info">
-            <h4 data-user-name>Carregando...</h4>
-            <div class="profile-role"><i class="fa-solid fa-circle-check"></i> <span data-user-type>Vendedor</span></div>
-        </div>
-    </div>
-    <nav>
-        <div class="nav-label">Menu</div>
-        <a href="painel_vendedor.html" class="nav-item"><i class="fa-solid fa-house"></i> Página Inicial</a>
-        <a href="meus_produtos.html" class="nav-item"><i class="fa-solid fa-box-open"></i> Meus Produtos</a>
-        <a href="meus_servicos.html" class="nav-item"><i class="fa-solid fa-briefcase"></i> Meus Serviços</a>
-        <a href="pedidos.html" class="nav-item active"><i class="fa-solid fa-clipboard-list"></i> Pedidos</a>
-        <a href="pagamentos.html" class="nav-item"><i class="fa-solid fa-wallet"></i> Pagamentos</a>
-        <a href="avaliacoes.html" class="nav-item"><i class="fa-solid fa-star"></i> Avaliações</a>
-        <a href="definicoes.html" class="nav-item"><i class="fa-solid fa-gear"></i> Definições</a>
-        <a href="#" class="nav-item nav-logout" id="btnLogout"><i class="fa-solid fa-arrow-right-from-bracket"></i> Terminar Sessão</a>
-    </nav>
-</aside>
-
-<div class="main-content">
-    <header class="topbar">
-        <div class="menu-toggle" id="menuToggle"><i class="fa-solid fa-bars"></i></div>
-        <a href="../../" class="topbar-logo" aria-label="ByClick"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></a>
-        <div class="topbar-actions">
-            <div class="icon-btn" onclick="window.location.href='notificacoes.html'"><i class="fa-solid fa-bell"></i></div>
-            <div class="topbar-divider"></div>
-            <div class="icon-btn"><i class="fa-regular fa-envelope"></i><span class="badge" data-msg-count>0</span></div>
-        </div>
-    </header>
-
-    <main class="page">
-        <div class="header-section">
-            <div class="greeting">
-                <h1>Pedidos Recebidos</h1>
-                <p>Faça a gestão dos pedidos e atualize o estado de entrega.</p>
+    <!-- Dark Sidebar -->
+    <aside id="sidebar" class="w-64 shrink-0 min-h-screen bg-light-inverse-surface text-dark-on-surface border-r border-dark-outline-variant flex flex-col justify-between p-gutter-md lg:sticky lg:top-0 lg:h-screen lg:overflow-y-auto">
+      <div class="flex flex-col gap-gutter-lg">
+        <!-- Brand -->
+        <div class="flex items-center justify-between gap-2 px-gutter-xs py-gutter-xs">
+          <a href="../../vitrine/" class="flex items-center gap-gutter-sm min-w-0" aria-label="ByClick Vitrine">
+            <span class="bg-light-surface rounded px-2 py-1 inline-flex items-center shrink-0">
+              <span class="byclick-logo"><img src="../../images/byclick-logo.svg" alt="ByClick"></span>
+            </span>
+            <div class="flex flex-col min-w-0">
+              <span class="font-headline text-title-md text-dark-on-surface truncate">ByClick</span>
+              <span class="font-body text-body-sm text-dark-on-surface-variant truncate">Intermediação Direta</span>
             </div>
+          </a>
+          <button type="button" id="btnCloseSidebar" class="lg:hidden inline-flex items-center justify-center w-8 h-8 rounded text-dark-on-surface-variant hover:text-dark-on-surface hover:bg-dark-surface-container" aria-label="Fechar menu">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+          </button>
         </div>
 
-        <div class="table-container">
-            <table>
-                <thead>
-                    <tr>
-                        <th>Nº Pedido</th>
-                        <th>Cliente</th>
-                        <th>Tipo</th>
-                        <th>Data</th>
-                        <th>Status</th>
-                        <th>Ações</th>
-                    </tr>
-                </thead>
-                <tbody id="tbodyPedidos">
-                    <!-- Preenchido via JS -->
-                </tbody>
+        <!-- User Profile Block -->
+        <div class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant">
+          <div class="w-10 h-10 shrink-0 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-md overflow-hidden relative">
+            <span id="sidebarAvatarInitials">VD</span>
+            <img id="sidebarAvatarImg" data-user-photo src="" alt="Foto do vendedor" class="hidden w-full h-full object-cover absolute inset-0">
+          </div>
+          <div class="flex flex-col min-w-0">
+            <span data-user-name class="font-label text-label-md text-dark-on-surface truncate">Vendedor Individual</span>
+            <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-primary truncate">
+              <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">verified</span>
+              <span data-user-type class="truncate">Anunciante Particular</span>
+            </span>
+          </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <nav aria-label="Menu do vendedor" class="flex flex-col gap-gutter-xs">
+          <a href="painel_vendedor.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">home</span>
+            <span class="truncate">Painel Inicial</span>
+          </a>
+          <a href="meus_produtos.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">inventory_2</span>
+            <span class="truncate">Meus Anúncios</span>
+          </a>
+          <a href="pedidos.html" class="flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md whitespace-nowrap">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">receipt_long</span>
+              <span class="truncate">Solicitações e Pedidos</span>
+            </span>
+            <span class="px-2 py-0.5 rounded-full bg-light-on-primary/20 font-mono text-label-sm text-light-on-primary tabular-nums">5</span>
+          </a>
+          <a href="pagamentos.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">wallet</span>
+            <span class="truncate">Pagamentos</span>
+          </a>
+          <a href="avaliacoes.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">star</span>
+            <span class="truncate">Avaliações</span>
+          </a>
+          <a href="definicoes.html" class="flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">settings</span>
+            <span class="truncate">Definições</span>
+          </a>
+        </nav>
+      </div>
+
+      <div class="pt-gutter-md border-t border-dark-outline-variant">
+        <button type="button" id="btnLogout" class="w-full flex items-center gap-gutter-sm px-gutter-md py-gutter-xs rounded text-dark-error hover:bg-dark-surface-container font-label text-label-md transition-colors whitespace-nowrap">
+          <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+          <span>Terminar Sessão</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-20 bg-light-surface border-b border-light-outline-variant px-4 sm:px-gutter-lg h-16 flex items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-sm min-w-0">
+          <button type="button" id="menuToggle" class="lg:hidden inline-flex items-center justify-center w-10 h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low" aria-label="Abrir menu">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">menu</span>
+          </button>
+          <span class="font-headline text-title-md text-light-on-surface truncate">Solicitações e Pedidos</span>
+          <span class="text-light-outline hidden sm:inline">|</span>
+          <span class="font-body text-body-md text-light-on-surface-variant hidden sm:inline truncate">Painel do Vendedor Individual</span>
+        </div>
+
+        <div class="flex items-center gap-gutter-sm shrink-0">
+          <a href="../../vitrine/" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap">
+            <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">public</span>
+            <span>Ver Vitrine</span>
+          </a>
+        </div>
+      </header>
+
+      <!-- Page Content -->
+      <main class="flex-1 p-4 sm:p-gutter-lg flex flex-col gap-gutter-lg max-w-[1200px] w-full mx-auto">
+
+        <!-- 4 Summary KPI Cards -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-light-primary-container text-light-on-primary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Pedidos de Entrega</span>
+              <span class="font-mono text-title-lg text-light-on-surface tabular-nums">12</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-light-tertiary-container text-light-on-tertiary-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">pin_drop</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Pontos de Encontro</span>
+              <span class="font-mono text-title-lg text-light-on-surface tabular-nums">7</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-warning-container text-on-warning-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">handyman</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Serviços Solicitados</span>
+              <span class="font-mono text-title-lg text-light-on-surface tabular-nums">9</span>
+            </div>
+          </div>
+
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-center gap-gutter-sm">
+            <div class="w-10 h-10 rounded-md bg-success-container text-on-success-container flex items-center justify-center shrink-0">
+              <span class="material-symbols-outlined text-title-md" aria-hidden="true">home_work</span>
+            </div>
+            <div class="flex flex-col">
+              <span class="font-body text-body-sm text-light-on-surface-variant">Propostas de Imóveis</span>
+              <span class="font-mono text-title-lg text-light-on-surface tabular-nums">4</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Main Card: Solicitações e Pedidos Recentes -->
+        <section class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
+            <div class="flex flex-col gap-0.5">
+              <h1 class="font-headline text-headline-md text-light-on-surface">Solicitações e Pedidos Recentes</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">
+                Atualize o estado de entregas, pontos de encontro, serviços solicitados e propostas de imóveis.
+              </p>
+            </div>
+            <button type="button" class="inline-flex items-center justify-center h-10 px-gutter-md rounded-full border border-light-outline-variant bg-light-surface font-label text-label-md text-light-on-surface hover:border-light-primary transition-colors shrink-0">
+              Histórico Completo
+            </button>
+          </div>
+
+          <!-- Category Filter Pills -->
+          <div class="flex flex-wrap items-center justify-between gap-gutter-sm pb-gutter-xs border-b border-light-outline-variant">
+            <div class="inline-flex flex-wrap gap-1.5" role="group" aria-label="Filtrar solicitações">
+              <button type="button" data-cat="all" class="req-filter-btn px-3 py-1.5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm">Todos (5)</button>
+              <button type="button" data-cat="produto" class="req-filter-btn px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">Produtos (2)</button>
+              <button type="button" data-cat="servico" class="req-filter-btn px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">Serviços (2)</button>
+              <button type="button" data-cat="imovel" class="req-filter-btn px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface-variant font-label text-label-sm hover:text-light-on-surface">Imóveis (1)</button>
+            </div>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Intermediação direta • Pagamento combinado com o cliente</span>
+          </div>
+
+          <!-- Requests Table -->
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="border-b border-light-outline-variant font-label text-label-md text-light-on-surface-variant">
+                  <th class="py-gutter-sm pr-gutter-md">Pedido</th>
+                  <th class="py-gutter-sm pr-gutter-md">Cliente</th>
+                  <th class="py-gutter-sm pr-gutter-md">Modalidade</th>
+                  <th class="py-gutter-sm pr-gutter-md">Valor</th>
+                  <th class="py-gutter-sm pr-gutter-md">Estado</th>
+                  <th class="py-gutter-sm pr-gutter-md">Data</th>
+                  <th class="py-gutter-sm text-right">Ações</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-light-outline-variant font-body text-body-md">
+                <!-- Row 1 -->
+                <tr class="req-row" data-cat="produto">
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Cafeteira Espresso Pro</span>
+                      <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">#SOL-2048 • Produto</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">João Manuel</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">Talatona, Luanda</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="font-body text-body-sm text-light-on-surface">Entrega ao domicílio</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-label-md text-light-on-surface tabular-nums whitespace-nowrap">Kz 187.500</td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="status-badge inline-flex px-2.5 py-0.5 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">Pendente</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-body-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">Hoje, 14:20</td>
+                  <td class="py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" class="advance-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors">Confirmar</button>
+                      <button type="button" class="detail-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary" data-title="Cafeteira Espresso Pro (#SOL-2048)" data-info="Entrega solicitada para Talatona, Rua S8. Taxa de entrega combinada: Kz 2.500.">Ver</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 2 -->
+                <tr class="req-row" data-cat="servico">
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Assistência informática</span>
+                      <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">#SOL-2047 • Serviço</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Maria Fátima</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">Maianga, Luanda</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="font-body text-body-sm text-light-on-surface">Presencial • Hoje 16h00</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-label-md text-light-on-surface tabular-nums whitespace-nowrap">Kz 15.000</td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="status-badge inline-flex px-2.5 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Em análise</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-body-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">Hoje, 12:05</td>
+                  <td class="py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" class="advance-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors">Aceitar</button>
+                      <button type="button" class="detail-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary" data-title="Assistência informática (#SOL-2047)" data-info="Diagnóstico de portátil na Maianga. Cliente solicitou atendimento presencial às 16h00.">Ver</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 3 -->
+                <tr class="req-row" data-cat="imovel">
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Apartamento T3 em Talatona</span>
+                      <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">#SOL-2046 • Imóvel</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Carlos Neto</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">Ingombota, Luanda</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="font-body text-body-sm text-light-on-surface">Proposta + Visita Sáb 10h</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-label-md text-light-on-surface tabular-nums whitespace-nowrap">Kz 80.000.000</td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="status-badge inline-flex px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Nova proposta</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-body-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">Ontem, 18:45</td>
+                  <td class="py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" class="advance-btn px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors">Confirmar</button>
+                      <button type="button" class="detail-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary" data-title="Apartamento T3 em Talatona (#SOL-2046)" data-info="Oferta recebida de Kz 80.000.000 com pedido de visita presencial para Sábado às 10h00.">Ver</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 4 -->
+                <tr class="req-row" data-cat="produto">
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Auscultadores Studio ANC</span>
+                      <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">#SOL-2045 • Produto</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Ana Paula</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">Kilamba, Luanda</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="font-body text-body-sm text-light-on-surface">Ponto de encontro</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-label-md text-light-on-surface tabular-nums whitespace-nowrap">Kz 74.000</td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="status-badge inline-flex px-2.5 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">Combinado</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-body-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">Ontem, 15:10</td>
+                  <td class="py-gutter-md text-right">
+                    <div class="inline-flex items-center gap-1.5">
+                      <button type="button" class="advance-btn px-2.5 py-1 rounded border border-light-primary bg-light-surface text-light-primary font-label text-label-sm hover:bg-light-primary-container">Concluir</button>
+                      <button type="button" class="detail-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary" data-title="Auscultadores Studio ANC (#SOL-2045)" data-info="Recolha combinada no Shopping Fortaleza às 17h30.">Ver</button>
+                    </div>
+                  </td>
+                </tr>
+
+                <!-- Row 5 -->
+                <tr class="req-row" data-cat="servico">
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">Instalação e Redes</span>
+                      <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums">#SOL-2044 • Serviço</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md">
+                    <div class="flex flex-col">
+                      <span class="font-label text-label-md text-light-on-surface">TechPlus Lda</span>
+                      <span class="font-body text-body-sm text-light-on-surface-variant">Miramar, Luanda</span>
+                    </div>
+                  </td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="font-body text-body-sm text-light-on-surface">Presencial na empresa</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-label-md text-light-on-surface tabular-nums whitespace-nowrap">Kz 22.000</td>
+                  <td class="py-gutter-md pr-gutter-md"><span class="status-badge inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm">Concluído</span></td>
+                  <td class="py-gutter-md pr-gutter-md font-mono text-body-sm text-light-on-surface-variant tabular-nums whitespace-nowrap">10/12, 09:30</td>
+                  <td class="py-gutter-md text-right">
+                    <button type="button" class="detail-btn px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary" data-title="Instalação e Redes (#SOL-2044)" data-info="Serviço concluído e avaliado pelo cliente com 5 estrelas.">Ver</button>
+                  </td>
+                </tr>
+              </tbody>
             </table>
-        </div>
-    </main>
-</div>
-
-<!-- Modal Alterar Status Pedido -->
-<div class="modal-overlay" id="modalStatusPedido">
-    <div class="modal" style="max-width: 400px;">
-        <div class="modal-header">
-            <h3 class="modal-title">Atualizar Status do Pedido</h3>
-            <button class="btn-close-modal" onclick="fecharModal('modalStatusPedido')"><i class="fa-solid fa-xmark"></i></button>
-        </div>
-        <div class="modal-body">
-            <div class="form-group">
-                <label>Novo Status</label>
-                <select id="selectNovoStatus" class="form-control">
-                    <option value="pendente">Pendente</option>
-                    <option value="processando">Em Processamento</option>
-                    <option value="enviado">Enviado / A caminho</option>
-                    <option value="entregue">Entregue / Concluído</option>
-                    <option value="cancelado">Cancelado</option>
-                </select>
-            </div>
-        </div>
-        <div class="modal-footer">
-            <button class="btn-secondary" onclick="fecharModal('modalStatusPedido')">Cancelar</button>
-            <button class="btn-primary" onclick="atualizarStatusPedido()">Salvar Alteração</button>
-        </div>
+          </div>
+        </section>
+      </main>
     </div>
-</div>
+  </div>
 
-<script src="../../js/api.js"></script>
-<script src="../../js/toast.js"></script>
-<script src="../../js/gestao_loja.js"></script>
-<script>
-document.addEventListener('DOMContentLoaded', async () => {
-    if (!estaAutenticado()) {
+  <!-- Request Detail Modal -->
+  <div id="req-modal" class="hidden fixed inset-0 z-50 bg-light-secondary/50 flex items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="req-modal-title">
+    <div class="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h2 id="req-modal-title" class="font-headline text-title-lg text-light-on-surface">Detalhe da Solicitação</h2>
+        <button type="button" id="close-req-modal" aria-label="Fechar" class="w-8 h-8 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <p id="req-modal-info" class="font-body text-body-md text-light-on-surface-variant"></p>
+      <div class="flex items-center gap-gutter-sm">
+        <a href="https://wa.me/244928144032" target="_blank" rel="noopener noreferrer" class="flex-1 inline-flex items-center justify-center gap-1.5 h-10 rounded bg-success text-on-success font-label text-label-md">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">call</span>
+          <span>WhatsApp</span>
+        </a>
+        <button type="button" id="close-req-ok" class="flex-1 h-10 rounded bg-light-secondary text-light-on-secondary font-label text-label-md">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="../../js/api.js?v=20261213e"></script>
+  <script src="../../js/toast.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', async () => {
+      if (typeof estaAutenticado === 'function' && !estaAutenticado()) {
         window.location.href = '../../login/';
         return;
-    }
-    
-    // Setup Sidebar
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('overlay');
-    const toggle = document.getElementById('menuToggle');
-    const open = () => { sidebar.classList.add('active'); overlay.classList.add('active'); };
-    const close = () => { sidebar.classList.remove('active'); overlay.classList.remove('active'); };
-    toggle?.addEventListener('click', () => sidebar.classList.contains('active') ? close() : open());
-    overlay?.addEventListener('click', close);
+      }
 
-    const logoutBtn = document.getElementById('btnLogout');
-    if (logoutBtn) {
-        logoutBtn.addEventListener('click', function(e) {
-            e.preventDefault();
-            logout();
+      // Sidebar toggle mobile
+      const sidebar = document.getElementById('sidebar');
+      const overlay = document.getElementById('overlay');
+      const toggle = document.getElementById('menuToggle');
+      const closeBtn = document.getElementById('btnCloseSidebar');
+      const open = () => { sidebar.classList.add('active'); overlay.classList.remove('hidden'); };
+      const close = () => { sidebar.classList.remove('active'); overlay.classList.add('hidden'); };
+      toggle?.addEventListener('click', open);
+      closeBtn?.addEventListener('click', close);
+      overlay?.addEventListener('click', close);
+
+      const logoutBtn = document.getElementById('btnLogout');
+      if (logoutBtn && typeof logout === 'function') {
+        logoutBtn.addEventListener('click', (e) => {
+          e.preventDefault();
+          logout();
         });
-    }
+      }
 
-    try {
+      try {
         const user = await apiCall('GET', '/auth/me');
         if (user) {
-            const nomeEl = document.querySelector('[data-user-name]');
-            const fotoEl = document.querySelector('[data-user-photo]');
-            if(nomeEl) nomeEl.textContent = user.nome_completo;
-            if(fotoEl) fotoEl.src = user.foto_perfil_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(user.nome_completo)}&background=C84B1F&color=fff`;
+          const nomeEl = document.querySelector('[data-user-name]');
+          const fotoEl = document.querySelector('[data-user-photo]');
+          const initialsEl = document.getElementById('sidebarAvatarInitials');
+          if (nomeEl) nomeEl.textContent = user.nome_completo;
+          if (fotoEl && user.foto_perfil_url) {
+            fotoEl.src = user.foto_perfil_url;
+            fotoEl.classList.remove('hidden');
+            if (initialsEl) initialsEl.classList.add('hidden');
+          } else if (initialsEl && user.nome_completo) {
+            initialsEl.textContent = user.nome_completo
+              .trim()
+              .split(/\s+/)
+              .slice(0, 2)
+              .map((w) => w[0] || '')
+              .join('')
+              .toUpperCase();
+          }
         }
-    } catch(e) {}
+      } catch (_) {}
 
-    carregarPedidos();
-});
-</script>
+      // Filter by category
+      document.querySelectorAll('.req-filter-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const cat = btn.dataset.cat;
+          document.querySelectorAll('.req-filter-btn').forEach((b) => {
+            b.classList.remove('bg-light-primary', 'text-light-on-primary');
+            b.classList.add('border', 'border-light-outline-variant', 'bg-light-surface-container-low', 'text-light-on-surface-variant');
+          });
+          btn.classList.add('bg-light-primary', 'text-light-on-primary');
+          btn.classList.remove('border', 'border-light-outline-variant', 'bg-light-surface-container-low', 'text-light-on-surface-variant');
+
+          document.querySelectorAll('.req-row').forEach((row) => {
+            row.classList.toggle('hidden', cat !== 'all' && row.dataset.cat !== cat);
+          });
+        });
+      });
+
+      // Advance status live
+      document.querySelectorAll('.advance-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const row = btn.closest('tr');
+          const badge = row.querySelector('.status-badge');
+          if (badge) {
+            badge.textContent = 'Confirmado';
+            badge.className = 'status-badge inline-flex px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-label text-label-sm';
+          }
+          btn.textContent = 'Concluído';
+          btn.disabled = true;
+          btn.classList.add('opacity-50');
+          if (typeof mostrarToast === 'function') mostrarToast('Estado do pedido atualizado com sucesso!', 'success');
+        });
+      });
+
+      // Detail modal
+      const reqModal = document.getElementById('req-modal');
+      const reqTitle = document.getElementById('req-modal-title');
+      const reqInfo = document.getElementById('req-modal-info');
+      document.querySelectorAll('.detail-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (reqTitle) reqTitle.textContent = btn.dataset.title;
+          if (reqInfo) reqInfo.textContent = btn.dataset.info;
+          reqModal?.classList.remove('hidden');
+        });
+      });
+      document.getElementById('close-req-modal')?.addEventListener('click', () => reqModal?.classList.add('hidden'));
+      document.getElementById('close-req-ok')?.addEventListener('click', () => reqModal?.classList.add('hidden'));
+      reqModal?.addEventListener('click', (e) => {
+        if (e.target.id === 'req-modal') reqModal.classList.add('hidden');
+      });
+    });
+  </script>
 </body>
 </html>
