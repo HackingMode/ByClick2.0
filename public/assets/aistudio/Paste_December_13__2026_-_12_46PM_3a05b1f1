@@ -1,0 +1,789 @@
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 4 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+      at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 4 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+      at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 4 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+      at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 4 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+      at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 2 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 2 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 2 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 4 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+      at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 2 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 2 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 2 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
+Failed to initialize PostgreSQL persistence: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+params: 
+    at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+    ... 4 lines matching cause stack trace ...
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+  params: [],
+  cause: error: relation "conversas_chat" does not exist
+      at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+      at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+      at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+      at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    length: 125,
+    severity: 'ERROR',
+    code: '42P01',
+    detail: undefined,
+    hint: undefined,
+    position: '252',
+    internalPosition: undefined,
+    internalQuery: undefined,
+    where: undefined,
+    schema: undefined,
+    table: undefined,
+    column: undefined,
+    dataType: undefined,
+    constraint: undefined,
+    file: 'src\\backend\\parser\\parse_relation.c',
+    line: '987',
+    routine: 'parserOpenTable'
+  }
+}
+Erro ao inicializar base de dados PostgreSQL: Error: Database initialization failed. Please try again later.
+    at <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:999:15)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+    at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+  [cause]: DrizzleQueryError: Failed query: select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"
+  params: 
+      at NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:73:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+      ... 4 lines matching cause stack trace ...
+      at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+    query: 'select "id", "comprador_id", "vendedor_id", "categoria", "anuncio_id", "titulo_anuncio", "preco_resumo", "modalidade_resumo", "imagem_anuncio_url", "ultima_mensagem", "ultima_mensagem_em", "nao_lidas_comprador", "nao_lidas_vendedor", "criado_em" from "conversas_chat"',
+    params: [],
+    cause: error: relation "conversas_chat" does not exist
+        at C:\xampp\htdocs\ByClick2.0\node_modules\pg-pool\index.js:45:11
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:161:13)
+        at async NodePgPreparedQuery.queryWithCache (C:\xampp\htdocs\ByClick2.0\node_modules\src\pg-core\session.ts:71:12)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\node_modules\src\node-postgres\session.ts:154:19)
+        at async seedChatIfEmptyInExistingDb (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:558:25)
+        at async seedIfEmpty (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:219:5)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:993:9)
+        at async ensureDbReady (C:\xampp\htdocs\ByClick2.0\src\db\persistence.ts:1003:3)
+        at async <anonymous> (C:\xampp\htdocs\ByClick2.0\server.ts:632:5) {
+      length: 125,
+      severity: 'ERROR',
+      code: '42P01',
+      detail: undefined,
+      hint: undefined,
+      position: '252',
+      internalPosition: undefined,
+      internalQuery: undefined,
+      where: undefined,
+      schema: undefined,
+      table: undefined,
+      column: undefined,
+      dataType: undefined,
+      constraint: undefined,
+      file: 'src\\backend\\parser\\parse_relation.c',
+      line: '987',
+      routine: 'parserOpenTable'
+    }
+  }
+}
