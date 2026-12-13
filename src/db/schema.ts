@@ -46,6 +46,15 @@ export interface ProdutoLojaStockRow {
   preco_loja?: number | null;
 }
 
+export interface MensagemCardMetaRow {
+  badge?: string;
+  badgeVariant?: 'primary' | 'tertiary' | 'success' | 'warning';
+  titulo?: string;
+  detalhes?: string;
+  local?: string | null;
+  data_hora?: string | null;
+}
+
 export const provincias = pgTable('provincias', {
   id: serial('id').primaryKey(),
   nome: text('nome').notNull().unique(),
@@ -206,6 +215,17 @@ export const produtos = pgTable('produtos', {
   criado_em: text('criado_em').notNull(),
   imagens: jsonb('imagens').$type<ImagemRow[]>().notNull().default([]),
   lojas_stock: jsonb('lojas_stock').$type<ProdutoLojaStockRow[] | null>(),
+  condicao: text('condicao').notNull().default('novo'),
+  estado_disponibilidade: text('estado_disponibilidade').notNull().default('disponivel'),
+  entrega_disponivel: boolean('entrega_disponivel').notNull().default(false),
+  entrega_gratuita: boolean('entrega_gratuita').notNull().default(false),
+  taxa_entrega: doublePrecision('taxa_entrega'),
+  zonas_entrega: text('zonas_entrega'),
+  aceita_estafeta: boolean('aceita_estafeta').notNull().default(false),
+  recolha_disponivel: boolean('recolha_disponivel').notNull().default(true),
+  zona_preferencial: text('zona_preferencial'),
+  ponto_encontro_fixo: text('ponto_encontro_fixo'),
+  localizacao_publica: text('localizacao_publica'),
 });
 
 export const servicos = pgTable('servicos', {
@@ -381,6 +401,42 @@ export const propostasImovel = pgTable('propostas_imovel', {
   status: text('status').notNull().default('pendente'),
   criado_em: text('criado_em').notNull(),
   atualizado_em: text('atualizado_em').notNull(),
+});
+
+export const conversasChat = pgTable('conversas_chat', {
+  id: serial('id').primaryKey(),
+  comprador_id: integer('comprador_id')
+    .references(() => utilizadores.id, { onDelete: 'cascade' })
+    .notNull(),
+  vendedor_id: integer('vendedor_id')
+    .references(() => perfisVendedor.id, { onDelete: 'cascade' })
+    .notNull(),
+  categoria: text('categoria').notNull().default('produto'),
+  anuncio_id: integer('anuncio_id').notNull(),
+  titulo_anuncio: text('titulo_anuncio').notNull(),
+  preco_resumo: text('preco_resumo'),
+  modalidade_resumo: text('modalidade_resumo'),
+  imagem_anuncio_url: text('imagem_anuncio_url'),
+  ultima_mensagem: text('ultima_mensagem'),
+  ultima_mensagem_em: text('ultima_mensagem_em').notNull(),
+  nao_lidas_comprador: integer('nao_lidas_comprador').notNull().default(0),
+  nao_lidas_vendedor: integer('nao_lidas_vendedor').notNull().default(0),
+  criado_em: text('criado_em').notNull(),
+});
+
+export const mensagensChat = pgTable('mensagens_chat', {
+  id: serial('id').primaryKey(),
+  conversa_id: integer('conversa_id')
+    .references(() => conversasChat.id, { onDelete: 'cascade' })
+    .notNull(),
+  remetente_utilizador_id: integer('remetente_utilizador_id')
+    .references(() => utilizadores.id, { onDelete: 'cascade' })
+    .notNull(),
+  remetente_papel: text('remetente_papel').notNull().default('comprador'),
+  tipo_mensagem: text('tipo_mensagem').notNull().default('texto'),
+  texto: text('texto').notNull(),
+  card_meta: jsonb('card_meta').$type<MensagemCardMetaRow | null>(),
+  criado_em: text('criado_em').notNull(),
 });
 
 export const utilizadoresRelations = relations(utilizadores, ({ many }) => ({

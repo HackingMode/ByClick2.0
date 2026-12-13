@@ -1,7 +1,9 @@
 /**
- * Detalhes do Produto — ByClick Angola
- * Galeria, intermediação direta (WhatsApp, mensagem real ao vendedor, rota no mapa),
- * favoritos persistidos, avaliações reais e privacidade de vendedores individuais.
+ * Detalhes do Produto — ByClick Angola (Modelo de Intermediação)
+ * Adapta dinamicamente para Vendedor Individual vs Empresa (com filiais),
+ * cenários A/B/C (entrega, recolha em ponto de encontro, ambos),
+ * rota real pelas estradas (10 m – 15 km) apenas para lojas físicas,
+ * e solicitação direta via API /produtos/:id/contacto.
  */
 
 (function () {
@@ -10,6 +12,7 @@
   const MAX_ROUTE_RANGE_METERS = 15000;
 
   let currentProduct = null;
+  let selectedBranch = null;
   let galleryUrls = [];
   let currentImgIndex = 0;
   let buyerCoords = loadStoredBuyerCoords();
@@ -23,6 +26,7 @@
   let routeRequestSeq = 0;
   let lastRoadRouteSummary = null;
   let routeModeEtas = { driving: null, walking: null };
+  let activeModalType = 'chat';
 
   document.addEventListener('DOMContentLoaded', async () => {
     initMobileMenu();
@@ -78,6 +82,22 @@
     return meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1).replace('.', ',')} km`;
   }
 
+  function getActiveTargetCoords() {
+    if (!currentProduct) return { lat: null, lon: null, label: null };
+    const isEmpresa = currentProduct.vendedor_tipo === 'empresa';
+    if (!isEmpresa) return { lat: null, lon: null, label: null };
+    const lat = selectedBranch?.latitude ?? currentProduct.vendedor_latitude ?? null;
+    const lon = selectedBranch?.longitude ?? currentProduct.vendedor_longitude ?? null;
+    const label = selectedBranch
+      ? `${selectedBranch.nome_loja} · ${selectedBranch.endereco}`
+      : currentProduct.localizacao || currentProduct.vendedor_nome || 'Loja ByClick';
+    return {
+      lat: lat !== null && Number.isFinite(Number(lat)) ? Number(lat) : null,
+      lon: lon !== null && Number.isFinite(Number(lon)) ? Number(lon) : null,
+      label,
+    };
+  }
+
   function checkStoreProximity(sLat, sLon) {
     if (!buyerCoords) {
       return { known: false, allowed: true, distanceMeters: null, formattedDistance: null };
@@ -117,8 +137,19 @@
     if (!digits) return null;
     const full = digits.length === 9 ? `244${digits}` : digits;
     if (full.length < 9) return null;
-    const text = `Olá${vendedorNome ? ` ${vendedorNome}` : ''}! Vi "${produtoNome || 'este produto'}" na ByClick e gostaria de mais informações.`;
+    const text = `Olá${vendedorNome ? ` ${vendedorNome}` : ''}! Vi "${produtoNome || 'este produto'}" na ByClick e gostaria de combinar a aquisição.`;
     return `https://wa.me/${full}?text=${encodeURIComponent(text)}`;
+  }
+
+  function resolveCenario(p) {
+    if (p.cenario_aquisicao === 'A' || p.cenario_aquisicao === 'B' || p.cenario_aquisicao === 'C') {
+      return p.cenario_aquisicao;
+    }
+    const ent = Boolean(p.entrega_disponivel);
+    const rec = p.recolha_disponivel !== false;
+    if (ent && rec) return 'C';
+    if (ent) return 'A';
+    return 'B';
   }
 
   function initMobileMenu() {
@@ -135,7 +166,10 @@
 
     btn.addEventListener('click', () => setOpen(menu.classList.contains('hidden')));
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        setOpen(false);
+        closeModal();
+      }
     });
   }
 
@@ -200,8 +234,6 @@
     if (!badge) return;
     const count = getFavoritos().length;
     badge.textContent = String(count);
-    badge.classList.toggle('hidden', count === 0);
-    badge.classList.toggle('inline-flex', count > 0);
   }
 
   function atualizarBotaoGeoHeader() {
@@ -237,12 +269,9 @@
           localStorage.setItem(COORDS_STORAGE_KEY, JSON.stringify(buyerCoords));
           atualizarBotaoGeoHeader();
           atualizarDistanciaERotaUI();
-          if (storeMap && currentProduct?.vendedor_tipo === 'empresa' && currentProduct?.vendedor_latitude) {
-            desenharRotaLeaflet(
-              Number(currentProduct.vendedor_latitude),
-              Number(currentProduct.vendedor_longitude),
-              currentRouteMode
-            );
+          const target = getActiveTargetCoords();
+          if (storeMap && currentProduct?.vendedor_tipo === 'empresa' && target.lat && target.lon) {
+            desenharRotaLeaflet(target.lat, target.lon, currentRouteMode);
           }
           resolve(buyerCoords);
         },
@@ -258,23 +287,20 @@
   }
 
   function bindGlobalHandlers() {
-    const geoBtn = document.getElementById('header-geo-btn');
-    const mobileGeoBtn = document.getElementById('mobile-geo-btn');
-    if (geoBtn) geoBtn.addEventListener('click', detectarLocalizacaoAtual);
-    if (mobileGeoBtn) mobileGeoBtn.addEventListener('click', detectarLocalizacaoAtual);
+    document.getElementById('header-geo-btn')?.addEventListener('click', detectarLocalizacaoAtual);
+    document.getElementById('mobile-geo-btn')?.addEventListener('click', detectarLocalizacaoAtual);
+    document.getElementById('header-messages-btn')?.addEventListener('click', () => {
+      if (currentProduct) openActionModal('chat');
+    });
 
-    // Tab switching
     document.querySelectorAll('.detail-tab').forEach((tab) => {
       tab.addEventListener('click', () => activateTab(tab.dataset.tabTarget));
     });
 
-    const btnJumpReviews = document.getElementById('btnJumpReviews');
-    if (btnJumpReviews) {
-      btnJumpReviews.addEventListener('click', () => {
-        activateTab('tab-reviews');
-        document.getElementById('tab-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      });
-    }
+    document.getElementById('btnJumpReviews')?.addEventListener('click', () => {
+      activateTab('tab-reviews');
+      document.getElementById('tab-reviews')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
 
     document.querySelectorAll('.route-mode-btn[data-route-mode]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -286,6 +312,12 @@
         ativarRotaNoMapa();
       });
     });
+
+    document.getElementById('close-modal-btn')?.addEventListener('click', closeModal);
+    document.getElementById('action-modal')?.addEventListener('click', (e) => {
+      if (e.target === e.currentTarget) closeModal();
+    });
+    document.getElementById('action-modal-form')?.addEventListener('submit', handleActionModalSubmit);
   }
 
   function syncRouteModeButtons() {
@@ -327,8 +359,17 @@
     const content = document.getElementById('productContent');
 
     try {
-      const produto = await apiCall('GET', `/produtos/${id}`);
+      const geoQs = buyerCoords
+        ? `?lat=${encodeURIComponent(buyerCoords.lat)}&lon=${encodeURIComponent(buyerCoords.lon)}`
+        : '';
+      const produto = await apiCall('GET', `/produtos/${id}${geoQs}`);
       currentProduct = produto;
+      selectedBranch = null;
+      if (produto.vendedor_tipo === 'empresa' && Array.isArray(produto.lojas_disponiveis) && produto.lojas_disponiveis.length > 0) {
+        selectedBranch =
+          produto.lojas_disponiveis.find((b) => Number(b.loja_id) === Number(produto.loja_principal_id)) ||
+          produto.lojas_disponiveis[0];
+      }
       if (loading) loading.classList.add('hidden');
       if (content) {
         content.classList.remove('hidden');
@@ -348,47 +389,75 @@
   }
 
   function renderizarProduto(p) {
-    const precoBase = Number(p.preco || 0);
-    const precoPromo = Number(p.preco_promocional || 0);
-    const temDesconto = precoPromo > 0 && precoPromo < precoBase;
-    const precoFinal = temDesconto ? precoPromo : precoBase;
-    const descontoPct = temDesconto ? Math.round(((precoBase - precoPromo) / precoBase) * 100) : null;
     const isEmpresa = p.vendedor_tipo === 'empresa';
+    const condicaoLabel = String(p.condicao || 'novo').toLowerCase() === 'usado' ? 'Usado' : 'Novo';
+    const estadoDisp = p.estado_disponibilidade || 'disponivel';
+    const activeStock = selectedBranch ? Number(selectedBranch.stock ?? 0) : Number(p.stock ?? 0);
+    const activePrice =
+      selectedBranch && Number(selectedBranch.preco) > 0
+        ? Number(selectedBranch.preco)
+        : Number(p.preco_promocional && p.preco_promocional < p.preco ? p.preco_promocional : p.preco || 0);
+    const precoBase = Number(p.preco || activePrice || 0);
+    const temDesconto = activePrice > 0 && activePrice < precoBase;
+    const descontoPct = temDesconto ? Math.round(((precoBase - activePrice) / precoBase) * 100) : null;
 
-    // Page title & breadcrumb
+    // Document title & breadcrumb
     document.title = `${p.nome} — ByClick`;
     setText('[data-product-title]', p.nome || 'Produto');
     setText('[data-product-name]', p.nome || 'Produto');
+    setText('#listing-id-label', `ID #BC-${Number(p.id)}`);
 
     const catNome = p.categoria_nome || 'Produtos';
-    setText('[data-product-category]', catNome.toUpperCase());
-    setText('[data-seller-category]', catNome);
     const breadCategory = document.getElementById('breadCategory');
     if (breadCategory) {
       breadCategory.textContent = catNome;
       breadCategory.href = `../vitrine/?tipo=produto&q=${encodeURIComponent(catNome)}`;
     }
 
+    const catCondEl = document.getElementById('productCategoryConditionBadge');
+    if (catCondEl) {
+      catCondEl.textContent = `${catNome.toUpperCase()} • ${condicaoLabel.toUpperCase()}`;
+    }
+
+    // Condition & Stock badges on gallery
+    const condBadgeText = document.getElementById('conditionBadgeText');
+    const condDot = document.getElementById('conditionDot');
+    if (condBadgeText) condBadgeText.textContent = condicaoLabel;
+    if (condDot) {
+      condDot.classList.toggle('bg-success', condicaoLabel === 'Novo');
+      condDot.classList.toggle('bg-accent-ochre', condicaoLabel !== 'Novo');
+    }
+
+    const stockHeroPill = document.getElementById('stockHeroPill');
+    const availabilityText = document.getElementById('availabilityStatusText');
+    let availLabel = 'Disponível';
+    if (estadoDisp === 'esgotado' || (estadoDisp === 'disponivel' && activeStock <= 0)) {
+      availLabel = 'Esgotado';
+    } else if (estadoDisp === 'sob_consulta') {
+      availLabel = activeStock > 0 ? `Sob consulta • ${activeStock} un.` : 'Sob consulta';
+    } else if (activeStock > 0) {
+      availLabel = `${activeStock} disponíve${activeStock === 1 ? 'l' : 'is'}`;
+    }
+    if (stockHeroPill) stockHeroPill.textContent = availLabel;
+    if (availabilityText) {
+      availabilityText.textContent =
+        estadoDisp === 'esgotado'
+          ? 'Esgotado'
+          : estadoDisp === 'sob_consulta'
+            ? 'Disponibilidade sob consulta'
+            : activeStock > 0
+              ? `Disponível • ${activeStock} unidade${activeStock === 1 ? '' : 's'}`
+              : 'Disponível';
+      availabilityText.classList.toggle('text-light-error', estadoDisp === 'esgotado');
+      availabilityText.classList.toggle('text-accent-ochre', estadoDisp === 'sob_consulta');
+      availabilityText.classList.toggle('text-success', estadoDisp === 'disponivel');
+    }
+
     // Subtitle & Full Description
-    const desc = String(p.descricao || 'Produto disponível na ByClick Angola.').trim();
+    const desc = String(p.descricao || 'Produto anunciado na ByClick Angola.').trim();
     const firstSentence = desc.split(/(?<=[.!?])\s+/)[0] || desc;
     setText('[data-product-subtitle]', firstSentence);
     setText('[data-product-desc]', desc);
-
-    // Feature Tag
-    const featureTag = document.getElementById('productFeatureTag');
-    const featureTagText = document.getElementById('productFeatureTagText');
-    if (featureTag && featureTagText) {
-      if (p.destaque) {
-        featureTagText.textContent = 'Em destaque';
-        featureTag.classList.remove('hidden');
-      } else if (p.condicao === 'usado') {
-        featureTagText.textContent = 'Usado';
-        featureTag.classList.remove('hidden');
-      } else {
-        featureTag.classList.add('hidden');
-      }
-    }
 
     // Gallery
     const imgs = Array.isArray(p.imagens) && p.imagens.length > 0
@@ -400,7 +469,7 @@
     renderGallery();
 
     // Prices
-    setText('[data-product-price]', formatKz(precoFinal));
+    setText('[data-product-price]', formatKz(activePrice));
     const oldPriceEl = document.getElementById('productOldPrice');
     const discEl = document.getElementById('productDiscountBadge');
     if (temDesconto && descontoPct) {
@@ -424,68 +493,304 @@
     setText('[data-rating-avg-tab]', avg);
     setText('[data-rating-count]', String(totalReviews));
     setText('[data-rating-count-tab]', String(totalReviews));
-    setText('[data-seller-rating]', avg);
     pintarEstrelas(Math.round(Number(avg)));
 
-    // 3 Spec Chips
-    const stockVal = Number(p.stock ?? 0) > 0 ? `${p.stock} un.` : 'Sob consulta';
-    const condVal = String(p.condicao || 'novo').toLowerCase() === 'usado' ? 'Usado' : 'Novo';
-    const entregaVal = isEmpresa ? 'Na loja' : 'Combinada';
-    renderSpecChips([
-      { icon: 'inventory_2', colorClass: 'text-light-primary', value: stockVal, label: 'Stock' },
-      { icon: 'verified', colorClass: 'text-light-tertiary', value: condVal, label: 'Condição' },
-      { icon: 'local_shipping', colorClass: 'text-success', value: entregaVal, label: 'Entrega' },
-    ]);
-
-    // Store / Seller Info (Privacy enforced)
-    const vendedorNome = p.vendedor_nome || 'Vendedor ByClick';
-    const publicLoc = isEmpresa
-      ? p.localizacao || [p.vendedor_municipio, p.vendedor_provincia].filter(Boolean).join(', ') || 'Luanda, Angola'
-      : 'Vendedor individual · Entrega combinada';
-
-    setText('[data-store-inline-name]', isEmpresa ? `Loja: ${vendedorNome}` : `Vendedor: ${vendedorNome}`);
-    setText('[data-product-location]', publicLoc);
-    setText('[data-seller-name]', vendedorNome);
-    setText('[data-seller-subtitle]', isEmpresa ? `Empresa verificada` : 'Vendedor particular');
-    setText('[data-seller-location]', isEmpresa ? publicLoc : 'Entrega combinada');
-    setText(
-      '[data-seller-since]',
-      p.vendedor_desde ? new Date(p.vendedor_desde).toLocaleDateString('pt-AO') : '2026'
-    );
-    if (p.vendedor_descricao) {
-      setText('[data-seller-desc]', p.vendedor_descricao);
-    } else if (!isEmpresa) {
-      setText(
-        '[data-seller-desc]',
-        'Vendedor particular na ByClick. A localização física é preservada e a entrega é combinada diretamente.'
-      );
+    // Report link
+    const reportBtn = document.getElementById('btn-report');
+    if (reportBtn) {
+      reportBtn.href = `../denunciar/?tipo=produto&id=${Number(p.id)}`;
     }
 
-    const verifiedIcon = document.getElementById('sellerVerifiedIcon');
-    const sellerBadge = document.getElementById('sellerStatusBadge');
-    if (verifiedIcon) verifiedIcon.classList.toggle('hidden', !p.vendedor_verificado);
-    if (sellerBadge) {
-      sellerBadge.textContent = isEmpresa
-        ? p.vendedor_verificado
-          ? 'Loja verificada'
-          : 'Empresa registada'
-        : 'Vendedor individual';
+    // Acquisition conditions cards & Scenarios A / B / C
+    renderAcquisitionConditions(p, isEmpresa);
+
+    // Seller Card (Vendedor Individual vs Empresa)
+    renderSellerCard(p, isEmpresa, avg);
+
+    // Tabs (Aquisição e Entrega + Especificações)
+    renderAcquisitionTab(p, isEmpresa);
+    renderSpecsTable(p, catNome, condicaoLabel, availLabel, isEmpresa);
+
+    // Actions (Request Delivery, Meeting Point, Internal Chat, WhatsApp, Favorites, Conditional Trace Route)
+    configurarAcoes(p, activePrice, isEmpresa);
+
+    // Map vs Privacy Zone
+    inicializarMapaOuPrivacidade(p, isEmpresa);
+    atualizarDistanciaERotaUI();
+  }
+
+  function renderAcquisitionConditions(p, isEmpresa) {
+    const scenario = resolveCenario(p);
+    const deliveryCard = document.getElementById('modality-delivery-card');
+    const deliveryDesc = document.getElementById('delivery-modality-desc');
+    const deliveryFee = document.getElementById('delivery-fee-badge');
+    const pickupCard = document.getElementById('modality-pickup-card');
+    const pickupTitle = document.getElementById('pickup-title');
+    const pickupDesc = document.getElementById('pickup-desc');
+
+    const showDelivery = scenario === 'A' || scenario === 'C';
+    const showPickup = scenario === 'B' || scenario === 'C';
+
+    if (deliveryCard) {
+      deliveryCard.classList.toggle('hidden', !showDelivery);
+      deliveryCard.classList.toggle('flex', showDelivery);
+    }
+    if (showDelivery) {
+      const zonasText = p.zonas_entrega
+        ? `Zonas: ${p.zonas_entrega}`
+        : `Zonas: ${p.zona_atuacao || 'A combinar com o anunciante'}`;
+      const courierText = p.aceita_estafeta ? ' • Também aceita estafeta por acordo' : '';
+      if (deliveryDesc) deliveryDesc.textContent = `${zonasText}${courierText}`;
+      if (deliveryFee) {
+        if (p.entrega_gratuita) {
+          deliveryFee.textContent = 'Gratuita';
+          deliveryFee.className = 'font-label text-label-sm text-success whitespace-nowrap shrink-0';
+        } else if (p.taxa_entrega != null && Number(p.taxa_entrega) > 0) {
+          deliveryFee.textContent = formatKz(p.taxa_entrega);
+          deliveryFee.className = 'font-mono text-label-md text-light-on-surface whitespace-nowrap shrink-0 tabular-nums';
+        } else {
+          deliveryFee.textContent = 'A combinar';
+          deliveryFee.className = 'font-label text-label-sm text-light-on-surface-variant whitespace-nowrap shrink-0';
+        }
+      }
+    }
+
+    if (pickupCard) {
+      pickupCard.classList.toggle('hidden', !showPickup);
+      pickupCard.classList.toggle('flex', showPickup);
+    }
+    if (showPickup) {
+      if (isEmpresa) {
+        if (pickupTitle) pickupTitle.textContent = 'Recolha na loja física';
+        const branchDesc = selectedBranch
+          ? `${selectedBranch.nome_loja} · ${selectedBranch.endereco}${selectedBranch.horario_funcionamento ? ` (${selectedBranch.horario_funcionamento})` : ''}`
+          : p.ponto_encontro_fixo || p.localizacao || 'Loja física da empresa';
+        if (pickupDesc) pickupDesc.textContent = branchDesc;
+      } else {
+        if (pickupTitle) pickupTitle.textContent = 'Recolha em ponto de encontro';
+        const ponto = p.ponto_encontro_fixo || 'Local público combinado no chat';
+        const zona = p.zona_preferencial || p.zona_atuacao || 'Luanda';
+        if (pickupDesc) pickupDesc.textContent = `${ponto} • Zona: ${zona} (local público)`;
+      }
+    }
+
+    // Dynamic Primary CTAs
+    const btnDelivery = document.getElementById('btn-request-delivery');
+    const btnMeeting = document.getElementById('btn-meeting-point');
+    const btnMeetingLabel = document.getElementById('btn-meeting-point-label');
+    if (btnMeetingLabel) {
+      btnMeetingLabel.textContent = isEmpresa ? 'Combinar recolha na loja' : 'Combinar ponto de encontro';
+    }
+    if (btnDelivery) {
+      btnDelivery.classList.toggle('hidden', !showDelivery);
+      btnDelivery.classList.toggle('sm:col-span-2', showDelivery && !showPickup);
+    }
+    if (btnMeeting) {
+      btnMeeting.classList.toggle('hidden', !showPickup);
+      btnMeeting.classList.toggle('sm:col-span-2', showPickup && !showDelivery);
+    }
+  }
+
+  function renderSellerCard(p, isEmpresa, avg) {
+    const indivCard = document.getElementById('seller-card-individual');
+    const companyCard = document.getElementById('seller-card-company');
+
+    if (indivCard) {
+      indivCard.classList.toggle('hidden', isEmpresa);
+      indivCard.classList.toggle('flex', !isEmpresa);
+    }
+    if (companyCard) {
+      companyCard.classList.toggle('hidden', !isEmpresa);
+      companyCard.classList.toggle('flex', isEmpresa);
+    }
+
+    const sellerName = p.vendedor_nome || 'Vendedor ByClick';
+
+    if (!isEmpresa) {
+      setText('#indiv-seller-name', sellerName);
+      setText('#indiv-rating-summary', `${avg} ★`);
+      setText('#indiv-responsividade', p.vendedor_responsividade || 'Responde em ~15 min');
+      setText('#indiv-zone-label', p.zona_atuacao || [p.vendedor_municipio, p.vendedor_provincia].filter(Boolean).join(', ') || 'Luanda');
+      const vIcon = document.getElementById('indiv-verified-icon');
+      const badge = document.getElementById('indiv-status-badge');
+      if (vIcon) vIcon.classList.toggle('hidden', !p.vendedor_verificado);
+      if (badge) {
+        badge.textContent = p.vendedor_verificado ? 'Identidade verificada' : 'Vendedor particular';
+      }
+
+      const photo = document.getElementById('indiv-seller-photo');
+      const initials = document.getElementById('indiv-seller-initials');
+      if (initials) {
+        initials.textContent = sellerName
+          .trim()
+          .split(/\s+/)
+          .slice(0, 2)
+          .map((w) => w[0] || '')
+          .join('')
+          .toUpperCase() || 'V';
+      }
+      if (photo && p.vendedor_foto_perfil_url) {
+        photo.src = p.vendedor_foto_perfil_url;
+        photo.alt = sellerName;
+        photo.classList.remove('hidden');
+        if (initials) initials.classList.add('hidden');
+        photo.onerror = () => {
+          photo.classList.add('hidden');
+          if (initials) initials.classList.remove('hidden');
+        };
+      } else if (photo) {
+        photo.classList.add('hidden');
+        if (initials) initials.classList.remove('hidden');
+      }
+      return;
+    }
+
+    // Company View
+    const activeBranchName = selectedBranch ? selectedBranch.nome_loja : sellerName;
+    setText('#company-name', activeBranchName);
+    setText('#company-subtitle', `Empresa: ${sellerName}`);
+    setText('#company-rating-summary', `${avg} ★`);
+    const hours = selectedBranch?.horario_funcionamento || '08h–20h';
+    setText('#company-hours-label', `Loja aberta • ${hours}`);
+
+    const cVerified = document.getElementById('company-verified-icon');
+    const cBadge = document.getElementById('company-status-badge');
+    if (cVerified) cVerified.classList.toggle('hidden', !p.vendedor_verificado);
+    if (cBadge) cBadge.textContent = p.vendedor_verificado ? 'Empresa verificada' : 'Empresa registada';
+
+    const cLogo = document.getElementById('company-logo-img');
+    const cIcon = document.getElementById('company-logo-icon');
+    if (cLogo && p.vendedor_logo_url) {
+      cLogo.src = p.vendedor_logo_url;
+      cLogo.alt = sellerName;
+      cLogo.classList.remove('hidden');
+      if (cIcon) cIcon.classList.add('hidden');
+      cLogo.onerror = () => {
+        cLogo.classList.add('hidden');
+        if (cIcon) cIcon.classList.remove('hidden');
+      };
+    } else if (cLogo) {
+      cLogo.classList.add('hidden');
+      if (cIcon) cIcon.classList.remove('hidden');
+    }
+
+    const branchLocText = selectedBranch
+      ? [selectedBranch.bairro, selectedBranch.municipio, selectedBranch.provincia].filter(Boolean).join(', ') || selectedBranch.endereco
+      : [p.vendedor_municipio, p.vendedor_provincia].filter(Boolean).join(', ') || 'Angola';
+    setText('#company-branch-location', branchLocText);
+
+    const branches = Array.isArray(p.lojas_disponiveis) ? p.lojas_disponiveis : [];
+    const totalBranches = branches.length || Number(p.vendedor_total_lojas || 1);
+    setText('#company-branches-count', `${totalBranches} loja${totalBranches === 1 ? '' : 's'} física${totalBranches === 1 ? '' : 's'}`);
+
+    const branchSelectWrap = document.getElementById('company-branch-selector-wrap');
+    const branchSelect = document.getElementById('company-branch-select');
+    if (branchSelectWrap && branchSelect) {
+      if (branches.length > 1) {
+        branchSelectWrap.classList.remove('hidden');
+        branchSelectWrap.classList.add('flex');
+        branchSelect.replaceChildren();
+        branches.forEach((b) => {
+          const opt = document.createElement('option');
+          opt.value = String(b.loja_id);
+          const stockTag = b.disponivel ? `${b.stock} un.` : 'Sem stock';
+          const distTag = b.distancia_metros !== null ? ` · ${formatDistanceShort(b.distancia_metros)}` : '';
+          opt.textContent = `${b.nome_loja} (${stockTag}${distTag})`;
+          if (selectedBranch && Number(selectedBranch.loja_id) === Number(b.loja_id)) {
+            opt.selected = true;
+          }
+          branchSelect.appendChild(opt);
+        });
+        branchSelect.onchange = () => {
+          const picked = branches.find((b) => String(b.loja_id) === String(branchSelect.value));
+          if (picked) {
+            selectedBranch = picked;
+            lastRoadRouteSummary = null;
+            routeModeEtas = { driving: null, walking: null };
+            renderizarProduto(currentProduct);
+          }
+        };
+      } else {
+        branchSelectWrap.classList.add('hidden');
+        branchSelectWrap.classList.remove('flex');
+      }
     }
 
     const btnVerLoja = document.getElementById('btnVerLoja');
     if (btnVerLoja && p.vendedor_id) {
       btnVerLoja.href = `../loja/?id=${Number(p.vendedor_id)}`;
     }
+  }
 
-    // Specs tab table
-    renderSpecsTable(p, catNome, publicLoc, condVal, stockVal, entregaVal);
+  function renderAcquisitionTab(p, isEmpresa) {
+    const feeEl = document.getElementById('tab-delivery-fee');
+    const zonesEl = document.getElementById('tab-delivery-zones');
+    if (p.entrega_disponivel) {
+      if (feeEl) {
+        feeEl.textContent = p.entrega_gratuita
+          ? 'Gratuita'
+          : p.taxa_entrega != null && Number(p.taxa_entrega) > 0
+            ? `Taxa: ${formatKz(p.taxa_entrega)}`
+            : 'Valor a combinar';
+      }
+      if (zonesEl) {
+        zonesEl.textContent = p.zonas_entrega || p.zona_atuacao || 'Cobertura combinada diretamente.';
+      }
+    } else {
+      if (feeEl) feeEl.textContent = 'Indisponível';
+      if (zonesEl) zonesEl.textContent = 'Este anunciante disponibiliza apenas recolha.';
+    }
 
-    // Actions: WhatsApp, Route, Message, Cart, Buy Now, Favorite
-    configurarAcoes(p, precoFinal, isEmpresa);
+    const pTitle = document.getElementById('tab-pickup-title');
+    const pFee = document.getElementById('tab-pickup-fee');
+    const pDesc = document.getElementById('tab-pickup-desc');
+    if (pTitle) pTitle.textContent = isEmpresa ? 'Recolha na loja' : 'Ponto de encontro';
+    if (p.recolha_disponivel !== false) {
+      if (pFee) pFee.textContent = 'Gratuito';
+      if (pDesc) {
+        pDesc.textContent = isEmpresa
+          ? (selectedBranch ? `${selectedBranch.nome_loja}: ${selectedBranch.endereco}` : p.localizacao || 'Balcão da loja física.')
+          : (p.ponto_encontro_fixo ? `${p.ponto_encontro_fixo} (combinado pelo chat).` : 'Local público combinado pelo chat interno.');
+      }
+    } else {
+      if (pFee) pFee.textContent = 'Indisponível';
+      if (pDesc) pDesc.textContent = 'Disponível apenas através de entrega.';
+    }
 
-    // Map / Privacy panel
-    inicializarMapaOuPrivacidade(p, isEmpresa, publicLoc);
-    atualizarDistanciaERotaUI();
+    const cStatus = document.getElementById('tab-courier-status');
+    const cDesc = document.getElementById('tab-courier-desc');
+    if (cStatus) {
+      cStatus.textContent = p.aceita_estafeta ? 'Por acordo direto' : 'Combinado via chat';
+    }
+    if (cDesc) {
+      cDesc.textContent = p.aceita_estafeta
+        ? 'Anunciante aceita envio por transportadora ou estafeta independente. Custos definidos entre as partes.'
+        : 'Pode perguntar ao anunciante no chat sobre envio por estafeta independente.';
+    }
+
+    // 3 Location types
+    setText('#loc-type-1-title', isEmpresa ? '1. Loja física' : '1. Zona do anunciante');
+    setText(
+      '#loc-type-1',
+      isEmpresa
+        ? (selectedBranch ? `${selectedBranch.nome_loja} (${selectedBranch.endereco})` : p.zona_atuacao || 'Loja registada')
+        : `${p.zona_atuacao || 'Luanda'} (sem morada residencial)`
+    );
+    setText('#loc-type-2-title', isEmpresa ? '2. Local de recolha' : '2. Ponto de encontro');
+    setText(
+      '#loc-type-2',
+      p.recolha_disponivel !== false
+        ? (isEmpresa
+            ? (selectedBranch?.nome_loja || p.ponto_encontro_fixo || 'Balcão da loja')
+            : (p.ponto_encontro_fixo || 'Local público seguro a combinar'))
+        : 'Não aplicável (apenas entrega)'
+    );
+    setText(
+      '#loc-type-3',
+      p.entrega_disponivel
+        ? 'Indicado por si ao solicitar entrega'
+        : 'Não disponível neste anúncio'
+    );
   }
 
   function renderGallery() {
@@ -562,41 +867,34 @@
     selectIndex(0);
   }
 
-  function renderSpecChips(chips) {
-    const grid = document.getElementById('productSpecsGrid');
-    if (!grid) return;
-    grid.replaceChildren();
-    for (const c of chips) {
-      const box = document.createElement('div');
-      box.className = 'rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-xs flex items-center gap-1.5 min-w-0';
-      const icon = document.createElement('span');
-      icon.className = `material-symbols-outlined text-body-lg ${c.colorClass} shrink-0`;
-      icon.setAttribute('aria-hidden', 'true');
-      icon.textContent = c.icon;
-      const textWrap = document.createElement('div');
-      textWrap.className = 'flex flex-col min-w-0';
-      const valEl = document.createElement('span');
-      valEl.className = 'font-label text-label-sm text-light-on-surface truncate';
-      valEl.textContent = c.value;
-      const lblEl = document.createElement('span');
-      lblEl.className = 'font-body text-body-sm text-light-on-surface-variant truncate';
-      lblEl.textContent = c.label;
-      textWrap.append(valEl, lblEl);
-      box.append(icon, textWrap);
-      grid.appendChild(box);
-    }
-  }
-
-  function renderSpecsTable(p, catNome, publicLoc, condVal, stockVal, entregaVal) {
+  function renderSpecsTable(p, catNome, condicaoLabel, availLabel, isEmpresa) {
     const container = document.getElementById('specsTableGrid');
     if (!container) return;
     const rows = [
       { label: 'Categoria', value: catNome },
-      { label: 'Condição', value: condVal },
-      { label: 'Disponibilidade', value: stockVal },
-      { label: 'Modalidade de Entrega', value: entregaVal },
-      { label: 'Anunciante', value: p.vendedor_tipo === 'empresa' ? 'Empresa / Loja Física' : 'Vendedor Individual' },
-      { label: 'Localização', value: publicLoc },
+      { label: 'Condição', value: condicaoLabel },
+      { label: 'Disponibilidade', value: availLabel },
+      {
+        label: 'Entrega ao domicílio',
+        value: p.entrega_disponivel
+          ? p.entrega_gratuita
+            ? 'Disponível (Gratuita)'
+            : p.taxa_entrega
+              ? `Disponível (${formatKz(p.taxa_entrega)})`
+              : 'Disponível (A combinar)'
+          : 'Não disponibilizada',
+      },
+      {
+        label: 'Recolha',
+        value:
+          p.recolha_disponivel !== false
+            ? isEmpresa
+              ? 'Na loja física'
+              : 'Em ponto de encontro público'
+            : 'Não disponibilizada',
+      },
+      { label: 'Anunciante', value: isEmpresa ? 'Empresa / Loja Física' : 'Vendedor Individual' },
+      { label: isEmpresa ? 'Loja / Morada' : 'Zona de atuação', value: p.zona_atuacao || 'Luanda' },
     ];
     if (p.sku) rows.push({ label: 'Referência (SKU)', value: p.sku });
 
@@ -616,174 +914,273 @@
   }
 
   function configurarAcoes(p, precoFinal, isEmpresa) {
+    // Primary Intermediary Modals
+    document.getElementById('btn-request-delivery')?.addEventListener('click', () => openActionModal('delivery'));
+    document.getElementById('btn-meeting-point')?.addEventListener('click', () => openActionModal('meeting'));
+    document.getElementById('btn-chat-byclick')?.addEventListener('click', () => openActionModal('chat'));
+
     // WhatsApp button
     const btnWhatsapp = document.getElementById('btnWhatsapp');
     if (btnWhatsapp) {
-      const waUrl = normalizarUrlWhatsapp(p.vendedor_telefone, p.nome, p.vendedor_nome);
+      const tel = selectedBranch?.whatsapp || selectedBranch?.telefone || p.vendedor_telefone;
+      const waUrl = normalizarUrlWhatsapp(tel, p.nome, p.vendedor_nome);
       if (waUrl) {
         btnWhatsapp.href = waUrl;
-        btnWhatsapp.classList.remove('opacity-60', 'pointer-events-none');
+        btnWhatsapp.onclick = null;
+        btnWhatsapp.classList.remove('opacity-60');
       } else {
         btnWhatsapp.removeAttribute('href');
-        btnWhatsapp.addEventListener('click', (e) => {
+        btnWhatsapp.onclick = (e) => {
           e.preventDefault();
-          if (typeof mostrarToast === 'function') {
-            mostrarToast('Use "Enviar Mensagem" para contactar este vendedor.', 'info');
-          }
-        });
+          openActionModal('chat');
+        };
       }
     }
 
-    // Favorite toggle (synced to localStorage['byclick_favoritos'])
+    // Favorite toggle (synced across gallery icon, secondary button, and header counter)
     const favBtn = document.getElementById('btnFavorite');
     const favIcon = document.getElementById('favIcon');
-    const syncFavBtn = () => {
+    const saveFavBtn = document.getElementById('btn-save-fav');
+    const saveFavIcon = document.getElementById('save-fav-icon');
+    const saveFavText = document.getElementById('save-fav-text');
+
+    const syncFavUI = () => {
       const active = isProdutoFavorito(p.id);
-      if (favIcon) {
-        favIcon.textContent = active ? 'favorite' : 'favorite_border';
-        favIcon.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
-      }
+      [favIcon, saveFavIcon].forEach((ic) => {
+        if (!ic) return;
+        ic.textContent = active ? 'favorite' : 'favorite_border';
+        ic.style.fontVariationSettings = active ? "'FILL' 1" : "'FILL' 0";
+      });
       if (favBtn) {
         favBtn.classList.toggle('text-light-primary', active);
         favBtn.classList.toggle('border-light-primary', active);
         favBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
-    };
-    syncFavBtn();
-    if (favBtn) {
-      favBtn.addEventListener('click', () => {
-        const list = getFavoritos();
-        const existsIdx = list.findIndex(
-          (item) => String(item?.id) === String(p.id) && (!item?.tipo || item.tipo === 'produto')
-        );
-        if (existsIdx >= 0) {
-          list.splice(existsIdx, 1);
-          setFavoritos(list);
-          if (typeof mostrarToast === 'function') mostrarToast('Removido dos favoritos.', 'info');
-        } else {
-          list.unshift({
-            id: p.id,
-            tipo: 'produto',
-            nome: p.nome,
-            preco: precoFinal,
-            imagem_url: galleryUrls[0] || '../images/marketplace-africa.jpg',
-            vendedor_nome: p.vendedor_nome || 'Vendedor ByClick',
-            localizacao: isEmpresa ? p.localizacao || 'Luanda' : 'Entrega combinada',
-          });
-          setFavoritos(list);
-          if (typeof mostrarToast === 'function') mostrarToast('Guardado nos favoritos!', 'success');
-        }
-        syncFavBtn();
-      });
-    }
-
-    // Route tracing (only active for company stores with coordinates and within 10m - 15km)
-    const btnTraceRoute = document.getElementById('btnTraceRoute');
-    const traceMapBtn = document.getElementById('trace-map-btn');
-    if (btnTraceRoute) {
-      if (!isEmpresa || !p.vendedor_latitude || !p.vendedor_longitude) {
-        btnTraceRoute.disabled = true;
-        btnTraceRoute.title = 'Disponível apenas para lojas físicas empresariais';
-        btnTraceRoute.classList.add('opacity-50', 'cursor-not-allowed');
-      } else {
-        btnTraceRoute.addEventListener('click', ativarRotaNoMapa);
+      if (saveFavBtn) {
+        saveFavBtn.classList.toggle('border-light-primary', active);
+        saveFavBtn.setAttribute('aria-pressed', active ? 'true' : 'false');
       }
-    }
-    if (traceMapBtn) {
-      traceMapBtn.addEventListener('click', ativarRotaNoMapa);
-    }
-    syncRouteAvailabilityControls();
+      if (saveFavText) {
+        saveFavText.textContent = active ? 'Guardado na Lista de interesse' : 'Guardar nos favoritos';
+      }
+    };
 
-    // Direct Message Composer + Backend API
-    const btnMsg = document.getElementById('btnEnviarMensagem');
-    const composer = document.getElementById('messageComposer');
-    const cancelMsg = document.getElementById('btnCancelMessage');
-    const phoneInput = document.getElementById('messagePhoneInput');
-    const msgInput = document.getElementById('messageInput');
-    const feedback = document.getElementById('request-feedback');
-
-    if (phoneInput && typeof estaAutenticado === 'function' && estaAutenticado()) {
-      phoneInput.classList.add('hidden');
-    }
-
-    if (btnMsg && composer) {
-      btnMsg.addEventListener('click', () => {
-        const isHidden = composer.classList.contains('hidden');
-        composer.classList.toggle('hidden', !isHidden);
-        composer.classList.toggle('flex', isHidden);
-        if (isHidden) msgInput?.focus();
-      });
-    }
-    if (cancelMsg && composer) {
-      cancelMsg.addEventListener('click', () => {
-        composer.classList.add('hidden');
-        composer.classList.remove('flex');
-      });
-    }
-    if (composer) {
-      composer.addEventListener('submit', async (e) => {
-        e.preventDefault();
-        const msg = msgInput?.value?.trim();
-        if (!msg) return;
-        const submitBtn = document.getElementById('btnSubmitMessage');
-        if (submitBtn) submitBtn.disabled = true;
-        try {
-          const resp = await apiCall('POST', `/produtos/${p.id}/contacto`, {
-            mensagem: msg,
-            telefone: phoneInput?.value?.trim() || undefined,
-          });
-          composer.classList.add('hidden');
-          composer.classList.remove('flex');
-          if (msgInput) msgInput.value = '';
-          if (feedback) {
-            feedback.textContent = resp?.mensagem || `Contacto enviado! ${p.vendedor_nome || 'O vendedor'} recebeu a sua mensagem.`;
-            feedback.classList.remove('hidden');
-          }
-          if (typeof mostrarToast === 'function') mostrarToast('Mensagem enviada ao vendedor!', 'success');
-        } catch (err) {
-          if (typeof mostrarToast === 'function') mostrarToast(err?.message || 'Erro ao enviar mensagem.', 'error');
-        } finally {
-          if (submitBtn) submitBtn.disabled = false;
-        }
-      });
-    }
-
-    // Cart & Buy Now
-    const addCartAction = () => {
-      if (typeof adicionarAoCarrinho === 'function') {
-        adicionarAoCarrinho({
+    const toggleFavorite = () => {
+      const list = getFavoritos();
+      const existsIdx = list.findIndex(
+        (item) => String(item?.id) === String(p.id) && (!item?.tipo || item.tipo === 'produto')
+      );
+      if (existsIdx >= 0) {
+        list.splice(existsIdx, 1);
+        setFavoritos(list);
+        if (typeof mostrarToast === 'function') mostrarToast('Removido da lista de interesse.', 'info');
+      } else {
+        list.unshift({
           id: p.id,
           tipo: 'produto',
           nome: p.nome,
           preco: precoFinal,
-          imagem_url: galleryUrls[0] || '',
+          imagem_url: galleryUrls[0] || '../images/marketplace-africa.jpg',
           vendedor_nome: p.vendedor_nome || 'Vendedor ByClick',
-          vendedor_id: p.vendedor_id,
+          localizacao: isEmpresa ? p.zona_atuacao || 'Luanda' : `${p.zona_atuacao || 'Luanda'} (Vendedor individual)`,
         });
-        if (typeof mostrarToast === 'function') mostrarToast(`"${p.nome}" adicionado ao carrinho!`, 'success');
-      } else if (typeof mostrarToast === 'function') {
-        mostrarToast('Erro ao adicionar ao carrinho.', 'error');
+        setFavoritos(list);
+        if (typeof mostrarToast === 'function') mostrarToast('Guardado na Lista de interesse!', 'success');
       }
+      syncFavUI();
     };
 
-    document.getElementById('btnComprar')?.addEventListener('click', addCartAction);
-    document.getElementById('btnComprarAgora')?.addEventListener('click', () => {
-      addCartAction();
-      window.location.href = '../checkout/';
-    });
+    syncFavUI();
+    if (favBtn) favBtn.onclick = toggleFavorite;
+    if (saveFavBtn) saveFavBtn.onclick = toggleFavorite;
+
+    // Route tracing: strictly ONLY when pode_tracar_rota is true (Company physical store)
+    const btnTraceRoute = document.getElementById('btn-trace-route');
+    const traceMapBtn = document.getElementById('trace-map-btn');
+    const target = getActiveTargetCoords();
+    const canRoute = isEmpresa && Boolean(p.pode_tracar_rota ?? (target.lat && target.lon)) && Boolean(target.lat && target.lon);
+
+    if (btnTraceRoute) {
+      btnTraceRoute.classList.toggle('hidden', !canRoute);
+      btnTraceRoute.classList.toggle('inline-flex', canRoute);
+      btnTraceRoute.onclick = canRoute ? ativarRotaNoMapa : null;
+    }
+    if (traceMapBtn) {
+      traceMapBtn.classList.toggle('hidden', !canRoute);
+      traceMapBtn.onclick = canRoute ? ativarRotaNoMapa : null;
+    }
+    syncRouteAvailabilityControls();
   }
 
-  function inicializarMapaOuPrivacidade(p, isEmpresa, publicLoc) {
+  function openActionModal(type) {
+    if (!currentProduct) return;
+    activeModalType = type;
+    const modal = document.getElementById('action-modal');
+    const title = document.getElementById('modal-title');
+    const body = document.getElementById('modal-body');
+    const successEl = document.getElementById('modal-success');
+    if (!modal || !title || !body) return;
+
+    if (successEl) successEl.classList.add('hidden');
+    const isGuest = !(typeof estaAutenticado === 'function' && estaAutenticado());
+    const guestPhoneHtml = isGuest
+      ? '<input id="modal-contact-phone" type="tel" required placeholder="O seu telefone para resposta (ex: 923000111)" class="w-full h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-mono text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">'
+      : '';
+
+    body.replaceChildren();
+
+    if (type === 'delivery') {
+      title.textContent = 'Solicitar entrega ao domicílio';
+      const feeSummary = currentProduct.entrega_gratuita
+        ? '<strong>entrega gratuita</strong>'
+        : currentProduct.taxa_entrega
+          ? `taxa de <strong>${formatKz(currentProduct.taxa_entrega)}</strong>`
+          : 'taxa a combinar diretamente';
+      const courierNote = currentProduct.aceita_estafeta
+        ? ' Também aceita entrega por estafeta independente por acordo.'
+        : '';
+      body.innerHTML = `
+        <p class="font-body text-body-sm text-light-on-surface-variant">Indique a sua localização de entrega (${feeSummary}).${courierNote}</p>
+        <input id="modal-delivery-address" type="text" required placeholder="Município e Bairro (ex.: Talatona, Rua S8)" class="w-full h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        <input id="modal-delivery-ref" type="text" placeholder="Ponto de referência (opcional)" class="w-full h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        ${guestPhoneHtml}
+        <button type="submit" id="confirm-modal-action" class="w-full min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Enviar pedido de entrega</button>
+      `;
+    } else if (type === 'meeting') {
+      const isEmpresa = currentProduct.vendedor_tipo === 'empresa';
+      title.textContent = isEmpresa ? 'Combinar recolha na loja' : 'Combinar ponto de encontro';
+
+      const suggestions = [];
+      if (isEmpresa && selectedBranch) {
+        suggestions.push(`${selectedBranch.nome_loja} (${selectedBranch.endereco})`);
+      }
+      if (currentProduct.ponto_encontro_fixo) {
+        suggestions.push(currentProduct.ponto_encontro_fixo);
+      }
+      if (!isEmpresa) {
+        suggestions.push('Shopping Fortaleza (Maianga)');
+        suggestions.push('Largo da Independência');
+      }
+      suggestions.push('Outro local público a combinar no chat');
+
+      const optionsHtml = suggestions
+        .filter((v, i, arr) => arr.indexOf(v) === i)
+        .map((opt) => `<option value="${escapeAttr(opt)}">${escapeHtml(opt)}</option>`)
+        .join('');
+
+      body.innerHTML = `
+        <p class="font-body text-body-sm text-light-on-surface-variant">${
+          isEmpresa
+            ? 'Indique a filial e o horário pretendido para levantamento na loja.'
+            : 'Escolha um local público seguro para recolha. A morada residencial do vendedor permanece privada.'
+        }</p>
+        <select id="modal-meeting-select" class="w-full h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">${optionsHtml}</select>
+        <input id="modal-meeting-datetime" type="text" required placeholder="Data e hora sugerida (ex.: Amanhã, 15h00)" class="w-full h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+        ${guestPhoneHtml}
+        <button type="submit" id="confirm-modal-action" class="w-full min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Propor ponto de encontro no chat</button>
+      `;
+    } else {
+      title.textContent = 'Chat interno ByClick';
+      body.innerHTML = `
+        <p class="font-body text-body-sm text-light-on-surface-variant">Converse diretamente com ${escapeHtml(currentProduct.vendedor_nome || 'o anunciante')}. Todas as propostas de entrega ou recolha ficam registadas aqui.</p>
+        <textarea id="modal-chat-message" rows="3" required placeholder="Olá! Tenho interesse em ${escapeAttr(currentProduct.nome)}. Ainda está disponível?" class="w-full p-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+        ${guestPhoneHtml}
+        <button type="submit" id="confirm-modal-action" class="w-full min-h-10 rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 transition-opacity">Enviar mensagem na ByClick</button>
+      `;
+    }
+
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  }
+
+  function closeModal() {
+    const modal = document.getElementById('action-modal');
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+  }
+
+  async function handleActionModalSubmit(e) {
+    e.preventDefault();
+    if (!currentProduct) return;
+
+    const btn = document.getElementById('confirm-modal-action');
+    const successEl = document.getElementById('modal-success');
+    const feedback = document.getElementById('request-feedback');
+    const phone = document.getElementById('modal-contact-phone')?.value?.trim() || undefined;
+
+    const payload = {
+      telefone: phone,
+      loja_id: selectedBranch?.loja_id || undefined,
+    };
+
+    if (activeModalType === 'delivery') {
+      const addr = document.getElementById('modal-delivery-address')?.value?.trim();
+      const ref = document.getElementById('modal-delivery-ref')?.value?.trim();
+      if (!addr) return;
+      payload.tipo_solicitacao = 'entrega';
+      payload.endereco_entrega = addr;
+      if (ref) payload.ponto_referencia = ref;
+    } else if (activeModalType === 'meeting') {
+      const place = document.getElementById('modal-meeting-select')?.value?.trim();
+      const dt = document.getElementById('modal-meeting-datetime')?.value?.trim();
+      if (!dt) return;
+      payload.tipo_solicitacao = 'recolha';
+      payload.ponto_encontro = place;
+      payload.data_hora_sugerida = dt;
+    } else {
+      const msg = document.getElementById('modal-chat-message')?.value?.trim();
+      if (!msg) return;
+      payload.tipo_solicitacao = 'mensagem';
+      payload.mensagem = msg;
+    }
+
+    if (btn) btn.disabled = true;
+    try {
+      const resp = await apiCall('POST', `/produtos/${currentProduct.id}/contacto`, payload);
+      const okMsg = resp?.mensagem || 'Solicitação enviada! O anunciante recebeu a sua mensagem na ByClick.';
+      const chatHref = resp?.conversa_id
+        ? `../paineis/painel_comprador/painel_comprador.html?view=mensagens&conversa_id=${encodeURIComponent(String(resp.conversa_id))}`
+        : null;
+      const renderSuccessHtml = (el) => {
+        if (!el) return;
+        el.innerHTML = chatHref
+          ? `<span>${escapeHtml(okMsg)}</span> <a href="${chatHref}" class="inline-flex items-center gap-1 ml-1 font-label underline text-light-primary hover:opacity-80">Abrir em Minhas Mensagens</a>`
+          : escapeHtml(okMsg);
+        el.classList.remove('hidden');
+      };
+      renderSuccessHtml(successEl);
+      renderSuccessHtml(feedback);
+      if (typeof mostrarToast === 'function') mostrarToast(okMsg, 'success');
+    } catch (err) {
+      if (typeof mostrarToast === 'function') mostrarToast(err?.message || 'Erro ao enviar solicitação.', 'error');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
+  }
+
+  function inicializarMapaOuPrivacidade(p, isEmpresa) {
     const mapWrap = document.getElementById('storeMapWrapper');
     const modeControls = document.getElementById('storeRouteModeControls');
     const privacyNotice = document.getElementById('privacyLocationNotice');
     const provLabel = document.getElementById('mapProvinceLabel');
+    const panelTitle = document.getElementById('map-panel-title');
+    const privacyBadge = document.getElementById('privacy-badge');
+    const zoneLabel = document.getElementById('coverage-zone-label');
 
-    const lat = Number(p.vendedor_latitude);
-    const lon = Number(p.vendedor_longitude);
-    const hasCoords = isEmpresa && Number.isFinite(lat) && Number.isFinite(lon) && p.vendedor_latitude !== null;
+    const target = getActiveTargetCoords();
+    const hasCoords = isEmpresa && target.lat !== null && target.lon !== null;
 
     if (!hasCoords) {
+      if (storeMap) {
+        storeMap.remove();
+        storeMap = null;
+      }
+      if (panelTitle) panelTitle.textContent = 'Zona de Atuação';
+      if (privacyBadge) privacyBadge.classList.remove('hidden');
+      if (zoneLabel) {
+        zoneLabel.textContent = p.zona_atuacao || [p.vendedor_municipio, p.vendedor_provincia].filter(Boolean).join(' • ') || 'Luanda';
+      }
       if (mapWrap) mapWrap.classList.add('hidden');
       if (modeControls) {
         modeControls.classList.add('hidden');
@@ -796,6 +1193,8 @@
       return;
     }
 
+    if (panelTitle) panelTitle.textContent = 'Localização da Loja';
+    if (privacyBadge) privacyBadge.classList.add('hidden');
     if (privacyNotice) {
       privacyNotice.classList.add('hidden');
       privacyNotice.classList.remove('flex');
@@ -806,7 +1205,10 @@
       syncRouteModeButtons();
     }
     if (mapWrap) mapWrap.classList.remove('hidden');
-    if (provLabel) provLabel.textContent = p.vendedor_provincia || publicLoc || 'Luanda';
+    if (provLabel) {
+      provLabel.textContent =
+        selectedBranch?.provincia || p.vendedor_provincia || p.vendedor_municipio || 'Luanda';
+    }
 
     setTimeout(() => {
       if (typeof L === 'undefined') return;
@@ -814,7 +1216,7 @@
         storeMap.remove();
         storeMap = null;
       }
-      storeMap = L.map('storeMap').setView([lat, lon], 14);
+      storeMap = L.map('storeMap').setView([target.lat, target.lon], 14);
       L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 19,
         attribution: '© OpenStreetMap',
@@ -827,12 +1229,12 @@
         iconAnchor: [15, 15],
       });
 
-      storeMarker = L.marker([lat, lon], { icon: storeIcon })
+      storeMarker = L.marker([target.lat, target.lon], { icon: storeIcon })
         .addTo(storeMap)
-        .bindPopup(`<b>${p.vendedor_nome || 'Loja'}</b><br>${publicLoc}`);
+        .bindPopup(`<b>${escapeHtml(selectedBranch?.nome_loja || p.vendedor_nome || 'Loja')}</b><br>${escapeHtml(target.label || '')}`);
 
       if (buyerCoords) {
-        desenharRotaLeaflet(lat, lon, currentRouteMode);
+        desenharRotaLeaflet(target.lat, target.lon, currentRouteMode);
       }
     }, 150);
   }
@@ -854,14 +1256,15 @@
   }
 
   function syncRouteAvailabilityControls() {
-    const btnTraceRoute = document.getElementById('btnTraceRoute');
+    const btnTraceRoute = document.getElementById('btn-trace-route');
     const traceMapBtn = document.getElementById('trace-map-btn');
     const modeButtons = document.querySelectorAll('.route-mode-btn[data-route-mode]');
 
-    const isEmpresa = currentProduct?.vendedor_tipo === 'empresa' && Boolean(currentProduct?.vendedor_latitude) && Boolean(currentProduct?.vendedor_longitude);
+    const target = getActiveTargetCoords();
+    const isEmpresa = currentProduct?.vendedor_tipo === 'empresa' && target.lat !== null && target.lon !== null;
     if (!isEmpresa) return;
 
-    const prox = checkStoreProximity(currentProduct.vendedor_latitude, currentProduct.vendedor_longitude);
+    const prox = checkStoreProximity(target.lat, target.lon);
     const outOfRange = prox.known && !prox.allowed;
 
     [btnTraceRoute, traceMapBtn].forEach((btn) => {
@@ -1034,7 +1437,6 @@
       syncRouteModeButtons();
     }
 
-    // Fetch alternate mode ETA quietly so both Carro and A pé buttons display live travel times
     const otherMode = mode === 'walking' ? 'driving' : 'walking';
     if (!routeModeEtas[otherMode]) {
       const altQs = new URLSearchParams({
@@ -1073,7 +1475,8 @@
   }
 
   async function ativarRotaNoMapa() {
-    if (!currentProduct || currentProduct.vendedor_tipo !== 'empresa' || !currentProduct.vendedor_latitude) {
+    const target = getActiveTargetCoords();
+    if (!currentProduct || currentProduct.vendedor_tipo !== 'empresa' || target.lat === null || target.lon === null) {
       return;
     }
     if (!buyerCoords) {
@@ -1086,9 +1489,7 @@
       }
     }
 
-    const storeLat = Number(currentProduct.vendedor_latitude);
-    const storeLon = Number(currentProduct.vendedor_longitude);
-    const prox = checkStoreProximity(storeLat, storeLon);
+    const prox = checkStoreProximity(target.lat, target.lon);
     atualizarDistanciaERotaUI();
     document.getElementById('mapa-loja')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
@@ -1103,7 +1504,7 @@
       return;
     }
 
-    await desenharRotaLeaflet(storeLat, storeLon, currentRouteMode);
+    await desenharRotaLeaflet(target.lat, target.lon, currentRouteMode);
   }
 
   function atualizarDistanciaERotaUI() {
@@ -1111,16 +1512,19 @@
     const distBadge = document.getElementById('productDistanceBadge');
     const routeBadge = document.getElementById('route-status-badge');
     const isEmpresa = currentProduct.vendedor_tipo === 'empresa';
+    const target = getActiveTargetCoords();
 
-    if (!isEmpresa || !currentProduct.vendedor_latitude || !currentProduct.vendedor_longitude) {
-      if (distBadge) distBadge.textContent = 'Combinada';
+    if (!isEmpresa || target.lat === null || target.lon === null) {
+      if (distBadge) {
+        distBadge.textContent = currentProduct.zona_atuacao || 'Zona combinada';
+      }
       if (routeBadge) routeBadge.classList.add('hidden');
       return;
     }
 
     syncRouteAvailabilityControls();
 
-    const prox = checkStoreProximity(currentProduct.vendedor_latitude, currentProduct.vendedor_longitude);
+    const prox = checkStoreProximity(target.lat, target.lon);
     if (prox.known && !prox.allowed) {
       if (distBadge) distBadge.textContent = `${prox.formattedDistance} (fora dos 15 km)`;
       if (routeBadge) {
@@ -1143,12 +1547,7 @@
       return;
     }
 
-    const est = calcularEstimativaRota(
-      buyerCoords,
-      currentProduct.vendedor_latitude,
-      currentProduct.vendedor_longitude,
-      currentRouteMode
-    );
+    const est = calcularEstimativaRota(buyerCoords, target.lat, target.lon, currentRouteMode);
     if (est) {
       if (distBadge) distBadge.textContent = `${est.formatted} de si`;
       if (routeBadge) {
@@ -1157,7 +1556,7 @@
         routeBadge.classList.add('bg-light-primary-container', 'text-light-on-primary-container');
       }
     } else {
-      if (distBadge) distBadge.textContent = currentProduct.vendedor_provincia || 'Luanda';
+      if (distBadge) distBadge.textContent = selectedBranch?.municipio || currentProduct.vendedor_provincia || 'Luanda';
     }
   }
 
@@ -1191,6 +1590,8 @@
         setText('[data-rating-avg-tab]', media);
         setText('[data-rating-count]', String(items.length));
         setText('[data-rating-count-tab]', String(items.length));
+        setText('#indiv-rating-summary', `${media} ★`);
+        setText('#company-rating-summary', `${media} ★`);
         pintarEstrelas(Math.round(Number(media)));
       }
     } catch (_) {
@@ -1252,7 +1653,7 @@
 
       const comment = document.createElement('p');
       comment.className = 'font-body text-body-sm text-light-on-surface-variant';
-      comment.textContent = r.comentario || 'Compra recomendada.';
+      comment.textContent = r.comentario || 'Interação recomendada.';
       card.append(head, comment);
       listEl.appendChild(card);
     }
@@ -1262,6 +1663,17 @@
     document.querySelectorAll(selector).forEach((el) => {
       el.textContent = value;
     });
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function escapeAttr(str) {
+    return escapeHtml(str).replace(/"/g, '&quot;');
   }
 
   function mostrarErro(msg) {

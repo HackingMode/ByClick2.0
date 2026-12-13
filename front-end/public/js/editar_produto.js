@@ -87,6 +87,36 @@ async function carregarDadosProduto(id) {
             if (produto.categoria_id) {
                 document.getElementById('categoriaProduto').value = produto.categoria_id;
             }
+            if (document.getElementById('condicaoProduto')) {
+                document.getElementById('condicaoProduto').value = produto.condicao === 'usado' ? 'usado' : 'novo';
+            }
+            if (document.getElementById('estadoDisponibilidadeProduto')) {
+                document.getElementById('estadoDisponibilidadeProduto').value = produto.estado_disponibilidade || 'disponivel';
+            }
+            if (document.getElementById('entregaDisponivelProduto')) {
+                document.getElementById('entregaDisponivelProduto').checked = Boolean(produto.entrega_disponivel);
+            }
+            if (document.getElementById('entregaGratuitaProduto')) {
+                document.getElementById('entregaGratuitaProduto').checked = Boolean(produto.entrega_gratuita);
+            }
+            if (document.getElementById('taxaEntregaProduto')) {
+                document.getElementById('taxaEntregaProduto').value = produto.taxa_entrega != null ? String(produto.taxa_entrega) : '';
+            }
+            if (document.getElementById('zonasEntregaProduto')) {
+                document.getElementById('zonasEntregaProduto').value = produto.zonas_entrega || '';
+            }
+            if (document.getElementById('aceitaEstafetaProduto')) {
+                document.getElementById('aceitaEstafetaProduto').checked = Boolean(produto.aceita_estafeta);
+            }
+            if (document.getElementById('recolhaDisponivelProduto')) {
+                document.getElementById('recolhaDisponivelProduto').checked = produto.recolha_disponivel !== false;
+            }
+            if (document.getElementById('zonaPreferencialProduto')) {
+                document.getElementById('zonaPreferencialProduto').value = produto.zona_preferencial || '';
+            }
+            if (document.getElementById('pontoEncontroProduto')) {
+                document.getElementById('pontoEncontroProduto').value = produto.ponto_encontro_fixo || '';
+            }
 
             const imgPreview = document.getElementById('imgPreview');
             if (produto.imagens && produto.imagens.length > 0) {
@@ -120,12 +150,37 @@ async function salvarProduto(e) {
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> A salvar...';
 
+    const entregaDisponivel = Boolean(document.getElementById('entregaDisponivelProduto')?.checked);
+    const entregaGratuita = Boolean(document.getElementById('entregaGratuitaProduto')?.checked);
+    const taxaRaw = document.getElementById('taxaEntregaProduto')?.value?.trim();
+    const taxaEntrega = entregaDisponivel
+        ? (entregaGratuita ? 0 : (taxaRaw ? Number(taxaRaw) : null))
+        : null;
+    const recolhaDisponivel = Boolean(document.getElementById('recolhaDisponivelProduto')?.checked);
+
+    if (!entregaDisponivel && !recolhaDisponivel) {
+        showToast('Selecione pelo menos uma modalidade: entrega ao domicílio ou recolha.', 'error');
+        btn.disabled = false;
+        btn.innerHTML = '<i class="fa-solid fa-save"></i> Salvar Alterações';
+        return;
+    }
+
     const payload = {
         nome: document.getElementById('nomeProduto').value,
         descricao: document.getElementById('descricaoProduto').value,
         preco: parseFloat(document.getElementById('precoProduto').value),
         stock: parseInt(document.getElementById('estoqueProduto').value),
         categoria_id: parseInt(document.getElementById('categoriaProduto').value),
+        condicao: document.getElementById('condicaoProduto')?.value || 'novo',
+        estado_disponibilidade: document.getElementById('estadoDisponibilidadeProduto')?.value || 'disponivel',
+        entrega_disponivel: entregaDisponivel,
+        entrega_gratuita: entregaGratuita,
+        taxa_entrega: taxaEntrega,
+        zonas_entrega: document.getElementById('zonasEntregaProduto')?.value?.trim() || null,
+        aceita_estafeta: Boolean(document.getElementById('aceitaEstafetaProduto')?.checked),
+        recolha_disponivel: recolhaDisponivel,
+        zona_preferencial: document.getElementById('zonaPreferencialProduto')?.value?.trim() || null,
+        ponto_encontro_fixo: document.getElementById('pontoEncontroProduto')?.value?.trim() || null,
     };
 
     const precoPromo = document.getElementById('precoPromocionalProduto').value;

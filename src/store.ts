@@ -178,6 +178,17 @@ export interface Produto {
   criado_em: string;
   imagens: ImagemItem[];
   lojas_stock?: ProdutoLojaStock[] | null;
+  condicao?: 'novo' | 'usado';
+  estado_disponibilidade?: 'disponivel' | 'sob_consulta' | 'esgotado';
+  entrega_disponivel?: boolean;
+  entrega_gratuita?: boolean;
+  taxa_entrega?: number | null;
+  zonas_entrega?: string | null;
+  aceita_estafeta?: boolean;
+  recolha_disponivel?: boolean;
+  zona_preferencial?: string | null;
+  ponto_encontro_fixo?: string | null;
+  localizacao_publica?: string | null;
 }
 
 export interface LocalPrestacao {
@@ -352,6 +363,43 @@ export interface PropostaImovel {
   atualizado_em: string;
 }
 
+export interface MensagemCardMeta {
+  badge?: string;
+  badgeVariant?: 'primary' | 'tertiary' | 'success' | 'warning';
+  titulo?: string;
+  detalhes?: string;
+  local?: string | null;
+  data_hora?: string | null;
+}
+
+export interface ConversaChat {
+  id: number;
+  comprador_id: number;
+  vendedor_id: number;
+  categoria: 'produto' | 'servico' | 'imovel';
+  anuncio_id: number;
+  titulo_anuncio: string;
+  preco_resumo?: string | null;
+  modalidade_resumo?: string | null;
+  imagem_anuncio_url?: string | null;
+  ultima_mensagem?: string | null;
+  ultima_mensagem_em: string;
+  nao_lidas_comprador: number;
+  nao_lidas_vendedor: number;
+  criado_em: string;
+}
+
+export interface MensagemChat {
+  id: number;
+  conversa_id: number;
+  remetente_utilizador_id: number;
+  remetente_papel: 'comprador' | 'vendedor';
+  tipo_mensagem: 'texto' | 'card_entrega' | 'card_recolha' | 'card_servico' | 'card_imovel';
+  texto: string;
+  card_meta?: MensagemCardMeta | null;
+  criado_em: string;
+}
+
 export function normalizarTelefoneAngola(telefone: string): string {
   const digitos = String(telefone || '').replace(/\D/g, '').replace(/^00/, '');
   if (digitos.length === 9) {
@@ -457,6 +505,8 @@ class Store {
   lojasEmpresa: LojaEmpresa[] = [];
   funcionariosEmpresa: FuncionarioEmpresa[] = [];
   empresaMembros: EmpresaMembro[] = [];
+  conversasChat: ConversaChat[] = [];
+  mensagensChat: MensagemChat[] = [];
 
   private nextIds = {
     utilizador: 1,
@@ -479,6 +529,8 @@ class Store {
     lojaEmpresa: 1,
     funcionarioEmpresa: 1,
     empresaMembro: 1,
+    conversaChat: 1,
+    mensagemChat: 1,
   };
 
   constructor() {
@@ -510,6 +562,8 @@ class Store {
     lojasEmpresa?: LojaEmpresa[];
     funcionariosEmpresa?: FuncionarioEmpresa[];
     empresaMembros?: EmpresaMembro[];
+    conversasChat?: ConversaChat[];
+    mensagensChat?: MensagemChat[];
   }): void {
     this.provincias = data.provincias;
     this.municipios = data.municipios;
@@ -531,6 +585,8 @@ class Store {
     this.lojasEmpresa = data.lojasEmpresa || [];
     this.funcionariosEmpresa = data.funcionariosEmpresa || [];
     this.empresaMembros = data.empresaMembros || [];
+    this.conversasChat = data.conversasChat || [];
+    this.mensagensChat = data.mensagensChat || [];
 
     const maxId = (items: Array<{ id: number }>) =>
       items.reduce((acc, item) => (item.id > acc ? item.id : acc), 0) + 1;
@@ -568,6 +624,8 @@ class Store {
       lojaEmpresa: maxId(this.lojasEmpresa),
       funcionarioEmpresa: maxId(this.funcionariosEmpresa),
       empresaMembro: maxId(this.empresaMembros),
+      conversaChat: maxId(this.conversasChat),
+      mensagemChat: maxId(this.mensagensChat),
     };
   }
 
@@ -935,36 +993,71 @@ class Store {
       img: string;
       rating: number;
       destaque?: boolean;
+      condicao?: 'novo' | 'usado';
+      estado_disponibilidade?: 'disponivel' | 'sob_consulta' | 'esgotado';
+      entrega_disponivel: boolean;
+      entrega_gratuita?: boolean;
+      taxa_entrega?: number | null;
+      zonas_entrega?: string | null;
+      aceita_estafeta?: boolean;
+      recolha_disponivel: boolean;
+      zona_preferencial?: string | null;
+      ponto_encontro_fixo?: string | null;
+      localizacao_publica?: string | null;
     }> = [
       {
         vendedorId: lojaLuanda.id,
         nome: 'Smartphone premium',
-        desc: 'Smartphone em excelente estado, pronto para o dia a dia.',
+        desc: 'Smartphone em excelente estado, pronto para o dia a dia, com garantia e caixa original.',
         preco: 285000,
         cat: 'Smartphones',
         img: '/imagens/demo/phone.jpg',
         rating: 4.9,
         destaque: true,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 2500,
+        zonas_entrega: 'Ingombota, Maianga, Talatona',
+        aceita_estafeta: true,
+        recolha_disponivel: true,
+        zona_preferencial: 'Ingombota / Largo da Independência',
+        ponto_encontro_fixo: 'Largo da Independência (frente ao jardim)',
       },
       {
         vendedorId: lojaLuanda.id,
         nome: 'Portátil para trabalho',
-        desc: 'Computador portátil para trabalho, estudo e criação.',
+        desc: 'Computador portátil para trabalho, estudo e criação com bateria duradoura.',
         preco: 420000,
         cat: 'Informática',
         img: '/imagens/demo/laptop.jpg',
         rating: 4.8,
         destaque: true,
+        condicao: 'usado',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: false,
+        recolha_disponivel: true,
+        zona_preferencial: 'Maianga / Shopping Fortaleza',
+        ponto_encontro_fixo: 'Shopping Fortaleza (Maianga)',
       },
       {
         vendedorId: lojaLuanda.id,
         nome: 'Ténis urbano',
-        desc: 'Ténis confortável para acompanhar o teu ritmo.',
+        desc: 'Ténis confortável para acompanhar o teu ritmo com entrega gratuita em Luanda.',
         preco: 38500,
         cat: 'Moda',
         img: '/imagens/demo/shoes.jpg',
         rating: 4.7,
         destaque: true,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: true,
+        taxa_entrega: 0,
+        zonas_entrega: 'Ingombota, Maianga, Kilamba, Talatona',
+        aceita_estafeta: true,
+        recolha_disponivel: false,
       },
       {
         vendedorId: lojaLuanda.id,
@@ -975,6 +1068,16 @@ class Store {
         img: '/imagens/demo/lamp.jpg',
         rating: 4.8,
         destaque: true,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 2000,
+        zonas_entrega: 'Luanda Centro e Talatona',
+        aceita_estafeta: false,
+        recolha_disponivel: true,
+        zona_preferencial: 'Ingombota, Luanda',
+        ponto_encontro_fixo: 'Marginal de Luanda (Junto ao Shopping)',
       },
       {
         vendedorId: lojaLuanda.id,
@@ -984,6 +1087,16 @@ class Store {
         cat: 'Moda',
         img: '/imagens/demo/bag.jpg',
         rating: 4.9,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 1500,
+        zonas_entrega: 'Maianga, Ingombota, Samba',
+        aceita_estafeta: true,
+        recolha_disponivel: true,
+        zona_preferencial: 'Ingombota, Luanda',
+        ponto_encontro_fixo: 'Praça da Família (Ingombota)',
       },
       {
         vendedorId: lojaLuanda.id,
@@ -993,6 +1106,12 @@ class Store {
         cat: 'Moda',
         img: '/imagens/demo/watch.jpg',
         rating: 4.8,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: false,
+        recolha_disponivel: true,
+        zona_preferencial: 'Ingombota, Luanda',
+        ponto_encontro_fixo: 'Galeria Kinaxixi',
       },
       {
         vendedorId: lojaEmpresa.id,
@@ -1002,6 +1121,16 @@ class Store {
         cat: 'Informática',
         img: '/imagens/demo/headphones.jpg',
         rating: 4.9,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 2000,
+        zonas_entrega: 'Lobito, Benguela e Catumbela',
+        aceita_estafeta: true,
+        recolha_disponivel: true,
+        zona_preferencial: 'Restinga (Lobito) / Centro (Benguela)',
+        ponto_encontro_fixo: 'Balcão das Lojas ByClick Benguela',
       },
       {
         vendedorId: lojaLuanda.id,
@@ -1011,6 +1140,16 @@ class Store {
         cat: 'Móveis',
         img: '/imagens/demo/chair.jpg',
         rating: 4.7,
+        condicao: 'usado',
+        estado_disponibilidade: 'sob_consulta',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 5000,
+        zonas_entrega: 'Luanda Urbana',
+        aceita_estafeta: true,
+        recolha_disponivel: true,
+        zona_preferencial: 'Maianga, Luanda',
+        ponto_encontro_fixo: 'Rotunda da Maianga (zona comercial)',
       },
       {
         vendedorId: lojaEmpresa.id,
@@ -1020,6 +1159,16 @@ class Store {
         cat: 'Informática',
         img: '/imagens/demo/camera.jpg',
         rating: 4.9,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: true,
+        taxa_entrega: 0,
+        zonas_entrega: 'Lobito e Benguela',
+        aceita_estafeta: false,
+        recolha_disponivel: true,
+        zona_preferencial: 'Lobito / Benguela',
+        ponto_encontro_fixo: 'Loja Principal Lobito',
       },
       {
         vendedorId: lojaLuanda.id,
@@ -1029,6 +1178,14 @@ class Store {
         cat: 'Moda',
         img: '/imagens/demo/perfume.jpg',
         rating: 4.8,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 1500,
+        zonas_entrega: 'Ingombota, Maianga, Alvalade',
+        aceita_estafeta: true,
+        recolha_disponivel: false,
       },
       {
         vendedorId: lojaEmpresaLuanda.id,
@@ -1039,6 +1196,16 @@ class Store {
         img: '/imagens/demo/watch.jpg',
         rating: 4.9,
         destaque: true,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: false,
+        taxa_entrega: 2000,
+        zonas_entrega: 'Maianga, Talatona, Kilamba, Ingombota',
+        aceita_estafeta: true,
+        recolha_disponivel: true,
+        zona_preferencial: 'Maianga e Talatona',
+        ponto_encontro_fixo: 'Loja Física Maianga / Filial Talatona',
       },
       {
         vendedorId: lojaEmpresaLuanda.id,
@@ -1049,6 +1216,16 @@ class Store {
         img: '/imagens/demo/headphones.jpg',
         rating: 4.8,
         destaque: true,
+        condicao: 'novo',
+        estado_disponibilidade: 'disponivel',
+        entrega_disponivel: true,
+        entrega_gratuita: true,
+        taxa_entrega: 0,
+        zonas_entrega: 'Maianga, Talatona, Luanda',
+        aceita_estafeta: true,
+        recolha_disponivel: true,
+        zona_preferencial: 'Maianga / Talatona',
+        ponto_encontro_fixo: 'Balcão das Lojas Kwanza Tech & Casa',
       },
     ];
 
@@ -1084,6 +1261,17 @@ class Store {
         criado_em: now,
         imagens: [{ id: this.genId('imagem'), url: p.img, principal: true, ordem: 0 }],
         lojas_stock: lojasStock,
+        condicao: p.condicao ?? 'novo',
+        estado_disponibilidade: p.estado_disponibilidade ?? 'disponivel',
+        entrega_disponivel: p.entrega_disponivel,
+        entrega_gratuita: Boolean(p.entrega_gratuita),
+        taxa_entrega: p.taxa_entrega ?? null,
+        zonas_entrega: p.zonas_entrega ?? null,
+        aceita_estafeta: Boolean(p.aceita_estafeta),
+        recolha_disponivel: p.recolha_disponivel,
+        zona_preferencial: p.zona_preferencial ?? null,
+        ponto_encontro_fixo: p.ponto_encontro_fixo ?? null,
+        localizacao_publica: p.localizacao_publica ?? null,
       });
     }
 
@@ -1255,6 +1443,244 @@ class Store {
       comentario: 'Entrega rápida e produto em perfeitas condições!',
       criado_em: now,
     });
+
+    // 10. Conversas iniciais de mediação (Produtos, Serviços e Imóveis)
+    const tAgo = (mins: number) => new Date(Date.now() - mins * 60 * 1000).toISOString();
+    const firstProd = this.produtos[0];
+    const laptopProd = this.produtos[1];
+    const companyProd = this.produtos.find((p) => p.vendedor_id === lojaEmpresa.id) || this.produtos[6];
+    const firstImovel = this.imoveis[0];
+
+    const conv1: ConversaChat = {
+      id: this.genId('conversaChat'),
+      comprador_id: uCompradorDemo.id,
+      vendedor_id: lojaLuanda.id,
+      categoria: 'produto',
+      anuncio_id: firstProd?.id ?? 1,
+      titulo_anuncio: firstProd?.nome || 'Smartphone premium',
+      preco_resumo: 'Kz 285.000',
+      modalidade_resumo: 'Entrega ao domicílio • Ingombota',
+      imagem_anuncio_url: '/imagens/demo/phone.jpg',
+      ultima_mensagem: 'Confirmado para entrega hoje às 15h em Talatona.',
+      ultima_mensagem_em: tAgo(12),
+      nao_lidas_comprador: 1,
+      nao_lidas_vendedor: 1,
+      criado_em: tAgo(45),
+    };
+    const conv2: ConversaChat = {
+      id: this.genId('conversaChat'),
+      comprador_id: uCompradorDemo.id,
+      vendedor_id: lojaLuanda.id,
+      categoria: 'servico',
+      anuncio_id: servId1,
+      titulo_anuncio: 'Assistência informática',
+      preco_resumo: 'Kz 15.000/visita',
+      modalidade_resumo: 'Serviço técnico • Domicílio',
+      imagem_anuncio_url: '/imagens/demo/service.jpg',
+      ultima_mensagem: 'Pode enviar o técnico amanhã de manhã?',
+      ultima_mensagem_em: tAgo(75),
+      nao_lidas_comprador: 0,
+      nao_lidas_vendedor: 1,
+      criado_em: tAgo(120),
+    };
+    const conv3: ConversaChat = {
+      id: this.genId('conversaChat'),
+      comprador_id: uCompradorDemo.id,
+      vendedor_id: lojaLuanda.id,
+      categoria: 'imovel',
+      anuncio_id: firstImovel?.id ?? 1,
+      titulo_anuncio: firstImovel?.titulo || 'Apartamento T3 em Talatona',
+      preco_resumo: 'Kz 85.000.000',
+      modalidade_resumo: 'Venda • Visita presencial',
+      imagem_anuncio_url: '/images/luanda-baia.jpg',
+      ultima_mensagem: 'Visita presencial marcada para sábado às 10h00.',
+      ultima_mensagem_em: tAgo(1440),
+      nao_lidas_comprador: 1,
+      nao_lidas_vendedor: 0,
+      criado_em: tAgo(1600),
+    };
+    const conv4: ConversaChat = {
+      id: this.genId('conversaChat'),
+      comprador_id: uCompradorDemo.id,
+      vendedor_id: lojaEmpresa.id,
+      categoria: 'produto',
+      anuncio_id: companyProd?.id ?? 7,
+      titulo_anuncio: companyProd?.nome || 'Auscultadores sem fios',
+      preco_resumo: 'Kz 48.500',
+      modalidade_resumo: 'Recolha em loja • Tech Angola Lda',
+      imagem_anuncio_url: '/imagens/demo/headphones.jpg',
+      ultima_mensagem: 'Podemos levantar hoje na loja principal?',
+      ultima_mensagem_em: tAgo(210),
+      nao_lidas_comprador: 0,
+      nao_lidas_vendedor: 1,
+      criado_em: tAgo(260),
+    };
+    const conv5: ConversaChat = {
+      id: this.genId('conversaChat'),
+      comprador_id: uCompradorDemo.id,
+      vendedor_id: lojaLuanda.id,
+      categoria: 'produto',
+      anuncio_id: laptopProd?.id ?? 2,
+      titulo_anuncio: laptopProd?.nome || 'Portátil para trabalho',
+      preco_resumo: 'Kz 420.000',
+      modalidade_resumo: 'Ponto de Encontro • Maianga',
+      imagem_anuncio_url: '/imagens/demo/laptop.jpg',
+      ultima_mensagem: 'Podemos encontrar no Shopping Fortaleza às 16h30?',
+      ultima_mensagem_em: tAgo(2880),
+      nao_lidas_comprador: 0,
+      nao_lidas_vendedor: 0,
+      criado_em: tAgo(3000),
+    };
+
+    this.conversasChat.push(conv1, conv2, conv3, conv4, conv5);
+
+    this.mensagensChat.push(
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv1.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: 'Bom dia! Vi o anúncio do Smartphone premium na ByClick e gostaria de solicitar entrega ao domicílio.',
+        card_meta: null,
+        criado_em: tAgo(40),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv1.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'card_entrega',
+        texto: 'Pedido de entrega enviado para Talatona.',
+        card_meta: {
+          badge: 'Pedido de Entrega • Produto',
+          badgeVariant: 'primary',
+          titulo: 'Endereço sugerido pelo cliente',
+          detalhes: 'Condomínio Jardim de Rosas, Casa 14 — Talatona, Luanda • Taxa combinada: Kz 2.500.',
+        },
+        criado_em: tAgo(38),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv1.id,
+        remetente_utilizador_id: uVendedorDemo.id,
+        remetente_papel: 'vendedor',
+        tipo_mensagem: 'texto',
+        texto: 'Bom dia, Ana! Temos stock disponível e podemos enviar o estafeta hoje às 15h00.',
+        card_meta: null,
+        criado_em: tAgo(20),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv1.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: 'Confirmado para entrega hoje às 15h em Talatona. Obrigada!',
+        card_meta: null,
+        criado_em: tAgo(12),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv2.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'card_servico',
+        texto: 'Solicitação de assistência informática ao domicílio.',
+        card_meta: {
+          badge: 'Agendamento • Serviço',
+          badgeVariant: 'tertiary',
+          titulo: 'Solicitação de visita técnica',
+          detalhes: 'Maianga, Luanda • Preferência: manhã (09h00–12h00).',
+        },
+        criado_em: tAgo(85),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv2.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: 'Pode enviar o técnico amanhã de manhã?',
+        card_meta: null,
+        criado_em: tAgo(75),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv3.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'card_imovel',
+        texto: 'Solicitação de visita ao Apartamento T3 em Talatona.',
+        card_meta: {
+          badge: 'Visita Presencial • Imóvel',
+          badgeVariant: 'success',
+          titulo: 'Horário proposto',
+          detalhes: 'Sábado, 10h00 — Portaria Principal do Condomínio Horizonte, Talatona.',
+        },
+        criado_em: tAgo(1500),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv3.id,
+        remetente_utilizador_id: uVendedorDemo.id,
+        remetente_papel: 'vendedor',
+        tipo_mensagem: 'texto',
+        texto: 'Visita presencial marcada para sábado às 10h00. Estaremos na portaria.',
+        card_meta: null,
+        criado_em: tAgo(1440),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv4.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'card_recolha',
+        texto: 'Interesse em levantamento na loja física da Tech Angola Lda.',
+        card_meta: {
+          badge: 'Recolha em Loja • Empresa',
+          badgeVariant: 'warning',
+          titulo: 'Levantamento selecionado',
+          detalhes: 'Tech Angola · Sede Lobito • Verificação de stock em loja física.',
+        },
+        criado_em: tAgo(240),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv4.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: 'Podemos levantar hoje na loja principal?',
+        card_meta: null,
+        criado_em: tAgo(210),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv5.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'card_recolha',
+        texto: 'Sugestão de ponto de encontro público.',
+        card_meta: {
+          badge: 'Ponto de Encontro Público',
+          badgeVariant: 'warning',
+          titulo: 'Local seguro sugerido',
+          detalhes: 'Shopping Fortaleza (Maianga) • Entre 16h00 e 18h00.',
+        },
+        criado_em: tAgo(2900),
+      },
+      {
+        id: this.genId('mensagemChat'),
+        conversa_id: conv5.id,
+        remetente_utilizador_id: uCompradorDemo.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: 'Podemos encontrar no Shopping Fortaleza às 16h30?',
+        card_meta: null,
+        criado_em: tAgo(2880),
+      }
+    );
   }
 }
 

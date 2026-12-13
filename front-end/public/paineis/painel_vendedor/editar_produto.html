@@ -106,6 +106,45 @@
                     </div>
                 </div>
                 
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Condição</label>
+                        <select class="form-control" id="condicaoProduto">
+                            <option value="novo">Novo</option>
+                            <option value="usado">Usado</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Disponibilidade</label>
+                        <select class="form-control" id="estadoDisponibilidadeProduto">
+                            <option value="disponivel">Disponível</option>
+                            <option value="sob_consulta">Sob consulta</option>
+                            <option value="esgotado">Esgotado</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group" style="background:#f8f9fb; padding:1rem; border-radius:8px; border:1px solid #dce1e9;">
+                    <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+                        <input type="checkbox" id="entregaDisponivelProduto"> Disponibiliza entrega ao domicílio
+                    </label>
+                    <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.75rem; margin-bottom:0.5rem;">
+                        <label style="display:flex; align-items:center; gap:0.4rem; font-weight:normal;">
+                            <input type="checkbox" id="entregaGratuitaProduto"> Entrega gratuita
+                        </label>
+                        <input type="number" class="form-control" id="taxaEntregaProduto" min="0" placeholder="Taxa de entrega (Kz)">
+                    </div>
+                    <input type="text" class="form-control" id="zonasEntregaProduto" placeholder="Zonas de entrega abrangidas" style="margin-bottom:0.5rem;">
+                    <label style="display:flex; align-items:center; gap:0.4rem; font-weight:normal; margin-bottom:0.75rem;">
+                        <input type="checkbox" id="aceitaEstafetaProduto"> Aceita estafeta / transportadora independente
+                    </label>
+                    <label style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+                        <input type="checkbox" id="recolhaDisponivelProduto"> Disponibiliza recolha em ponto de encontro / loja
+                    </label>
+                    <input type="text" class="form-control" id="zonaPreferencialProduto" placeholder="Zona preferencial (ex: Maianga, Luanda)" style="margin-bottom:0.5rem;">
+                    <input type="text" class="form-control" id="pontoEncontroProduto" placeholder="Ponto de encontro sugerido (opcional)">
+                </div>
+
                 <button type="submit" class="btn-primary" style="width: 100%; margin-top: 1.5rem; padding: 1rem; font-size: 1.1rem;" id="btnSalvar">
                     <i class="fa-solid fa-save"></i> Salvar Alterações
                 </button>

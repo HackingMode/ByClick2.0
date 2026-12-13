@@ -19,6 +19,9 @@ const buyerState = {
   localLabel: 'Luanda',
   activeView: 'painel',
   activeOrderTab: 'produto',
+  mensagensWorkspace: null,
+  chatLoadedOnce: false,
+  autoOpenedMensagens: false,
 };
 
 function esc(str) {
@@ -131,12 +134,6 @@ function switchView(viewName) {
   } else if (viewName === 'definicoes') {
     targetView = 'definicoes';
     settingsSubTab = 'perfil';
-  } else if (viewName === 'notificacoes' || viewName === 'mensagens') {
-    targetView = 'mensagens';
-    const titleEl = document.getElementById('mensagensViewTitle');
-    if (titleEl) {
-      titleEl.textContent = viewName === 'notificacoes' ? 'Notificações' : 'Minhas Mensagens e Notificações';
-    }
   }
 
   buyerState.activeView = viewName;
@@ -166,6 +163,9 @@ function switchView(viewName) {
   }
   if (targetView === 'favoritos') {
     renderFavoritosView();
+  }
+  if (targetView === 'mensagens' && buyerState.mensagensWorkspace) {
+    buyerState.mensagensWorkspace.load();
   }
 
   closeMobileSidebar();
@@ -337,9 +337,6 @@ function atualizarBadgesTopo() {
   const unreadNotifs = buyerState.notificacoes.filter((n) => !n.lida).length;
   document.querySelectorAll('[data-notif-count]').forEach((el) => {
     el.textContent = String(unreadNotifs);
-  });
-  document.querySelectorAll('[data-msg-count]').forEach((el) => {
-    el.textContent = String(buyerState.notificacoes.length);
   });
 }
 
@@ -840,6 +837,36 @@ async function carregarDadosPainel() {
     atualizarBadgesTopo();
     renderNotificacoes();
     renderAtividadesRecentes();
+
+    const params = new URLSearchParams(window.location.search);
+    const paramConvId = params.get('conversa_id') ? Number(params.get('conversa_id')) : null;
+
+    if (!buyerState.mensagensWorkspace && window.ByClickMensagens) {
+      buyerState.mensagensWorkspace = window.ByClickMensagens.createWorkspace({
+        containerId: 'compradorMensagensWorkspace',
+        modo: 'comprador',
+        initialConvId: paramConvId,
+        notificationsAction: {
+          label: 'Ver notificações',
+          onClick: () => switchView('notificacoes'),
+        },
+        onUnreadChange: (unread) => {
+          document.querySelectorAll('[data-msg-count]').forEach((el) => {
+            el.textContent = String(unread);
+          });
+        },
+      });
+    }
+
+    if (buyerState.mensagensWorkspace && !buyerState.chatLoadedOnce) {
+      buyerState.chatLoadedOnce = true;
+      await buyerState.mensagensWorkspace.load(paramConvId ? { selectConvId: paramConvId } : {});
+    }
+
+    if ((params.get('view') === 'mensagens' || paramConvId) && !buyerState.autoOpenedMensagens) {
+      buyerState.autoOpenedMensagens = true;
+      switchView('mensagens');
+    }
   } catch (erro) {
     console.error('Erro ao carregar dados:', erro);
   }

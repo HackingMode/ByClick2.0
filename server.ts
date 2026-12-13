@@ -17,6 +17,8 @@ import {
   Utilizador,
   PerfilVendedor,
   EmpresaMembro,
+  ConversaChat,
+  MensagemChat,
   normalizarTelefoneAngola,
   pareceTelefone,
   variantesTelefoneAngola,
@@ -50,6 +52,14 @@ import {
 } from './src/utils/roadRouting.js';
 import { resolvePostLoginRedirect } from './src/utils/authRedirect.js';
 import {
+  buildAcquisitionRequestMessage,
+  canShowTraceRoute,
+  normalizeProductAcquisition,
+  resolveAcquisitionScenario,
+  validateProductAcquisition,
+  type TipoSolicitacaoContacto,
+} from './src/utils/productAcquisition.js';
+import {
   buildAccountBlockedPayload,
   isAccountActive,
   isListingOwnerActive,
@@ -61,16 +71,31 @@ import {
   type AdminChartPeriod,
 } from './src/utils/adminDashboard.js';
 import {
+  buildCardMetadataForProdutoContacto,
+  gerarIniciaisContato,
+  type CategoriaConversa,
+  type MensagemCardMeta,
+  type ModoWorkspace,
+  type TipoMensagemChat,
+} from './src/utils/messaging.js';
+import {
+  buildStoreProfileSummary,
+  computeStoreCatalogCounts,
+  type StoreOfferItem,
+} from './src/utils/storeProfile.js';
+import {
   ensureDbReady,
   dbCreateAvaliacao,
   dbCreateCategoria,
   dbCreateCodigoPreRegisto,
   dbCreateCodigoVerificacao,
+  dbCreateConversaChat,
   dbCreateEmpresaMembro,
   dbCreateEndereco,
   dbCreateFuncionarioEmpresa,
   dbCreateImovel,
   dbCreateLojaEmpresa,
+  dbCreateMensagemChat,
   dbCreateNotificacao,
   dbCreatePedido,
   dbCreatePedidoPromocao,
@@ -85,6 +110,7 @@ import {
   dbDeleteLojaEmpresa,
   dbUpdateCodigoPreRegisto,
   dbUpdateCodigoVerificacao,
+  dbUpdateConversaChat,
   dbUpdateEmpresaMembro,
   dbUpdateEndereco,
   dbUpdateFuncionarioEmpresa,
@@ -324,20 +350,51 @@ function serializeProduto(
   const lon = isEmpresa
     ? (primaryBranch?.longitude ?? loja?.longitude ?? end?.longitude ?? null)
     : null;
-  const prov = isEmpresa
+  const safeProv = isEmpresa
     ? (primaryBranch?.provincia ?? loja?.provincia ?? end?.provincia ?? null)
-    : null;
-  const mun = isEmpresa
+    : (end?.provincia ?? loja?.provincia ?? null);
+  const safeMun = isEmpresa
     ? (primaryBranch?.municipio ?? loja?.municipio ?? end?.municipio ?? null)
-    : null;
+    : (end?.municipio ?? loja?.municipio ?? null);
+  const uniqueLocParts = (parts: Array<string | null | undefined>): string[] => {
+    const out: string[] = [];
+    for (const raw of parts) {
+      const val = String(raw ?? '').trim();
+      if (!val) continue;
+      if (!out.some((existing) => existing.toLowerCase() === val.toLowerCase())) {
+        out.push(val);
+      }
+    }
+    return out;
+  };
+  const safeMunProv = uniqueLocParts([safeMun, safeProv]).join(', ');
+  const zonaAtuacao = isEmpresa
+    ? (primaryBranch
+        ? `${primaryBranch.nome_loja} · ${safeMunProv || primaryBranch.endereco}`
+        : safeMunProv || loja?.endereco_completo || 'Angola')
+    : (uniqueLocParts([end?.bairro, safeMun, safeProv]).join(', ') || 'Luanda, Angola');
+
   const locResumo = isEmpresa
-    ? primaryBranch
-      ? `${primaryBranch.nome_loja} · ${[mun, prov].filter(Boolean).join(', ') || primaryBranch.endereco}`
-      : [mun, prov].filter(Boolean).join(', ') || loja?.endereco_completo || null
-    : 'Anunciante individual · Entrega combinada';
+    ? zonaAtuacao
+    : `Zona de atuação: ${zonaAtuacao} · Morada oculta`;
+
+  const condicoes = normalizeProductAcquisition(p, {
+    isEmpresa,
+    defaultZone: isEmpresa ? zonaAtuacao : ([safeMun, safeProv].filter(Boolean).join(', ') || null),
+  });
+  const cenario = resolveAcquisitionScenario(condicoes);
+  const podeTracarRota = canShowTraceRoute({
+    isEmpresa,
+    latitude: lat,
+    longitude: lon,
+    hasPublicCommercialPoint: false,
+  });
 
   return {
     ...p,
+    ...condicoes,
+    cenario_aquisicao: cenario,
+    pode_tracar_rota: podeTracarRota,
     stock: branchRes && branchRes.isMultiStore ? branchRes.totalStock : p.stock,
     categoria_nome: cat?.nome ?? null,
     vendedor_nome: loja?.nome_loja ?? null,
@@ -346,11 +403,16 @@ function serializeProduto(
     vendedor_avaliacao_media: loja?.avaliacao_media ?? 0,
     vendedor_total_vendas: loja?.total_vendas ?? 0,
     vendedor_descricao: loja?.descricao_loja ?? null,
+    vendedor_foto_perfil_url: dono?.foto_perfil_url ?? null,
+    vendedor_logo_url: loja?.logo_loja_url ?? null,
+    vendedor_responsividade: isEmpresa ? 'Loja ativa · 08h–20h' : 'Responde em ~15 min',
+    vendedor_total_lojas: companyStores.length,
     vendedor_telefone: primaryBranch?.whatsapp || primaryBranch?.telefone || loja?.whatsapp || dono?.numero_telefone || null,
     vendedor_latitude: lat,
     vendedor_longitude: lon,
-    vendedor_provincia: prov,
-    vendedor_municipio: mun,
+    vendedor_provincia: safeProv,
+    vendedor_municipio: safeMun,
+    zona_atuacao: zonaAtuacao,
     vendedor_desde: dono?.criado_em ?? null,
     localizacao: locResumo,
     lojas_disponiveis: branchRes ? branchRes.branches : [],
@@ -1840,12 +1902,14 @@ app.post('/api/v1/produtos/:id/contacto', async (req, res) => {
 
   let senderName = String(req.body?.nome || '').trim();
   let senderPhone = String(req.body?.telefone || '').trim();
+  let authUser: Utilizador | undefined;
   const auth = req.headers.authorization;
   if (auth && auth.startsWith('Bearer ')) {
     try {
       const decoded = jwt.verify(auth.slice(7), JWT_SECRET) as { sub: string };
       const u = store.utilizadores.find((item) => item.id === Number(decoded.sub) && item.ativo);
       if (u) {
+        authUser = u;
         if (!senderName) senderName = u.nome_completo;
         if (!senderPhone) senderPhone = u.numero_telefone;
       }
@@ -1854,27 +1918,134 @@ app.post('/api/v1/produtos/:id/contacto', async (req, res) => {
     }
   }
 
-  const mensagemText = String(req.body?.mensagem || '').trim() ||
-    `Tenho interesse no produto "${p.nome}" anunciado na ByClick.`;
-  const remetenteLabel = [senderName || 'Cliente ByClick', senderPhone].filter(Boolean).join(' · ');
+  const rawTipo = String(req.body?.tipo_solicitacao || 'mensagem').trim().toLowerCase();
+  const tipoSolicitacao: TipoSolicitacaoContacto =
+    rawTipo === 'entrega' ? 'entrega' : rawTipo === 'recolha' ? 'recolha' : 'mensagem';
+  const lojaSelecionadaId = req.body?.loja_id ? Number(req.body.loja_id) : null;
+  const lojaSelecionada =
+    lojaSelecionadaId && loja.tipo_vendedor === 'empresa'
+      ? store.lojasEmpresa.find((l) => l.id === lojaSelecionadaId && l.empresa_id === loja.id)
+      : undefined;
 
+  const built = buildAcquisitionRequestMessage({
+    tipo_solicitacao: tipoSolicitacao,
+    produtoNome: p.nome,
+    endereco_entrega: req.body?.endereco_entrega ?? null,
+    ponto_referencia: req.body?.ponto_referencia ?? null,
+    ponto_encontro: req.body?.ponto_encontro ?? null,
+    data_hora_sugerida: req.body?.data_hora_sugerida ?? null,
+    loja_nome: lojaSelecionada?.nome ?? null,
+    mensagem: req.body?.mensagem ?? null,
+  });
+  const remetenteLabel = [senderName || 'Cliente ByClick', senderPhone].filter(Boolean).join(' · ');
+  const notifTipo =
+    tipoSolicitacao === 'entrega'
+      ? 'solicitacao_entrega'
+      : tipoSolicitacao === 'recolha'
+        ? 'ponto_encontro'
+        : 'contacto_produto';
+
+  const now = new Date().toISOString();
   const notif = await dbCreateNotificacao(
     {
       utilizador_id: dono.id,
-      titulo: `Novo contacto sobre "${p.nome}"`,
-      mensagem: `${remetenteLabel}: ${mensagemText}`,
+      titulo: built.titulo,
+      mensagem: `${remetenteLabel}: ${built.corpo}`,
       lida: false,
-      tipo: 'contacto_produto',
-      criado_em: new Date().toISOString(),
+      tipo: notifTipo,
+      criado_em: now,
     },
     store.genId('notificacao')
   );
   store.notificacoes.push(notif);
 
+  let conversaId: number | null = null;
+  if (authUser) {
+    const modalidadeResumo =
+      tipoSolicitacao === 'entrega'
+        ? `Entrega ao domicílio • ${loja.municipio || loja.provincia || 'Luanda'}`
+        : tipoSolicitacao === 'recolha'
+          ? `${lojaSelecionada ? `Recolha em loja • ${lojaSelecionada.nome}` : 'Ponto de Encontro'}`
+          : `${loja.nome_loja}`;
+
+    let conv = store.conversasChat.find(
+      (c) =>
+        c.comprador_id === authUser!.id &&
+        c.vendedor_id === loja.id &&
+        c.categoria === 'produto' &&
+        c.anuncio_id === p.id
+    );
+
+    const cardPayload = buildCardMetadataForProdutoContacto({
+      tipo_solicitacao: tipoSolicitacao,
+      endereco_entrega: req.body?.endereco_entrega ?? null,
+      ponto_referencia: req.body?.ponto_referencia ?? null,
+      ponto_encontro: req.body?.ponto_encontro ?? null,
+      data_hora_sugerida: req.body?.data_hora_sugerida ?? null,
+      loja_nome: lojaSelecionada?.nome ?? null,
+      mensagem: req.body?.mensagem ?? null,
+    });
+
+    if (!conv) {
+      const precoEfetivo = p.preco_promocional ?? p.preco;
+      conv = await dbCreateConversaChat(
+        {
+          comprador_id: authUser.id,
+          vendedor_id: loja.id,
+          categoria: 'produto',
+          anuncio_id: p.id,
+          titulo_anuncio: p.nome,
+          preco_resumo: `Kz ${Math.round(precoEfetivo).toLocaleString('pt-AO')}`,
+          modalidade_resumo: modalidadeResumo,
+          imagem_anuncio_url: p.imagens?.[0]?.url || '/imagens/demo/phone.jpg',
+          ultima_mensagem: cardPayload.texto,
+          ultima_mensagem_em: now,
+          nao_lidas_comprador: 0,
+          nao_lidas_vendedor: 1,
+          criado_em: now,
+        },
+        store.genId('conversaChat')
+      );
+      store.conversasChat.push(conv);
+    } else {
+      conv.ultima_mensagem = cardPayload.texto;
+      conv.ultima_mensagem_em = now;
+      conv.nao_lidas_vendedor += 1;
+      await dbUpdateConversaChat(conv.id, {
+        ultima_mensagem: conv.ultima_mensagem,
+        ultima_mensagem_em: conv.ultima_mensagem_em,
+        nao_lidas_vendedor: conv.nao_lidas_vendedor,
+      });
+    }
+
+    const msg = await dbCreateMensagemChat(
+      {
+        conversa_id: conv.id,
+        remetente_utilizador_id: authUser.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: cardPayload.tipo_mensagem,
+        texto: cardPayload.texto,
+        card_meta: cardPayload.card_meta,
+        criado_em: now,
+      },
+      store.genId('mensagemChat')
+    );
+    store.mensagensChat.push(msg);
+    conversaId = conv.id;
+  }
+
   return res.status(201).json({
     id: notif.id,
+    conversa_id: conversaId,
+    tipo_solicitacao: tipoSolicitacao,
     vendedor_nome: loja.nome_loja,
-    mensagem: `Contacto enviado! ${loja.nome_loja} recebeu a sua solicitação.`,
+    loja_nome: lojaSelecionada?.nome ?? null,
+    mensagem:
+      tipoSolicitacao === 'entrega'
+        ? `Pedido de entrega enviado! ${loja.nome_loja} recebeu o seu endereço e entrará em contacto.`
+        : tipoSolicitacao === 'recolha'
+          ? `Proposta de ponto de encontro enviada! ${loja.nome_loja} recebeu a sua sugestão.`
+          : `Mensagem enviada! ${loja.nome_loja} recebeu a sua solicitação.`,
   });
 });
 
@@ -1910,9 +2081,19 @@ app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
     return res.status(422).json({ detail: 'Nome e preço positivo são obrigatórios' });
   }
 
+  const isEmpresa = loja.tipo_vendedor === 'empresa';
+  const condicoes = normalizeProductAcquisition(d, {
+    isEmpresa,
+    defaultZone: [loja.municipio, loja.provincia].filter(Boolean).join(', ') || null,
+  });
+  const condValidation = validateProductAcquisition(condicoes, true);
+  if (!condValidation.ok) {
+    return res.status(422).json({ detail: condValidation.detail });
+  }
+
   let lojasStock = null;
   let totalStock = d.stock !== undefined ? Math.max(0, Math.round(Number(d.stock))) : 0;
-  if (loja.tipo_vendedor === 'empresa' && Array.isArray(d.lojas_stock)) {
+  if (isEmpresa && Array.isArray(d.lojas_stock)) {
     const validIds = store.lojasEmpresa.filter((l) => l.empresa_id === loja.id && l.ativo).map((l) => l.id);
     lojasStock = normalizeProductStoreStocks(d.lojas_stock, validIds, Number(d.preco));
     totalStock = computeTotalProductStock(lojasStock, totalStock);
@@ -1938,6 +2119,7 @@ app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
           ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 }]
           : [],
         lojas_stock: lojasStock,
+        ...condicoes,
       },
       store.genId('produto')
     );
@@ -2001,7 +2183,35 @@ app.put('/api/v1/produtos/:id', authMiddleware, async (req: AuthRequest, res) =>
   if (d.preco_promocional !== undefined) produto.preco_promocional = d.preco_promocional ? Number(d.preco_promocional) : null;
   if (d.stock !== undefined) produto.stock = Number(d.stock);
   if (d.categoria_id !== undefined) produto.categoria_id = d.categoria_id ? Number(d.categoria_id) : null;
-  if (loja.tipo_vendedor === 'empresa' && Array.isArray(d.lojas_stock)) {
+
+  const isEmpresa = loja.tipo_vendedor === 'empresa';
+  const mergedAcquisition = normalizeProductAcquisition(
+    {
+      condicao: d.condicao ?? produto.condicao,
+      estado_disponibilidade: d.estado_disponibilidade ?? produto.estado_disponibilidade,
+      entrega_disponivel: d.entrega_disponivel ?? produto.entrega_disponivel,
+      entrega_gratuita: d.entrega_gratuita ?? produto.entrega_gratuita,
+      taxa_entrega: d.taxa_entrega !== undefined ? d.taxa_entrega : produto.taxa_entrega,
+      zonas_entrega: d.zonas_entrega !== undefined ? d.zonas_entrega : produto.zonas_entrega,
+      aceita_estafeta: d.aceita_estafeta ?? produto.aceita_estafeta,
+      recolha_disponivel: d.recolha_disponivel ?? produto.recolha_disponivel,
+      zona_preferencial: d.zona_preferencial !== undefined ? d.zona_preferencial : produto.zona_preferencial,
+      ponto_encontro_fixo: d.ponto_encontro_fixo !== undefined ? d.ponto_encontro_fixo : produto.ponto_encontro_fixo,
+      localizacao_publica: d.localizacao_publica !== undefined ? d.localizacao_publica : produto.localizacao_publica,
+      stock: produto.stock,
+    },
+    {
+      isEmpresa,
+      defaultZone: [loja.municipio, loja.provincia].filter(Boolean).join(', ') || null,
+    }
+  );
+  const condValidation = validateProductAcquisition(mergedAcquisition, true);
+  if (!condValidation.ok) {
+    return res.status(422).json({ detail: condValidation.detail });
+  }
+  Object.assign(produto, mergedAcquisition);
+
+  if (isEmpresa && Array.isArray(d.lojas_stock)) {
     const validIds = store.lojasEmpresa.filter((l) => l.empresa_id === loja.id && l.ativo).map((l) => l.id);
     produto.lojas_stock = normalizeProductStoreStocks(d.lojas_stock, validIds, produto.preco);
     produto.stock = computeTotalProductStock(produto.lojas_stock, produto.stock);
@@ -2020,6 +2230,7 @@ app.put('/api/v1/produtos/:id', authMiddleware, async (req: AuthRequest, res) =>
     categoria_id: produto.categoria_id,
     imagens: produto.imagens,
     lojas_stock: produto.lojas_stock ?? null,
+    ...mergedAcquisition,
   });
   return res.json(serializeProduto(produto));
 });
@@ -2323,33 +2534,280 @@ function getVendedorOrders(vendedorId: number, limit = 10, statusFilter?: string
 app.get('/api/v1/vendedor/lojas/:vendedorId', (req, res) => {
   const loja = store.perfisVendedor.find((v) => v.id === Number(req.params.vendedorId) && v.ativo);
   if (!loja) return res.status(404).json({ detail: 'Loja não encontrada' });
+  const dono = store.utilizadores.find((u) => u.id === loja.utilizador_id);
   const end = store.enderecos.find((e) => e.utilizador_id === loja.utilizador_id);
-  const ofertas = [
-    ...store.produtos
-      .filter((p) => p.vendedor_id === loja.id && p.ativo)
-      .map((p) => ({
+
+  const latRaw = req.query.lat !== undefined && req.query.lat !== '' ? Number(req.query.lat) : null;
+  const lonRaw = req.query.lon !== undefined && req.query.lon !== '' ? Number(req.query.lon) : null;
+  const buyerCoords =
+    latRaw !== null && lonRaw !== null && Number.isFinite(latRaw) && Number.isFinite(lonRaw)
+      ? { lat: latRaw, lon: lonRaw }
+      : null;
+
+  const branches =
+    loja.tipo_vendedor === 'empresa'
+      ? store.lojasEmpresa
+          .filter((l) => l.empresa_id === loja.id && l.ativo)
+          .map((l) => ({
+            id: l.id,
+            nome: l.nome,
+            provincia: l.provincia ?? null,
+            municipio: l.municipio ?? null,
+            bairro: l.bairro ?? null,
+            endereco_completo: l.endereco_completo ?? null,
+            latitude: l.latitude ?? null,
+            longitude: l.longitude ?? null,
+            telefone: l.telefone ?? null,
+            whatsapp: l.whatsapp ?? null,
+            horario_funcionamento: l.horario_funcionamento ?? null,
+            principal: l.principal,
+          }))
+      : [];
+
+  const summary = buildStoreProfileSummary(
+    {
+      id: loja.id,
+      nome_loja: loja.nome_loja,
+      descricao_loja: loja.descricao_loja ?? null,
+      logo_loja_url: loja.logo_loja_url ?? null,
+      foto_perfil_url: dono?.foto_perfil_url ?? null,
+      tipo_vendedor: loja.tipo_vendedor,
+      tipo_loja: loja.tipo_loja,
+      verificado: Boolean(loja.verificado),
+      avaliacao_media: Number(loja.avaliacao_media || 0),
+      total_vendas: Number(loja.total_vendas || 0),
+      whatsapp: loja.whatsapp || dono?.numero_telefone || null,
+      telefone: loja.telefone_comercial || dono?.numero_telefone || null,
+      provincia: loja.provincia ?? end?.provincia ?? null,
+      municipio: loja.municipio ?? end?.municipio ?? null,
+      bairro: loja.bairro ?? end?.bairro ?? null,
+      endereco_completo: loja.endereco_completo ?? null,
+      latitude: loja.latitude ?? null,
+      longitude: loja.longitude ?? null,
+      branches,
+    },
+    buyerCoords
+  );
+
+  const prodIds = new Set(store.produtos.filter((p) => p.vendedor_id === loja.id).map((p) => p.id));
+  const servIds = new Set(store.servicos.filter((s) => s.vendedor_id === loja.id).map((s) => s.id));
+  const totalAvaliacoes = store.avaliacoes.filter(
+    (a) =>
+      (a.produto_id && prodIds.has(a.produto_id)) ||
+      (a.servico_id && servIds.has(a.servico_id))
+  ).length;
+
+  const produtosOffers: StoreOfferItem[] = store.produtos
+    .filter((p) => p.vendedor_id === loja.id && p.ativo)
+    .map((p) => {
+      const conds = normalizeProductAcquisition(p, { isEmpresa: summary.isEmpresa });
+      const mod =
+        conds.entrega_disponivel && conds.recolha_disponivel
+          ? summary.isEmpresa
+            ? 'Entrega ou recolha na loja'
+            : 'Entrega ou ponto de encontro'
+          : conds.entrega_disponivel
+            ? 'Entrega ao domicílio'
+            : summary.isEmpresa
+              ? 'Recolha na loja'
+              : 'Ponto de encontro';
+      return {
         id: p.id,
         tipo: 'produto',
         nome: p.nome,
-        preco: p.preco,
-        imagem_url: p.imagens[0]?.url ?? null,
-      })),
-    ...store.servicos
-      .filter((s) => s.vendedor_id === loja.id && s.ativo)
-      .map((s) => ({
-        id: s.id,
-        tipo: 'servico',
-        nome: s.nome,
-        preco: s.preco_base,
-        imagem_url: s.imagens[0]?.url ?? null,
-      })),
-  ];
+        preco: p.preco_promocional ?? p.preco,
+        condicao: conds.condicao === 'usado' ? 'Usado' : 'Novo',
+        modalidade_resumo: mod,
+        imagem_url: p.imagens?.[0]?.url ?? null,
+      };
+    });
+
+  const servicosOffers: StoreOfferItem[] = store.servicos
+    .filter((s) => s.vendedor_id === loja.id && s.ativo)
+    .map((s) => ({
+      id: s.id,
+      tipo: 'servico',
+      nome: s.nome,
+      preco: s.preco_base,
+      condicao: null,
+      modalidade_resumo:
+        s.disponivel_online && s.disponivel_presencial
+          ? 'Online ou presencial'
+          : s.disponivel_online
+            ? 'Atendimento online'
+            : `Presencial em ${summary.safeRegion}`,
+      imagem_url: s.imagens?.[0]?.url ?? null,
+    }));
+
+  const imoveisOffers: StoreOfferItem[] = store.imoveis
+    .filter((im) => im.vendedor_id === loja.id && im.ativo)
+    .map((im) => ({
+      id: im.id,
+      tipo: 'imovel',
+      nome: im.titulo,
+      preco: im.preco,
+      condicao: im.finalidade === 'aluguer' ? 'Arrendamento' : 'Venda',
+      finalidade: im.finalidade,
+      modalidade_resumo: [im.municipio || im.provincia, 'Visita presencial'].filter(Boolean).join(' • '),
+      imagem_url: im.imagens?.[0]?.url ?? null,
+    }));
+
+  const ofertas: StoreOfferItem[] = [...produtosOffers, ...servicosOffers, ...imoveisOffers];
+  const counts = computeStoreCatalogCounts(ofertas);
+
   return res.json({
+    id: loja.id,
     nome: loja.nome_loja,
-    descricao: loja.descricao_loja,
-    verificado: loja.verificado,
-    localizacao: end ? [end.municipio, end.provincia].filter(Boolean).join(', ') : null,
+    descricao: loja.descricao_loja ?? null,
+    logo_url: loja.logo_loja_url ?? null,
+    foto_perfil_url: dono?.foto_perfil_url ?? null,
+    tipo_vendedor: loja.tipo_vendedor,
+    tipo_loja: loja.tipo_loja,
+    verificado: Boolean(loja.verificado),
+    avaliacao_media: Number(loja.avaliacao_media || 0),
+    total_avaliacoes: totalAvaliacoes,
+    total_vendas: Number(loja.total_vendas || 0),
+    localizacao: summary.safeRegion,
+    endereco_completo: summary.addressText,
+    horario_funcionamento: summary.horario,
+    latitude: summary.latitude,
+    longitude: summary.longitude,
+    pode_tracar_rota: summary.pode_tracar_rota,
+    distancia_m: summary.distancia_m,
+    distancia_label: summary.distanceLabel,
+    whatsapp_url: summary.whatsappUrl,
+    privacidade_nota: summary.privacidadeNota,
+    filiais: summary.isEmpresa ? branches : [],
+    filial_principal: summary.activeBranch,
+    contagens: counts,
     ofertas,
+  });
+});
+
+app.post('/api/v1/vendedor/lojas/:vendedorId/contacto', async (req, res) => {
+  const loja = store.perfisVendedor.find((v) => v.id === Number(req.params.vendedorId) && v.ativo);
+  if (!loja) return res.status(404).json({ detail: 'Loja não encontrada.' });
+  const dono = store.utilizadores.find((u) => u.id === loja.utilizador_id);
+  if (!dono) return res.status(404).json({ detail: 'Responsável da loja não encontrado.' });
+
+  const mensagemTexto = String(req.body?.mensagem || '').trim();
+  if (!mensagemTexto) {
+    return res.status(422).json({ detail: 'Escreva uma mensagem antes de enviar.' });
+  }
+
+  let senderName = String(req.body?.nome || '').trim();
+  let senderPhone = String(req.body?.telefone || '').trim();
+  let authUser: Utilizador | undefined;
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Bearer ')) {
+    try {
+      const decoded = jwt.verify(auth.slice(7), JWT_SECRET) as { sub: string };
+      const u = store.utilizadores.find((item) => item.id === Number(decoded.sub) && item.ativo);
+      if (u) {
+        authUser = u;
+        if (!senderName) senderName = u.nome_completo;
+        if (!senderPhone) senderPhone = u.numero_telefone;
+      }
+    } catch {
+      // ignore optional invalid token
+    }
+  }
+
+  const now = new Date().toISOString();
+  const remetenteLabel = [senderName || 'Cliente ByClick', senderPhone].filter(Boolean).join(' · ');
+
+  const notif = await dbCreateNotificacao(
+    {
+      utilizador_id: dono.id,
+      titulo: `Mensagem direta para ${loja.nome_loja}`,
+      mensagem: `${remetenteLabel}: ${mensagemTexto}`,
+      lida: false,
+      tipo: 'contacto_loja',
+      criado_em: now,
+    },
+    store.genId('notificacao')
+  );
+  store.notificacoes.push(notif);
+
+  let conversaId: number | null = null;
+  if (authUser) {
+    const firstProd = store.produtos.find((p) => p.vendedor_id === loja.id && p.ativo);
+    const firstServ = !firstProd ? store.servicos.find((s) => s.vendedor_id === loja.id && s.ativo) : undefined;
+    const firstImovel = !firstProd && !firstServ ? store.imoveis.find((im) => im.vendedor_id === loja.id && im.ativo) : undefined;
+
+    const categoria: CategoriaConversa = firstProd ? 'produto' : firstServ ? 'servico' : firstImovel ? 'imovel' : 'produto';
+    const anuncioId = firstProd?.id ?? firstServ?.id ?? firstImovel?.id ?? loja.id;
+    const tituloAnuncio = firstProd?.nome ?? firstServ?.nome ?? firstImovel?.titulo ?? `Atendimento — ${loja.nome_loja}`;
+    const precoResumo = firstProd
+      ? `Kz ${Math.round(firstProd.preco_promocional ?? firstProd.preco).toLocaleString('pt-AO')}`
+      : firstServ
+        ? `Kz ${Math.round(firstServ.preco_base).toLocaleString('pt-AO')}`
+        : firstImovel
+          ? `Kz ${Math.round(firstImovel.preco).toLocaleString('pt-AO')}`
+          : 'Contacto direto';
+    const imgUrl =
+      firstProd?.imagens?.[0]?.url ||
+      firstServ?.imagens?.[0]?.url ||
+      firstImovel?.imagens?.[0]?.url ||
+      loja.logo_loja_url ||
+      '/imagens/demo/phone.jpg';
+
+    let conv = store.conversasChat.find(
+      (c) => c.comprador_id === authUser!.id && c.vendedor_id === loja.id
+    );
+
+    if (!conv) {
+      conv = await dbCreateConversaChat(
+        {
+          comprador_id: authUser.id,
+          vendedor_id: loja.id,
+          categoria,
+          anuncio_id: anuncioId,
+          titulo_anuncio: tituloAnuncio,
+          preco_resumo: precoResumo,
+          modalidade_resumo: `Perfil da Loja • ${loja.nome_loja}`,
+          imagem_anuncio_url: imgUrl,
+          ultima_mensagem: mensagemTexto,
+          ultima_mensagem_em: now,
+          nao_lidas_comprador: 0,
+          nao_lidas_vendedor: 1,
+          criado_em: now,
+        },
+        store.genId('conversaChat')
+      );
+      store.conversasChat.push(conv);
+    } else {
+      conv.ultima_mensagem = mensagemTexto;
+      conv.ultima_mensagem_em = now;
+      conv.nao_lidas_vendedor += 1;
+      await dbUpdateConversaChat(conv.id, {
+        ultima_mensagem: conv.ultima_mensagem,
+        ultima_mensagem_em: conv.ultima_mensagem_em,
+        nao_lidas_vendedor: conv.nao_lidas_vendedor,
+      });
+    }
+
+    const msg = await dbCreateMensagemChat(
+      {
+        conversa_id: conv.id,
+        remetente_utilizador_id: authUser.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: mensagemTexto,
+        card_meta: null,
+        criado_em: now,
+      },
+      store.genId('mensagemChat')
+    );
+    store.mensagensChat.push(msg);
+    conversaId = conv.id;
+  }
+
+  return res.status(201).json({
+    id: notif.id,
+    conversa_id: conversaId,
+    vendedor_nome: loja.nome_loja,
+    mensagem: `Mensagem enviada! ${loja.nome_loja} recebeu o seu contacto na ByClick.`,
   });
 });
 
@@ -3422,6 +3880,380 @@ app.put('/api/v1/notificacoes/:id/ler', authMiddleware, async (req: AuthRequest,
   return res.json(notif);
 });
 
+// ─────────────────────────── MENSAGENS (CHAT INTERMEDIADO) ───────────────────────────
+
+function isUserAllowedForVendorProfile(userId: number, perfil: PerfilVendedor): boolean {
+  if (perfil.utilizador_id === userId) return true;
+  if (perfil.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(userId, perfil.id, 'view_company');
+    return ctx.ok;
+  }
+  return false;
+}
+
+function getManagedVendorProfileIds(userId: number, modo?: string | null, empresaId?: number | null): number[] {
+  if (modo === 'empresa') {
+    if (empresaId && Number.isFinite(empresaId)) {
+      const ctx = resolveCompanyContext(userId, empresaId, 'view_company');
+      return ctx.ok ? [ctx.empresa.id] : [];
+    }
+    return getUserCompanyAccessList(userId).map((item) => item.empresa.id);
+  }
+  if (modo === 'vendedor') {
+    const indiv = getIndividualProfile(userId);
+    return indiv ? [indiv.id] : [];
+  }
+  const ids = new Set<number>();
+  const indiv = getIndividualProfile(userId);
+  if (indiv) ids.add(indiv.id);
+  getUserCompanyAccessList(userId).forEach((item) => ids.add(item.empresa.id));
+  store.perfisVendedor
+    .filter((p) => p.utilizador_id === userId)
+    .forEach((p) => ids.add(p.id));
+  return Array.from(ids);
+}
+
+function resolveChatCallerRole(
+  conv: ConversaChat,
+  userId: number,
+  requestedModo?: string | null
+): 'comprador' | 'vendedor' | null {
+  const perfil = store.perfisVendedor.find((v) => v.id === conv.vendedor_id);
+  const canSell = perfil ? isUserAllowedForVendorProfile(userId, perfil) : false;
+  const isBuyer = conv.comprador_id === userId;
+
+  if (requestedModo === 'comprador' && isBuyer) return 'comprador';
+  if ((requestedModo === 'vendedor' || requestedModo === 'empresa') && canSell) return 'vendedor';
+  if (canSell && !isBuyer) return 'vendedor';
+  if (isBuyer) return 'comprador';
+  if (canSell) return 'vendedor';
+  return null;
+}
+
+function buildAnuncioUrl(categoria: CategoriaConversa, anuncioId: number): string {
+  if (categoria === 'servico') return `../../servico/?id=${anuncioId}`;
+  if (categoria === 'imovel') return `../../imovel/?id=${anuncioId}`;
+  return `../../produto/?id=${anuncioId}`;
+}
+
+function serializeConversaChat(conv: ConversaChat, viewerRole: 'comprador' | 'vendedor') {
+  const buyer = store.utilizadores.find((u) => u.id === conv.comprador_id);
+  const perfil = store.perfisVendedor.find((v) => v.id === conv.vendedor_id);
+  const owner = perfil ? store.utilizadores.find((u) => u.id === perfil.utilizador_id) : undefined;
+
+  const contraparteNome =
+    viewerRole === 'comprador'
+      ? (perfil?.nome_loja || owner?.nome_completo || 'Anunciante ByClick')
+      : (buyer?.nome_completo || buyer?.nome_utilizador || 'Cliente ByClick');
+
+  const contraparteVerificada =
+    viewerRole === 'comprador'
+      ? Boolean(perfil?.verificado)
+      : Boolean(buyer?.email_verificado || buyer?.telefone_verificado);
+
+  const contraparteTelefone =
+    viewerRole === 'comprador'
+      ? (perfil?.whatsapp || perfil?.telefone_comercial || owner?.numero_telefone || '')
+      : (buyer?.numero_telefone || '');
+
+  const buyerEnd = store.enderecos.find((e) => e.utilizador_id === conv.comprador_id);
+  const contraparteLocal =
+    viewerRole === 'comprador'
+      ? ([perfil?.municipio, perfil?.provincia].filter(Boolean).join(', ') || 'Luanda, Angola')
+      : ([buyerEnd?.municipio, buyerEnd?.provincia].filter(Boolean).join(', ') || 'Luanda, Angola');
+
+  const phoneDigits = String(contraparteTelefone || '').replace(/\D/g, '');
+  const whatsappUrl = phoneDigits ? `https://wa.me/${phoneDigits}` : '';
+
+  return {
+    id: conv.id,
+    comprador_id: conv.comprador_id,
+    vendedor_id: conv.vendedor_id,
+    categoria: conv.categoria,
+    anuncio_id: conv.anuncio_id,
+    titulo_anuncio: conv.titulo_anuncio,
+    preco_resumo: conv.preco_resumo || '',
+    modalidade_resumo: conv.modalidade_resumo || '',
+    imagem_anuncio_url: conv.imagem_anuncio_url || '/imagens/demo/phone.jpg',
+    anuncio_url: buildAnuncioUrl(conv.categoria, conv.anuncio_id),
+    ultima_mensagem: conv.ultima_mensagem || '',
+    ultima_mensagem_em: conv.ultima_mensagem_em,
+    nao_lidas: viewerRole === 'comprador' ? conv.nao_lidas_comprador : conv.nao_lidas_vendedor,
+    viewer_role: viewerRole,
+    contraparte_nome: contraparteNome,
+    contraparte_iniciais: gerarIniciaisContato(contraparteNome),
+    contraparte_verificada: contraparteVerificada,
+    contraparte_tipo: viewerRole === 'comprador' ? (perfil?.tipo_vendedor || 'individual') : 'comprador',
+    contraparte_local: contraparteLocal,
+    contraparte_meta:
+      viewerRole === 'comprador'
+        ? `${perfil?.tipo_vendedor === 'empresa' ? 'Loja Empresarial' : 'Anunciante Particular'} • ${contraparteLocal}`
+        : `Costuma responder rápido • ${contraparteLocal}`,
+    whatsapp_url: whatsappUrl,
+    criado_em: conv.criado_em,
+  };
+}
+
+function serializeMensagemChat(msg: MensagemChat, viewerRole: 'comprador' | 'vendedor') {
+  const isCard = msg.tipo_mensagem !== 'texto' && Boolean(msg.card_meta);
+  const sender = isCard ? 'card' : msg.remetente_papel === viewerRole ? 'me' : 'them';
+  return {
+    id: msg.id,
+    conversa_id: msg.conversa_id,
+    remetente_papel: msg.remetente_papel,
+    sender,
+    tipo_mensagem: msg.tipo_mensagem,
+    texto: msg.texto,
+    card_meta: msg.card_meta ?? null,
+    criado_em: msg.criado_em,
+  };
+}
+
+app.get('/api/v1/mensagens/conversas', authMiddleware, (req: AuthRequest, res) => {
+  const modo = req.query.modo ? String(req.query.modo).trim().toLowerCase() : null;
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const userId = req.user!.id;
+
+  let list: Array<{ conv: ConversaChat; role: 'comprador' | 'vendedor' }> = [];
+
+  if (modo === 'comprador') {
+    list = store.conversasChat
+      .filter((c) => c.comprador_id === userId)
+      .map((conv) => ({ conv, role: 'comprador' as const }));
+  } else if (modo === 'vendedor' || modo === 'empresa') {
+    const profileIds = new Set(getManagedVendorProfileIds(userId, modo, empresaId));
+    list = store.conversasChat
+      .filter((c) => profileIds.has(c.vendedor_id))
+      .map((conv) => ({ conv, role: 'vendedor' as const }));
+  } else {
+    const profileIds = new Set(getManagedVendorProfileIds(userId, null, empresaId));
+    list = store.conversasChat
+      .filter((c) => c.comprador_id === userId || profileIds.has(c.vendedor_id))
+      .map((conv) => ({
+        conv,
+        role: profileIds.has(conv.vendedor_id) && conv.comprador_id !== userId ? ('vendedor' as const) : ('comprador' as const),
+      }));
+  }
+
+  list.sort((a, b) => String(b.conv.ultima_mensagem_em || '').localeCompare(String(a.conv.ultima_mensagem_em || '')));
+  const conversas = list.map((item) => serializeConversaChat(item.conv, item.role));
+  const totalNaoLidas = conversas.reduce((acc, item) => acc + Number(item.nao_lidas || 0), 0);
+
+  return res.json({
+    conversas,
+    total_nao_lidas: totalNaoLidas,
+  });
+});
+
+app.get('/api/v1/mensagens/conversas/:id', authMiddleware, async (req: AuthRequest, res) => {
+  const conv = store.conversasChat.find((c) => c.id === Number(req.params.id));
+  if (!conv) return res.status(404).json({ detail: 'Conversa não encontrada.' });
+
+  const modo = req.query.modo ? String(req.query.modo).trim().toLowerCase() : null;
+  const callerRole = resolveChatCallerRole(conv, req.user!.id, modo);
+  if (!callerRole) return res.status(403).json({ detail: 'Sem permissão para aceder a esta conversa.' });
+
+  if (callerRole === 'comprador' && conv.nao_lidas_comprador > 0) {
+    conv.nao_lidas_comprador = 0;
+    await dbUpdateConversaChat(conv.id, { nao_lidas_comprador: 0 });
+  } else if (callerRole === 'vendedor' && conv.nao_lidas_vendedor > 0) {
+    conv.nao_lidas_vendedor = 0;
+    await dbUpdateConversaChat(conv.id, { nao_lidas_vendedor: 0 });
+  }
+
+  const msgs = store.mensagensChat
+    .filter((m) => m.conversa_id === conv.id)
+    .sort((a, b) => String(a.criado_em).localeCompare(String(b.criado_em)) || a.id - b.id)
+    .map((m) => serializeMensagemChat(m, callerRole));
+
+  return res.json({
+    conversa: serializeConversaChat(conv, callerRole),
+    mensagens: msgs,
+  });
+});
+
+app.put('/api/v1/mensagens/conversas/:id/ler', authMiddleware, async (req: AuthRequest, res) => {
+  const conv = store.conversasChat.find((c) => c.id === Number(req.params.id));
+  if (!conv) return res.status(404).json({ detail: 'Conversa não encontrada.' });
+
+  const modo = req.body?.modo ? String(req.body.modo).trim().toLowerCase() : null;
+  const callerRole = resolveChatCallerRole(conv, req.user!.id, modo);
+  if (!callerRole) return res.status(403).json({ detail: 'Sem permissão para atualizar esta conversa.' });
+
+  if (callerRole === 'comprador') {
+    conv.nao_lidas_comprador = 0;
+    await dbUpdateConversaChat(conv.id, { nao_lidas_comprador: 0 });
+  } else {
+    conv.nao_lidas_vendedor = 0;
+    await dbUpdateConversaChat(conv.id, { nao_lidas_vendedor: 0 });
+  }
+
+  return res.json({ ok: true, conversa: serializeConversaChat(conv, callerRole) });
+});
+
+app.post('/api/v1/mensagens/conversas', authMiddleware, async (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const categoriaRaw = String(d.categoria || 'produto').trim().toLowerCase();
+  const categoria: CategoriaConversa =
+    categoriaRaw === 'servico' ? 'servico' : categoriaRaw === 'imovel' ? 'imovel' : 'produto';
+  const anuncioId = Number(d.anuncio_id);
+  const textoInicial = String(d.mensagem || '').trim();
+
+  if (!Number.isFinite(anuncioId) || anuncioId <= 0) {
+    return res.status(422).json({ detail: 'Identificador do anúncio inválido.' });
+  }
+
+  let vendedorId = 0;
+  let titulo = '';
+  let precoResumo = '';
+  let modalidadeResumo = '';
+  let imgUrl = '/imagens/demo/phone.jpg';
+
+  if (categoria === 'produto') {
+    const p = store.produtos.find((item) => item.id === anuncioId);
+    if (!p) return res.status(404).json({ detail: 'Produto não encontrado.' });
+    vendedorId = p.vendedor_id;
+    titulo = p.nome;
+    precoResumo = `Kz ${Math.round(p.preco_promocional ?? p.preco).toLocaleString('pt-AO')}`;
+    modalidadeResumo = p.entrega_disponivel ? 'Entrega ao domicílio' : 'Recolha / Ponto de encontro';
+    imgUrl = p.imagens?.[0]?.url || imgUrl;
+  } else if (categoria === 'servico') {
+    const s = store.servicos.find((item) => item.id === anuncioId);
+    if (!s) return res.status(404).json({ detail: 'Serviço não encontrado.' });
+    vendedorId = s.vendedor_id;
+    titulo = s.nome;
+    precoResumo = `Kz ${Math.round(s.preco_base).toLocaleString('pt-AO')}`;
+    modalidadeResumo = s.disponivel_presencial ? 'Serviço presencial' : 'Serviço online';
+    imgUrl = s.imagens?.[0]?.url || '/imagens/demo/service.jpg';
+  } else {
+    const im = store.imoveis.find((item) => item.id === anuncioId);
+    if (!im) return res.status(404).json({ detail: 'Imóvel não encontrado.' });
+    vendedorId = im.vendedor_id;
+    titulo = im.titulo;
+    precoResumo = `Kz ${Math.round(im.preco).toLocaleString('pt-AO')}`;
+    modalidadeResumo = `${im.finalidade === 'aluguer' ? 'Arrendamento' : 'Venda'} • Visita presencial`;
+    imgUrl = im.imagens?.[0]?.url || '/imagens/luanda-baia.jpg';
+  }
+
+  const now = new Date().toISOString();
+  let conv = store.conversasChat.find(
+    (c) =>
+      c.comprador_id === req.user!.id &&
+      c.vendedor_id === vendedorId &&
+      c.categoria === categoria &&
+      c.anuncio_id === anuncioId
+  );
+
+  if (!conv) {
+    conv = await dbCreateConversaChat(
+      {
+        comprador_id: req.user!.id,
+        vendedor_id: vendedorId,
+        categoria,
+        anuncio_id: anuncioId,
+        titulo_anuncio: titulo,
+        preco_resumo: precoResumo,
+        modalidade_resumo: modalidadeResumo,
+        imagem_anuncio_url: imgUrl,
+        ultima_mensagem: textoInicial || `Contacto iniciado sobre ${titulo}.`,
+        ultima_mensagem_em: now,
+        nao_lidas_comprador: 0,
+        nao_lidas_vendedor: textoInicial ? 1 : 0,
+        criado_em: now,
+      },
+      store.genId('conversaChat')
+    );
+    store.conversasChat.push(conv);
+  }
+
+  if (textoInicial) {
+    const msg = await dbCreateMensagemChat(
+      {
+        conversa_id: conv.id,
+        remetente_utilizador_id: req.user!.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: textoInicial,
+        card_meta: null,
+        criado_em: now,
+      },
+      store.genId('mensagemChat')
+    );
+    store.mensagensChat.push(msg);
+    conv.ultima_mensagem = textoInicial;
+    conv.ultima_mensagem_em = now;
+    conv.nao_lidas_vendedor += 1;
+    await dbUpdateConversaChat(conv.id, {
+      ultima_mensagem: conv.ultima_mensagem,
+      ultima_mensagem_em: conv.ultima_mensagem_em,
+      nao_lidas_vendedor: conv.nao_lidas_vendedor,
+    });
+  }
+
+  return res.status(201).json({
+    conversa: serializeConversaChat(conv, 'comprador'),
+  });
+});
+
+app.post('/api/v1/mensagens/conversas/:id/mensagens', authMiddleware, async (req: AuthRequest, res) => {
+  const conv = store.conversasChat.find((c) => c.id === Number(req.params.id));
+  if (!conv) return res.status(404).json({ detail: 'Conversa não encontrada.' });
+
+  const modo = req.body?.modo ? String(req.body.modo).trim().toLowerCase() : null;
+  const callerRole = resolveChatCallerRole(conv, req.user!.id, modo);
+  if (!callerRole) return res.status(403).json({ detail: 'Sem permissão para enviar mensagem nesta conversa.' });
+
+  const texto = String(req.body?.texto || '').trim();
+  if (!texto) return res.status(422).json({ detail: 'Escreva uma mensagem antes de enviar.' });
+
+  const rawTipo = String(req.body?.tipo_mensagem || 'texto').trim();
+  const tipoMensagem: TipoMensagemChat =
+    rawTipo === 'card_entrega' ||
+    rawTipo === 'card_recolha' ||
+    rawTipo === 'card_servico' ||
+    rawTipo === 'card_imovel'
+      ? rawTipo
+      : 'texto';
+  const cardMeta = (req.body?.card_meta ?? null) as MensagemCardMeta | null;
+
+  const now = new Date().toISOString();
+  const msg = await dbCreateMensagemChat(
+    {
+      conversa_id: conv.id,
+      remetente_utilizador_id: req.user!.id,
+      remetente_papel: callerRole,
+      tipo_mensagem: tipoMensagem,
+      texto,
+      card_meta: cardMeta,
+      criado_em: now,
+    },
+    store.genId('mensagemChat')
+  );
+  store.mensagensChat.push(msg);
+
+  conv.ultima_mensagem = texto;
+  conv.ultima_mensagem_em = now;
+  if (callerRole === 'comprador') {
+    conv.nao_lidas_vendedor += 1;
+    conv.nao_lidas_comprador = 0;
+  } else {
+    conv.nao_lidas_comprador += 1;
+    conv.nao_lidas_vendedor = 0;
+  }
+
+  await dbUpdateConversaChat(conv.id, {
+    ultima_mensagem: conv.ultima_mensagem,
+    ultima_mensagem_em: conv.ultima_mensagem_em,
+    nao_lidas_comprador: conv.nao_lidas_comprador,
+    nao_lidas_vendedor: conv.nao_lidas_vendedor,
+  });
+
+  return res.status(201).json({
+    mensagem: serializeMensagemChat(msg, callerRole),
+    conversa: serializeConversaChat(conv, callerRole),
+  });
+});
+
 // ─────────────────────────── ADMIN ───────────────────────────
 
 interface AdminDenunciaItem {
@@ -3953,8 +4785,70 @@ app.post('/api/v1/imoveis/:id/propostas', authMiddleware, async (req: AuthReques
     store.genId('proposta')
   );
   store.propostasImovel.push(proposta);
+
+  let conv = store.conversasChat.find(
+    (c) =>
+      c.comprador_id === req.user!.id &&
+      c.vendedor_id === imovel.vendedor_id &&
+      c.categoria === 'imovel' &&
+      c.anuncio_id === imovel.id
+  );
+  const textoProp = String(req.body?.mensagem || '').trim() || `Proposta de visita/negociação para ${imovel.titulo}.`;
+  if (!conv) {
+    conv = await dbCreateConversaChat(
+      {
+        comprador_id: req.user!.id,
+        vendedor_id: imovel.vendedor_id,
+        categoria: 'imovel',
+        anuncio_id: imovel.id,
+        titulo_anuncio: imovel.titulo,
+        preco_resumo: `Kz ${Math.round(imovel.preco).toLocaleString('pt-AO')}`,
+        modalidade_resumo: `${imovel.finalidade === 'aluguer' ? 'Arrendamento' : 'Venda'} • Visita presencial`,
+        imagem_anuncio_url: imovel.imagens?.[0]?.url || '/images/luanda-baia.jpg',
+        ultima_mensagem: textoProp,
+        ultima_mensagem_em: now,
+        nao_lidas_comprador: 0,
+        nao_lidas_vendedor: 1,
+        criado_em: now,
+      },
+      store.genId('conversaChat')
+    );
+    store.conversasChat.push(conv);
+  } else {
+    conv.ultima_mensagem = textoProp;
+    conv.ultima_mensagem_em = now;
+    conv.nao_lidas_vendedor += 1;
+    await dbUpdateConversaChat(conv.id, {
+      ultima_mensagem: conv.ultima_mensagem,
+      ultima_mensagem_em: conv.ultima_mensagem_em,
+      nao_lidas_vendedor: conv.nao_lidas_vendedor,
+    });
+  }
+
+  const chatMsg = await dbCreateMensagemChat(
+    {
+      conversa_id: conv.id,
+      remetente_utilizador_id: req.user!.id,
+      remetente_papel: 'comprador',
+      tipo_mensagem: 'card_imovel',
+      texto: textoProp,
+      card_meta: {
+        badge: 'Visita / Proposta • Imóvel',
+        badgeVariant: 'success',
+        titulo: req.body?.valor_proposto
+          ? `Proposta: Kz ${Math.round(Number(req.body.valor_proposto)).toLocaleString('pt-AO')}`
+          : 'Solicitação de visita ao imóvel',
+        detalhes: textoProp,
+      },
+      criado_em: now,
+    },
+    store.genId('mensagemChat')
+  );
+  store.mensagensChat.push(chatMsg);
+
   return res.json({
     ...proposta,
+    conversa_id: conv.id,
     comprador_nome: req.user!.nome_completo,
     comprador_telefone: req.user!.numero_telefone,
   });

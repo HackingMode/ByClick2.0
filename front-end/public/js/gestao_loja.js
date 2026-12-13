@@ -88,6 +88,18 @@ async function submeterNovoProduto() {
     const form = document.getElementById('formAddProduto');
     if (!form || !form.reportValidity()) return;
 
+    const entregaDisponivel = Boolean(document.getElementById('prodEntregaDisponivel')?.checked);
+    const entregaGratuita = Boolean(document.getElementById('prodEntregaGratuita')?.checked);
+    const taxaRaw = document.getElementById('prodTaxaEntrega')?.value?.trim();
+    const taxaEntrega = entregaDisponivel
+        ? (entregaGratuita ? 0 : (taxaRaw ? Number(taxaRaw) : null))
+        : null;
+    const recolhaDisponivel = Boolean(document.getElementById('prodRecolhaDisponivel')?.checked);
+    if (!entregaDisponivel && !recolhaDisponivel) {
+        showToast('Selecione pelo menos uma modalidade: entrega ao domicílio ou recolha.', 'error');
+        return;
+    }
+
     const btn = document.querySelector('#modalProduto .btn-primary');
     btn.disabled = true;
     btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> A salvar...';
@@ -98,6 +110,14 @@ async function submeterNovoProduto() {
         preco: parseFloat(form.preco.value),
         stock: parseInt(form.estoque.value),
         categoria_id: parseInt(form.categoria_id.value),
+        condicao: document.getElementById('prodCondicao')?.value || 'novo',
+        estado_disponibilidade: document.getElementById('prodEstadoDisp')?.value || 'disponivel',
+        entrega_disponivel: entregaDisponivel,
+        entrega_gratuita: entregaGratuita,
+        taxa_entrega: taxaEntrega,
+        zonas_entrega: document.getElementById('prodZonasEntrega')?.value?.trim() || null,
+        recolha_disponivel: recolhaDisponivel,
+        ponto_encontro_fixo: document.getElementById('prodPontoEncontroFixo')?.value?.trim() || null,
         ativo: true
     };
 
@@ -111,6 +131,8 @@ async function submeterNovoProduto() {
         showToast('Produto criado com sucesso!', 'success');
         fecharModal('modalProduto');
         form.reset();
+        const recEl = document.getElementById('prodRecolhaDisponivel');
+        if (recEl) recEl.checked = true;
         carregarMeusProdutos();
     } catch (error) {
         showToast(error.message || 'Erro ao criar produto', 'error');

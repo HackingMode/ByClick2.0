@@ -6,11 +6,13 @@ import {
   categorias,
   codigosPreRegisto,
   codigosVerificacao,
+  conversasChat,
   empresaMembros,
   enderecos,
   funcionariosEmpresa,
   imoveis,
   lojasEmpresa,
+  mensagensChat,
   municipios,
   notificacoes,
   pedidos,
@@ -28,12 +30,14 @@ import type {
   Categoria,
   CodigoPreRegisto,
   CodigoVerificacao,
+  ConversaChat,
   EmpresaMembro,
   EmpresaPapel,
   Endereco,
   FuncionarioEmpresa,
   Imovel,
   LojaEmpresa,
+  MensagemChat,
   Notificacao,
   PagamentoInfo,
   Pedido,
@@ -212,6 +216,7 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
   const existingUsers = await db.select().from(utilizadores);
   if (existingUsers.length > 0) {
     await ensureAdminInPostgres();
+    await seedChatIfEmptyInExistingDb();
     return;
   }
 
@@ -390,6 +395,17 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
                 loja_id: lojaMap.get(ls.loja_id) ?? ls.loja_id,
               }))
             : null,
+          condicao: p.condicao ?? 'novo',
+          estado_disponibilidade: p.estado_disponibilidade ?? 'disponivel',
+          entrega_disponivel: Boolean(p.entrega_disponivel),
+          entrega_gratuita: Boolean(p.entrega_gratuita),
+          taxa_entrega: p.taxa_entrega ?? null,
+          zonas_entrega: p.zonas_entrega ?? null,
+          aceita_estafeta: Boolean(p.aceita_estafeta),
+          recolha_disponivel: p.recolha_disponivel !== false,
+          zona_preferencial: p.zona_preferencial ?? null,
+          ponto_encontro_fixo: p.ponto_encontro_fixo ?? null,
+          localizacao_publica: p.localizacao_publica ?? null,
         }))
       )
       .returning();
@@ -490,6 +506,331 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
       }))
     );
   }
+
+  const convMap = new Map<number, number>();
+  if (store.conversasChat.length > 0) {
+    const insertedConvs = await db
+      .insert(conversasChat)
+      .values(
+        store.conversasChat.map((c) => ({
+          comprador_id: userMap.get(c.comprador_id) ?? c.comprador_id,
+          vendedor_id: vendedorMap.get(c.vendedor_id) ?? c.vendedor_id,
+          categoria: c.categoria,
+          anuncio_id:
+            c.categoria === 'produto'
+              ? (prodMap.get(c.anuncio_id) ?? c.anuncio_id)
+              : c.categoria === 'servico'
+                ? (servMap.get(c.anuncio_id) ?? c.anuncio_id)
+                : c.anuncio_id,
+          titulo_anuncio: c.titulo_anuncio,
+          preco_resumo: c.preco_resumo ?? null,
+          modalidade_resumo: c.modalidade_resumo ?? null,
+          imagem_anuncio_url: c.imagem_anuncio_url ?? null,
+          ultima_mensagem: c.ultima_mensagem ?? null,
+          ultima_mensagem_em: c.ultima_mensagem_em,
+          nao_lidas_comprador: c.nao_lidas_comprador,
+          nao_lidas_vendedor: c.nao_lidas_vendedor,
+          criado_em: c.criado_em,
+        }))
+      )
+      .returning();
+    store.conversasChat.forEach((c, idx) => {
+      if (insertedConvs[idx]) convMap.set(c.id, insertedConvs[idx].id);
+    });
+  }
+
+  if (store.mensagensChat.length > 0) {
+    await db.insert(mensagensChat).values(
+      store.mensagensChat.map((m) => ({
+        conversa_id: convMap.get(m.conversa_id) ?? m.conversa_id,
+        remetente_utilizador_id: userMap.get(m.remetente_utilizador_id) ?? m.remetente_utilizador_id,
+        remetente_papel: m.remetente_papel,
+        tipo_mensagem: m.tipo_mensagem,
+        texto: m.texto,
+        card_meta: m.card_meta ?? null,
+        criado_em: m.criado_em,
+      }))
+    );
+  }
+}
+
+async function seedChatIfEmptyInExistingDb(): Promise<void> {
+  const existingConvs = await db.select().from(conversasChat);
+  if (existingConvs.length > 0) return;
+
+  const [dbUsers, dbVends, dbProds, dbServs, dbImovs] = await Promise.all([
+    db.select().from(utilizadores),
+    db.select().from(perfisVendedor),
+    db.select().from(produtos),
+    db.select().from(servicos),
+    db.select().from(imoveis),
+  ]);
+
+  const buyer =
+    dbUsers.find((u) => u.email === 'comprador@demo.byclick') ||
+    dbUsers.find((u) => u.tipo_utilizador === 'comprador');
+  const indivVend = dbVends.find((v) => v.tipo_vendedor === 'individual');
+  const companies = dbVends.filter((v) => v.tipo_vendedor === 'empresa');
+  if (!buyer) return;
+
+  const tAgo = (mins: number) => new Date(Date.now() - mins * 60 * 1000).toISOString();
+
+  if (indivVend) {
+    const p1 = dbProds.find((p) => p.vendedor_id === indivVend.id) || dbProds[0];
+    const p2 = dbProds.filter((p) => p.vendedor_id === indivVend.id)[1] || p1;
+    const s1 = dbServs.find((s) => s.vendedor_id === indivVend.id) || dbServs[0];
+    const i1 = dbImovs.find((im) => im.vendedor_id === indivVend.id) || dbImovs[0];
+
+    if (p1) {
+      const [c1] = await db
+        .insert(conversasChat)
+        .values({
+          comprador_id: buyer.id,
+          vendedor_id: indivVend.id,
+          categoria: 'produto',
+          anuncio_id: p1.id,
+          titulo_anuncio: p1.nome,
+          preco_resumo: `Kz ${Math.round(p1.preco).toLocaleString('pt-AO')}`,
+          modalidade_resumo: 'Entrega ao domicílio • Ingombota',
+          imagem_anuncio_url: p1.imagens?.[0]?.url || '/imagens/demo/phone.jpg',
+          ultima_mensagem: 'Confirmado para entrega hoje às 15h em Talatona.',
+          ultima_mensagem_em: tAgo(12),
+          nao_lidas_comprador: 1,
+          nao_lidas_vendedor: 1,
+          criado_em: tAgo(45),
+        })
+        .returning();
+      await db.insert(mensagensChat).values([
+        {
+          conversa_id: c1.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'texto',
+          texto: `Bom dia! Vi o anúncio de ${p1.nome} na ByClick e gostaria de solicitar entrega ao domicílio.`,
+          card_meta: null,
+          criado_em: tAgo(40),
+        },
+        {
+          conversa_id: c1.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'card_entrega',
+          texto: 'Pedido de entrega enviado.',
+          card_meta: {
+            badge: 'Pedido de Entrega • Produto',
+            badgeVariant: 'primary',
+            titulo: 'Endereço sugerido pelo cliente',
+            detalhes: 'Condomínio Jardim de Rosas, Casa 14 — Talatona, Luanda.',
+          },
+          criado_em: tAgo(38),
+        },
+        {
+          conversa_id: c1.id,
+          remetente_utilizador_id: indivVend.utilizador_id,
+          remetente_papel: 'vendedor',
+          tipo_mensagem: 'texto',
+          texto: 'Bom dia! Temos stock disponível e podemos enviar hoje às 15h00.',
+          card_meta: null,
+          criado_em: tAgo(20),
+        },
+        {
+          conversa_id: c1.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'texto',
+          texto: 'Confirmado para entrega hoje às 15h em Talatona.',
+          card_meta: null,
+          criado_em: tAgo(12),
+        },
+      ]);
+    }
+
+    if (s1) {
+      const [c2] = await db
+        .insert(conversasChat)
+        .values({
+          comprador_id: buyer.id,
+          vendedor_id: indivVend.id,
+          categoria: 'servico',
+          anuncio_id: s1.id,
+          titulo_anuncio: s1.nome,
+          preco_resumo: `Kz ${Math.round(s1.preco_base).toLocaleString('pt-AO')}/visita`,
+          modalidade_resumo: 'Serviço técnico • Domicílio',
+          imagem_anuncio_url: s1.imagens?.[0]?.url || '/imagens/demo/service.jpg',
+          ultima_mensagem: 'Pode enviar o técnico amanhã de manhã?',
+          ultima_mensagem_em: tAgo(75),
+          nao_lidas_comprador: 0,
+          nao_lidas_vendedor: 1,
+          criado_em: tAgo(120),
+        })
+        .returning();
+      await db.insert(mensagensChat).values([
+        {
+          conversa_id: c2.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'card_servico',
+          texto: 'Agendamento de visita técnica.',
+          card_meta: {
+            badge: 'Agendamento • Serviço',
+            badgeVariant: 'tertiary',
+            titulo: 'Solicitação de visita técnica',
+            detalhes: 'Maianga, Luanda • Preferência: manhã (09h00–12h00).',
+          },
+          criado_em: tAgo(85),
+        },
+        {
+          conversa_id: c2.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'texto',
+          texto: 'Pode enviar o técnico amanhã de manhã?',
+          card_meta: null,
+          criado_em: tAgo(75),
+        },
+      ]);
+    }
+
+    if (i1) {
+      const [c3] = await db
+        .insert(conversasChat)
+        .values({
+          comprador_id: buyer.id,
+          vendedor_id: indivVend.id,
+          categoria: 'imovel',
+          anuncio_id: i1.id,
+          titulo_anuncio: i1.titulo,
+          preco_resumo: `Kz ${Math.round(i1.preco).toLocaleString('pt-AO')}`,
+          modalidade_resumo: `${i1.finalidade === 'aluguer' ? 'Arrendamento' : 'Venda'} • Visita presencial`,
+          imagem_anuncio_url: i1.imagens?.[0]?.url || '/images/luanda-baia.jpg',
+          ultima_mensagem: 'Visita presencial marcada para sábado às 10h00.',
+          ultima_mensagem_em: tAgo(1440),
+          nao_lidas_comprador: 1,
+          nao_lidas_vendedor: 0,
+          criado_em: tAgo(1600),
+        })
+        .returning();
+      await db.insert(mensagensChat).values([
+        {
+          conversa_id: c3.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'card_imovel',
+          texto: 'Solicitação de visita ao imóvel.',
+          card_meta: {
+            badge: 'Visita Presencial • Imóvel',
+            badgeVariant: 'success',
+            titulo: 'Horário proposto',
+            detalhes: 'Sábado, 10h00 — Portaria Principal.',
+          },
+          criado_em: tAgo(1500),
+        },
+        {
+          conversa_id: c3.id,
+          remetente_utilizador_id: indivVend.utilizador_id,
+          remetente_papel: 'vendedor',
+          tipo_mensagem: 'texto',
+          texto: 'Visita presencial marcada para sábado às 10h00. Estaremos na portaria.',
+          card_meta: null,
+          criado_em: tAgo(1440),
+        },
+      ]);
+    }
+
+    if (p2 && p2.id !== p1?.id) {
+      const [c5] = await db
+        .insert(conversasChat)
+        .values({
+          comprador_id: buyer.id,
+          vendedor_id: indivVend.id,
+          categoria: 'produto',
+          anuncio_id: p2.id,
+          titulo_anuncio: p2.nome,
+          preco_resumo: `Kz ${Math.round(p2.preco).toLocaleString('pt-AO')}`,
+          modalidade_resumo: 'Ponto de Encontro • Maianga',
+          imagem_anuncio_url: p2.imagens?.[0]?.url || '/imagens/demo/laptop.jpg',
+          ultima_mensagem: 'Podemos encontrar no Shopping Fortaleza às 16h30?',
+          ultima_mensagem_em: tAgo(2880),
+          nao_lidas_comprador: 0,
+          nao_lidas_vendedor: 0,
+          criado_em: tAgo(3000),
+        })
+        .returning();
+      await db.insert(mensagensChat).values([
+        {
+          conversa_id: c5.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'card_recolha',
+          texto: 'Sugestão de ponto de encontro público.',
+          card_meta: {
+            badge: 'Ponto de Encontro Público',
+            badgeVariant: 'warning',
+            titulo: 'Local seguro sugerido',
+            detalhes: 'Shopping Fortaleza (Maianga) • Entre 16h00 e 18h00.',
+          },
+          criado_em: tAgo(2900),
+        },
+        {
+          conversa_id: c5.id,
+          remetente_utilizador_id: buyer.id,
+          remetente_papel: 'comprador',
+          tipo_mensagem: 'texto',
+          texto: 'Podemos encontrar no Shopping Fortaleza às 16h30?',
+          card_meta: null,
+          criado_em: tAgo(2880),
+        },
+      ]);
+    }
+  }
+
+  for (const emp of companies) {
+    const empProd = dbProds.find((p) => p.vendedor_id === emp.id) || dbProds[0];
+    if (!empProd) continue;
+    const [ce] = await db
+      .insert(conversasChat)
+      .values({
+        comprador_id: buyer.id,
+        vendedor_id: emp.id,
+        categoria: 'produto',
+        anuncio_id: empProd.id,
+        titulo_anuncio: empProd.nome,
+        preco_resumo: `Kz ${Math.round(empProd.preco).toLocaleString('pt-AO')}`,
+        modalidade_resumo: `Recolha em loja • ${emp.nome_loja}`,
+        imagem_anuncio_url: empProd.imagens?.[0]?.url || '/imagens/demo/headphones.jpg',
+        ultima_mensagem: 'Podemos levantar hoje na loja principal?',
+        ultima_mensagem_em: tAgo(180),
+        nao_lidas_comprador: 1,
+        nao_lidas_vendedor: 1,
+        criado_em: tAgo(220),
+      })
+      .returning();
+    await db.insert(mensagensChat).values([
+      {
+        conversa_id: ce.id,
+        remetente_utilizador_id: buyer.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'card_recolha',
+        texto: `Interesse em levantamento na loja física ${emp.nome_loja}.`,
+        card_meta: {
+          badge: 'Recolha em Loja • Empresa',
+          badgeVariant: 'warning',
+          titulo: 'Levantamento selecionado',
+          detalhes: `${emp.nome_loja} • Verificação de stock disponível.`,
+        },
+        criado_em: tAgo(200),
+      },
+      {
+        conversa_id: ce.id,
+        remetente_utilizador_id: buyer.id,
+        remetente_papel: 'comprador',
+        tipo_mensagem: 'texto',
+        texto: 'Podemos levantar hoje na loja principal?',
+        card_meta: null,
+        criado_em: tAgo(180),
+      },
+    ]);
+  }
 }
 
 export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<void> {
@@ -514,6 +855,8 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
     lojaRows,
     funcRows,
     membroRows,
+    conversaRows,
+    mensagemRows,
   ] = await Promise.all([
     db.select().from(provincias),
     db.select().from(municipios),
@@ -535,6 +878,8 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
     db.select().from(lojasEmpresa),
     db.select().from(funcionariosEmpresa),
     db.select().from(empresaMembros),
+    db.select().from(conversasChat),
+    db.select().from(mensagensChat),
   ]);
 
   store.hydrate({
@@ -557,6 +902,22 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
       ...p,
       imagens: p.imagens || [],
       lojas_stock: p.lojas_stock ?? null,
+      condicao: p.condicao === 'usado' ? 'usado' : 'novo',
+      estado_disponibilidade:
+        p.estado_disponibilidade === 'esgotado'
+          ? 'esgotado'
+          : p.estado_disponibilidade === 'sob_consulta'
+            ? 'sob_consulta'
+            : 'disponivel',
+      entrega_disponivel: Boolean(p.entrega_disponivel),
+      entrega_gratuita: Boolean(p.entrega_gratuita),
+      taxa_entrega: p.taxa_entrega ?? null,
+      zonas_entrega: p.zonas_entrega ?? null,
+      aceita_estafeta: Boolean(p.aceita_estafeta),
+      recolha_disponivel: p.recolha_disponivel !== false,
+      zona_preferencial: p.zona_preferencial ?? null,
+      ponto_encontro_fixo: p.ponto_encontro_fixo ?? null,
+      localizacao_publica: p.localizacao_publica ?? null,
     })),
     servicos: servRows.map((s) => ({
       ...s,
@@ -604,6 +965,22 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
       ...m,
       papel: m.papel as EmpresaPapel,
       lojas_ids: m.lojas_ids || [],
+    })),
+    conversasChat: conversaRows.map((c) => ({
+      ...c,
+      categoria: c.categoria === 'servico' ? 'servico' : c.categoria === 'imovel' ? 'imovel' : 'produto',
+    })),
+    mensagensChat: mensagemRows.map((m) => ({
+      ...m,
+      remetente_papel: m.remetente_papel === 'vendedor' ? 'vendedor' : 'comprador',
+      tipo_mensagem:
+        m.tipo_mensagem === 'card_entrega' ||
+        m.tipo_mensagem === 'card_recolha' ||
+        m.tipo_mensagem === 'card_servico' ||
+        m.tipo_mensagem === 'card_imovel'
+          ? m.tipo_mensagem
+          : 'texto',
+      card_meta: m.card_meta ?? null,
     })),
   });
 }
@@ -807,9 +1184,40 @@ export async function dbCreateProduto(data: Omit<Produto, 'id'>, fallbackId: num
         criado_em: data.criado_em,
         imagens: data.imagens,
         lojas_stock: data.lojas_stock ?? null,
+        condicao: data.condicao ?? 'novo',
+        estado_disponibilidade: data.estado_disponibilidade ?? 'disponivel',
+        entrega_disponivel: Boolean(data.entrega_disponivel),
+        entrega_gratuita: Boolean(data.entrega_gratuita),
+        taxa_entrega: data.taxa_entrega ?? null,
+        zonas_entrega: data.zonas_entrega ?? null,
+        aceita_estafeta: Boolean(data.aceita_estafeta),
+        recolha_disponivel: data.recolha_disponivel !== false,
+        zona_preferencial: data.zona_preferencial ?? null,
+        ponto_encontro_fixo: data.ponto_encontro_fixo ?? null,
+        localizacao_publica: data.localizacao_publica ?? null,
       })
       .returning();
-    return { ...row, imagens: row.imagens || [], lojas_stock: row.lojas_stock ?? null };
+    return {
+      ...row,
+      imagens: row.imagens || [],
+      lojas_stock: row.lojas_stock ?? null,
+      condicao: row.condicao === 'usado' ? 'usado' : 'novo',
+      estado_disponibilidade:
+        row.estado_disponibilidade === 'esgotado'
+          ? 'esgotado'
+          : row.estado_disponibilidade === 'sob_consulta'
+            ? 'sob_consulta'
+            : 'disponivel',
+      entrega_disponivel: Boolean(row.entrega_disponivel),
+      entrega_gratuita: Boolean(row.entrega_gratuita),
+      taxa_entrega: row.taxa_entrega ?? null,
+      zonas_entrega: row.zonas_entrega ?? null,
+      aceita_estafeta: Boolean(row.aceita_estafeta),
+      recolha_disponivel: row.recolha_disponivel !== false,
+      zona_preferencial: row.zona_preferencial ?? null,
+      ponto_encontro_fixo: row.ponto_encontro_fixo ?? null,
+      localizacao_publica: row.localizacao_publica ?? null,
+    };
   } catch (error) {
     console.error('dbCreateProduto failed:', error);
     throw new Error('Database write failed.', { cause: error });
@@ -1375,4 +1783,88 @@ export async function dbDeleteEmpresaMembro(id: number): Promise<void> {
     throw new Error('Database delete failed.', { cause: error });
   }
 }
+
+export async function dbCreateConversaChat(
+  data: Omit<ConversaChat, 'id'>,
+  fallbackId: number
+): Promise<ConversaChat> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(conversasChat)
+      .values({
+        comprador_id: data.comprador_id,
+        vendedor_id: data.vendedor_id,
+        categoria: data.categoria,
+        anuncio_id: data.anuncio_id,
+        titulo_anuncio: data.titulo_anuncio,
+        preco_resumo: data.preco_resumo ?? null,
+        modalidade_resumo: data.modalidade_resumo ?? null,
+        imagem_anuncio_url: data.imagem_anuncio_url ?? null,
+        ultima_mensagem: data.ultima_mensagem ?? null,
+        ultima_mensagem_em: data.ultima_mensagem_em,
+        nao_lidas_comprador: data.nao_lidas_comprador,
+        nao_lidas_vendedor: data.nao_lidas_vendedor,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return {
+      ...row,
+      categoria: row.categoria === 'servico' ? 'servico' : row.categoria === 'imovel' ? 'imovel' : 'produto',
+    };
+  } catch (error) {
+    console.error('dbCreateConversaChat failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateConversaChat(
+  id: number,
+  patch: Partial<Omit<ConversaChat, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(conversasChat).set(patch).where(eq(conversasChat.id, id));
+  } catch (error) {
+    console.error('dbUpdateConversaChat failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbCreateMensagemChat(
+  data: Omit<MensagemChat, 'id'>,
+  fallbackId: number
+): Promise<MensagemChat> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(mensagensChat)
+      .values({
+        conversa_id: data.conversa_id,
+        remetente_utilizador_id: data.remetente_utilizador_id,
+        remetente_papel: data.remetente_papel,
+        tipo_mensagem: data.tipo_mensagem,
+        texto: data.texto,
+        card_meta: data.card_meta ?? null,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return {
+      ...row,
+      remetente_papel: row.remetente_papel === 'vendedor' ? 'vendedor' : 'comprador',
+      tipo_mensagem:
+        row.tipo_mensagem === 'card_entrega' ||
+        row.tipo_mensagem === 'card_recolha' ||
+        row.tipo_mensagem === 'card_servico' ||
+        row.tipo_mensagem === 'card_imovel'
+          ? row.tipo_mensagem
+          : 'texto',
+      card_meta: row.card_meta ?? null,
+    };
+  } catch (error) {
+    console.error('dbCreateMensagemChat failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
 

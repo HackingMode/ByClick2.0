@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Detalhes do Produto — ByClick</title>
-  <meta name="description" content="Veja detalhes do produto, localização da loja em tempo real e contacto direto na ByClick Angola.">
+  <meta name="description" content="Veja detalhes do produto, condições de entrega ou recolha e contacto direto na ByClick Angola.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/byclick-fonts.css">
   <link rel="stylesheet" href="../css/byclick-tailwind.css">
@@ -29,11 +29,11 @@
     }
     .byclick-logo-badge .byclick-logo { height: 28px; }
     .byclick-logo-badge .byclick-logo img { mix-blend-mode: normal; }
-    .leaflet-container {
+    .leaflet-container, .byclick-zone-grid {
       background-color: #eef2f6;
       background-image:
-        linear-gradient(to right, rgba(148, 163, 184, 0.14) 1px, transparent 1px),
-        linear-gradient(to bottom, rgba(148, 163, 184, 0.14) 1px, transparent 1px);
+        linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
       background-size: 28px 28px;
       font-family: "Red Hat Text", sans-serif;
     }
@@ -59,9 +59,9 @@
 
   <div class="min-h-screen flex flex-col">
 
-    <!-- Top Sticky Bar (<= 64px on mobile) -->
+    <!-- Header (Sem Carrinho — Modelo de Intermediação ByClick) -->
     <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
-      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3 sm:gap-gutter-md">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-gutter-md">
         <div class="flex items-center gap-3 sm:gap-gutter-md flex-1 min-w-0">
           <a href="../vitrine/" class="flex items-center shrink-0" aria-label="ByClick Vitrine">
             <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
@@ -70,10 +70,10 @@
           <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors shrink-0 max-w-[240px]">
             <span class="material-symbols-outlined text-body-lg text-light-primary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">location_on</span>
             <span id="header-geo-label" class="truncate">Ativar localização · Angola</span>
-            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant shrink-0" aria-hidden="true">my_location</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
           </button>
 
-          <form id="topSearchForm" action="../vitrine/" class="hidden sm:flex items-center flex-1 max-w-lg min-w-0">
+          <form id="topSearchForm" action="../vitrine/" class="hidden sm:flex items-center flex-1 max-w-xl min-w-0">
             <div class="relative flex-1 flex items-center">
               <input id="topSearchInput" name="q" type="search" placeholder="Pesquisar produtos, serviços ou imóveis..." aria-label="Pesquisar na ByClick" class="w-full h-10 pl-gutter-md pr-12 rounded-l border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
               <button type="submit" aria-label="Pesquisar" class="inline-flex items-center justify-center px-gutter-md h-10 rounded-r bg-light-primary text-light-on-primary hover:bg-brand-terracotta transition-colors">
@@ -84,15 +84,15 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
-          <a href="../vitrine/?favoritos=1" id="header-fav-btn" aria-label="Favoritos" title="Ver favoritos guardados" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">favorite</span>
-            <span id="header-fav-count" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-[11px] items-center justify-center tabular-nums">0</span>
+          <a href="../vitrine/?favoritos=1" id="header-fav-btn" aria-label="Lista de interesse" title="Ver lista de interesse" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-gutter-sm h-9 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">favorite</span>
+            <span class="hidden lg:inline">Lista de interesse</span>
+            <span id="header-fav-count" class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums">0</span>
           </a>
 
-          <a href="../carrinho/" aria-label="Carrinho" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
-            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">shopping_cart</span>
-            <span class="cart-badge hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-light-secondary text-light-on-secondary font-mono text-[11px] items-center justify-center tabular-nums">0</span>
-          </a>
+          <button type="button" id="header-messages-btn" aria-label="Mensagens" title="Enviar mensagem ou abrir mensagens" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+          </button>
 
           <a href="../login/" id="btnLogin" class="hidden md:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap">
             Entrar
@@ -128,36 +128,42 @@
           <a href="../cadastro/" id="mobileBtnCadastro" class="flex-1 text-center py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md">Criar conta</a>
         </div>
       </div>
+
+      <!-- Sub-Navigation Categories -->
+      <nav aria-label="Categorias da plataforma" class="border-t border-light-outline-variant bg-light-surface">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-4 overflow-x-auto">
+          <div class="flex items-center gap-4 sm:gap-gutter-lg shrink-0">
+            <a href="../vitrine/" class="inline-flex items-center gap-1.5 font-label text-label-sm sm:text-label-md text-light-on-surface hover:text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-md sm:text-body-lg" aria-hidden="true">menu</span>
+              <span>Todas as categorias</span>
+            </a>
+            <a href="../vitrine/?tipo=produto" class="inline-flex items-center gap-1.5 font-label text-label-sm sm:text-label-md text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-md sm:text-body-lg" aria-hidden="true">shopping_bag</span>
+              <span>Produtos</span>
+            </a>
+            <a href="../vitrine/?tipo=servico" class="inline-flex items-center gap-1.5 font-label text-label-sm sm:text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-md sm:text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
+              <span>Serviços</span>
+            </a>
+            <a href="../vitrine/?tipo=imovel" class="inline-flex items-center gap-1.5 font-label text-label-sm sm:text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-md sm:text-body-lg text-accent-ochre" aria-hidden="true">home_work</span>
+              <span>Imóveis</span>
+            </a>
+          </div>
+          <span class="hidden md:inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap shrink-0">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">handshake</span>
+            Intermediação direta • Sem pagamentos na plataforma
+          </span>
+        </div>
+      </nav>
     </header>
 
-    <!-- Sub-Navigation Categories -->
-    <nav aria-label="Categorias da plataforma" class="border-b border-light-outline-variant bg-light-surface">
-      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between sm:justify-start gap-3 sm:gap-6 overflow-x-auto">
-        <a href="../vitrine/" class="inline-flex items-center gap-1 sm:gap-1.5 font-label text-label-sm sm:text-label-md text-light-on-surface hover:text-light-primary whitespace-nowrap shrink-0">
-          <span class="material-symbols-outlined text-body-md sm:text-body-lg" aria-hidden="true">apps</span>
-          <span><span class="hidden sm:inline">Todas as </span>Categorias</span>
-        </a>
-        <a href="../vitrine/?tipo=produto" class="inline-flex items-center gap-1 sm:gap-1.5 font-label text-label-sm sm:text-label-md text-light-primary whitespace-nowrap shrink-0">
-          <span class="material-symbols-outlined text-body-md sm:text-body-lg" aria-hidden="true">shopping_bag</span>
-          <span>Produtos</span>
-        </a>
-        <a href="../vitrine/?tipo=servico" class="inline-flex items-center gap-1 sm:gap-1.5 font-label text-label-sm sm:text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap shrink-0">
-          <span class="material-symbols-outlined text-body-md sm:text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
-          <span>Serviços</span>
-        </a>
-        <a href="../vitrine/?tipo=imovel" class="inline-flex items-center gap-1 sm:gap-1.5 font-label text-label-sm sm:text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap shrink-0">
-          <span class="material-symbols-outlined text-body-md sm:text-body-lg text-accent-ochre" aria-hidden="true">home_work</span>
-          <span>Imóveis</span>
-        </a>
-      </div>
-    </nav>
-
     <main class="flex-1 py-gutter-lg">
-      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-gutter-lg">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-gutter-md">
 
         <!-- Breadcrumb -->
         <nav aria-label="Caminho" class="flex flex-wrap items-center gap-gutter-xs font-body text-body-sm text-light-on-surface-variant">
-          <a href="../" class="inline-flex items-center text-light-on-surface-variant hover:text-light-primary" aria-label="Início">
+          <a href="../vitrine/" class="inline-flex items-center text-light-on-surface-variant hover:text-light-primary" aria-label="Início">
             <span class="material-symbols-outlined text-body-lg" aria-hidden="true">home</span>
           </a>
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
@@ -165,7 +171,7 @@
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
           <a href="../vitrine/?tipo=produto" id="breadCategory" class="hover:text-light-primary">Catálogo</a>
           <span class="material-symbols-outlined text-body-sm" aria-hidden="true">chevron_right</span>
-          <span data-product-name class="font-label text-label-sm text-light-on-surface truncate max-w-[240px]">Produto</span>
+          <span data-product-name class="font-label text-label-sm text-light-on-surface truncate max-w-[260px]">Produto</span>
         </nav>
 
         <!-- Loading / Error State -->
@@ -180,8 +186,8 @@
           <!-- Top 3-Column Hero -->
           <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
 
-            <!-- Col 1: Product Gallery (5 cols) -->
-            <div class="lg:col-span-5 flex flex-col gap-gutter-sm">
+            <!-- Col 1: Product Gallery & Intermediary Notice (4 cols) -->
+            <div class="lg:col-span-4 flex flex-col gap-gutter-sm">
               <div class="relative rounded-md border border-light-outline-variant bg-light-surface overflow-hidden aspect-[4/3]">
                 <img id="mainImage" src="../images/marketplace-africa.jpg" alt="Imagem do produto" referrerPolicy="no-referrer" class="w-full h-full object-cover">
 
@@ -190,195 +196,280 @@
                   <span id="fallbackImgLabel" class="font-label text-label-md">Produto ByClick</span>
                 </div>
 
-                <span id="productFeatureTag" class="hidden absolute top-3 left-3 inline-flex items-center gap-1 px-gutter-md py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
-                  <span class="material-symbols-outlined text-body-sm" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
-                  <span id="productFeatureTagText">Em destaque</span>
-                </span>
+                <div class="absolute top-3 left-3 flex flex-wrap items-center gap-1.5">
+                  <span id="conditionBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface font-label text-label-sm shadow-sm">
+                    <span id="conditionDot" class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span id="conditionBadgeText">Novo</span>
+                  </span>
+                  <span id="stockHeroPill" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm shadow-sm">
+                    Disponível
+                  </span>
+                </div>
 
-                <button type="button" id="btnFavorite" aria-label="Guardar nos favoritos" class="absolute top-3 right-3 w-10 h-10 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary hover:text-light-primary transition-colors">
+                <button type="button" id="btnFavorite" aria-label="Guardar nos favoritos" class="absolute top-3 right-3 w-9 h-9 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary hover:text-light-primary transition-colors shadow-sm">
                   <span id="favIcon" class="material-symbols-outlined text-title-md" aria-hidden="true">favorite_border</span>
                 </button>
 
-                <button type="button" id="prevImgBtn" aria-label="Imagem anterior" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary shadow-sm">
+                <button type="button" id="prevImgBtn" aria-label="Imagem anterior" class="hidden absolute left-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary shadow-sm">
                   <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_left</span>
                 </button>
-                <button type="button" id="nextImgBtn" aria-label="Próxima imagem" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary shadow-sm">
+                <button type="button" id="nextImgBtn" aria-label="Próxima imagem" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-8 h-8 rounded-full bg-light-surface border border-light-outline-variant text-light-on-surface flex items-center justify-center hover:border-light-primary shadow-sm">
                   <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chevron_right</span>
                 </button>
               </div>
 
               <div id="galleryThumbs" class="grid grid-cols-3 gap-gutter-sm"></div>
+
+              <!-- Intermediary Principle Notice -->
+              <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex items-start gap-gutter-sm">
+                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">handshake</span>
+                <div class="flex flex-col gap-0.5">
+                  <span class="font-label text-label-md text-light-on-surface">Como funciona na ByClick</span>
+                  <p class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                    A ByClick aproxima clientes e anunciantes. Não processamos pagamentos nem controlamos entregas: você escolhe a modalidade e combina diretamente.
+                  </p>
+                </div>
+              </div>
             </div>
 
-            <!-- Col 2: Product Core Info & Direct Contact (4 cols) -->
-            <div class="lg:col-span-4 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <!-- Col 2: Product Core Info, Acquisition Modalities & Intermediary CTAs (5 cols) -->
+            <div class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
               <div class="flex flex-col gap-gutter-xs">
-                <span data-product-category class="inline-flex w-fit px-gutter-md py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">PRODUTO</span>
+                <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                  <span id="productCategoryConditionBadge" class="inline-flex w-fit px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">PRODUTO • NOVO</span>
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-success-container text-on-success-container font-mono text-label-sm tabular-nums">
+                    <span class="material-symbols-outlined text-body-sm" aria-hidden="true">near_me</span>
+                    <span id="productDistanceBadge">Luanda</span>
+                  </span>
+                </div>
                 <h1 data-product-title class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface text-balance">—</h1>
-                <p data-product-subtitle class="font-body text-body-md text-light-on-surface-variant line-clamp-2">—</p>
+                <p data-product-subtitle class="font-body text-body-md text-light-on-surface-variant">—</p>
               </div>
 
-              <!-- Interactive Rating -->
-              <div class="flex items-center gap-1.5" id="product-rating">
-                <div class="flex items-center" id="productStarBar">
-                  <button type="button" data-star="1" aria-label="1 estrela" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
-                  <button type="button" data-star="2" aria-label="2 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
-                  <button type="button" data-star="3" aria-label="3 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
-                  <button type="button" data-star="4" aria-label="4 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
-                  <button type="button" data-star="5" aria-label="5 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
+              <!-- Rating & Availability -->
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div class="flex items-center gap-1.5" id="product-rating">
+                  <div class="flex items-center" id="productStarBar">
+                    <button type="button" data-star="1" aria-label="1 estrela" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
+                    <button type="button" data-star="2" aria-label="2 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
+                    <button type="button" data-star="3" aria-label="3 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
+                    <button type="button" data-star="4" aria-label="4 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
+                    <button type="button" data-star="5" aria-label="5 estrelas" class="star-btn text-accent-ochre"><span class="material-symbols-outlined text-body-lg" style="font-variation-settings: 'FILL' 1;">star</span></button>
+                  </div>
+                  <span data-rating-avg class="font-mono text-label-md text-light-on-surface tabular-nums">5.0</span>
+                  <button type="button" id="btnJumpReviews" class="font-body text-body-sm text-light-primary hover:underline tabular-nums">(<span data-rating-count>0</span> avaliações)</button>
                 </div>
-                <span data-rating-avg class="font-mono text-label-md text-light-on-surface tabular-nums">5.0</span>
-                <button type="button" id="btnJumpReviews" class="font-body text-body-sm text-light-primary hover:underline tabular-nums">(<span data-rating-count>0</span> avaliações)</button>
+                <span id="availabilityStatusText" class="font-label text-label-sm text-success">Disponível</span>
               </div>
 
               <!-- Price in Kz -->
-              <div class="flex flex-wrap items-center gap-gutter-sm pt-gutter-xs">
+              <div class="flex flex-wrap items-baseline gap-gutter-sm pb-gutter-sm border-b border-light-outline-variant">
                 <span data-product-price class="font-mono text-headline-lg text-light-on-surface tabular-nums">Kz 0</span>
                 <span id="productOldPrice" class="hidden font-mono text-body-md text-light-on-surface-variant line-through tabular-nums"></span>
                 <span id="productDiscountBadge" class="hidden px-2 py-0.5 rounded-full bg-light-error text-light-on-error font-mono text-label-sm tabular-nums"></span>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Preço definido pelo anunciante</span>
               </div>
 
-              <!-- 3 Compact Spec Chips -->
-              <div id="productSpecsGrid" class="grid grid-cols-3 gap-gutter-xs"></div>
+              <!-- Acquisition Modalities Summary (Adapts dynamically to Scenario A / B / C) -->
+              <div class="flex flex-col gap-gutter-sm">
+                <span class="font-label text-label-md text-light-on-surface">Condições de aquisição disponíveis</span>
 
-              <!-- Store + Real-Time Distance -->
-              <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
-                <div class="flex flex-col gap-0.5 min-w-0">
-                  <span class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface truncate">
-                    <span class="material-symbols-outlined text-body-md text-light-primary shrink-0" aria-hidden="true">storefront</span>
-                    <span data-store-inline-name class="truncate">Vendedor ByClick</span>
-                  </span>
-                  <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant truncate">
-                    <span class="material-symbols-outlined text-body-md text-light-tertiary shrink-0" aria-hidden="true">location_on</span>
-                    <span data-product-location class="truncate">—</span>
-                  </span>
-                </div>
-                <span id="productDistanceBadge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-success-container text-on-success-container font-mono text-label-sm whitespace-nowrap shrink-0 tabular-nums">
-                  Angola
-                </span>
-              </div>
-
-              <!-- Direct Intermediary CTAs & Cart -->
-              <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
-                <a id="btnWhatsapp" href="#" target="_blank" rel="noopener noreferrer" class="w-full inline-flex items-center justify-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-11 rounded bg-success text-on-success font-label text-label-lg hover:opacity-90 transition-opacity">
-                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">call</span>
-                  <span>Conversar no WhatsApp</span>
-                </a>
-
-                <div class="grid grid-cols-2 gap-gutter-sm">
-                  <button type="button" id="btnTraceRoute" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-primary font-label text-label-md hover:border-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">directions</span>
-                    <span class="truncate">Traçar rota até a loja</span>
-                  </button>
-                  <button type="button" id="btnEnviarMensagem" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
-                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
-                    <span>Enviar Mensagem</span>
-                  </button>
-                </div>
-
-                <!-- Inline Direct Message Form -->
-                <form id="messageComposer" class="hidden rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex-col gap-gutter-xs">
-                  <label for="messageInput" class="font-label text-label-sm text-light-on-surface">Mensagem para o vendedor</label>
-                  <textarea id="messageInput" rows="2" required placeholder="Olá! Este produto ainda está disponível?" class="w-full rounded border border-light-outline-variant bg-light-surface px-2.5 py-1.5 font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
-                  <input id="messagePhoneInput" type="tel" placeholder="Seu telefone para resposta (opcional)" class="w-full rounded border border-light-outline-variant bg-light-surface px-2.5 py-1.5 font-mono text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                  <div class="flex items-center justify-end gap-2 pt-1">
-                    <button type="button" id="btnCancelMessage" class="px-3 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface">Cancelar</button>
-                    <button type="submit" id="btnSubmitMessage" class="px-3 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta">Enviar agora</button>
+                <div id="modality-delivery-card" class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex items-start justify-between gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm min-w-0">
+                    <span class="material-symbols-outlined text-title-md text-light-primary shrink-0 mt-0.5" aria-hidden="true">local_shipping</span>
+                    <div class="flex flex-col min-w-0">
+                      <span class="font-label text-label-md text-light-on-surface">Entrega ao domicílio</span>
+                      <span id="delivery-modality-desc" class="font-body text-body-sm text-light-on-surface-variant text-pretty">—</span>
+                    </div>
                   </div>
-                </form>
+                  <span id="delivery-fee-badge" class="font-mono text-label-md text-light-on-surface whitespace-nowrap shrink-0 tabular-nums">—</span>
+                </div>
+
+                <div id="modality-pickup-card" class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex items-start justify-between gap-gutter-sm">
+                  <div class="flex items-start gap-gutter-sm min-w-0">
+                    <span class="material-symbols-outlined text-title-md text-light-tertiary shrink-0 mt-0.5" aria-hidden="true">pin_drop</span>
+                    <div class="flex flex-col min-w-0">
+                      <span id="pickup-title" class="font-label text-label-md text-light-on-surface">Recolha em ponto de encontro</span>
+                      <span id="pickup-desc" class="font-body text-body-sm text-light-on-surface-variant text-pretty">—</span>
+                    </div>
+                  </div>
+                  <span class="font-label text-label-sm text-success whitespace-nowrap shrink-0">Sem taxa</span>
+                </div>
+              </div>
+
+              <!-- Dynamic Intermediary CTAs (Zero Cart / Zero Checkout) -->
+              <div class="flex flex-col gap-gutter-sm pt-gutter-xs">
+                <div id="primary-actions-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                  <button type="button" id="btn-request-delivery" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-sm min-h-11 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_shipping</span>
+                    <span>Solicitar entrega</span>
+                  </button>
+                  <button type="button" id="btn-meeting-point" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-sm min-h-11 rounded border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:opacity-90 transition-opacity">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">handshake</span>
+                    <span id="btn-meeting-point-label">Combinar ponto de encontro</span>
+                  </button>
+                </div>
+
+                <!-- Prioritized Internal ByClick Chat + WhatsApp -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+                  <button type="button" id="btn-chat-byclick" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-sm min-h-10 rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 transition-opacity">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
+                    <span>Conversar com vendedor</span>
+                  </button>
+                  <a id="btnWhatsapp" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-sm min-h-10 rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">call</span>
+                    <span>WhatsApp</span>
+                  </a>
+                </div>
+
+                <!-- Favorites & Conditional Trace Route (Only Company Physical Store) -->
+                <div class="flex items-center gap-gutter-sm">
+                  <button type="button" id="btn-save-fav" class="flex-1 inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
+                    <span id="save-fav-icon" class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">favorite_border</span>
+                    <span id="save-fav-text">Guardar nos favoritos</span>
+                  </button>
+                  <button type="button" id="btn-trace-route" class="hidden flex-1 inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-primary font-label text-label-md hover:border-light-primary transition-colors">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">near_me</span>
+                    <span>Traçar rota até a loja</span>
+                  </button>
+                </div>
 
                 <div id="request-feedback" class="hidden rounded border border-success bg-success-container text-on-success-container p-gutter-sm font-body text-body-sm"></div>
-
-                <!-- Cart & Instant Checkout Controls -->
-                <div class="grid grid-cols-2 gap-gutter-sm pt-gutter-xs border-t border-light-outline-variant">
-                  <button type="button" id="btnComprar" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">add_shopping_cart</span>
-                    <span>No Carrinho</span>
-                  </button>
-                  <button type="button" id="btnComprarAgora" class="inline-flex items-center justify-center gap-1.5 px-gutter-sm py-gutter-sm min-h-10 rounded border border-light-secondary bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 transition-opacity">
-                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">bolt</span>
-                    <span>Comprar Agora</span>
-                  </button>
-                </div>
               </div>
             </div>
 
-            <!-- Col 3: Store / Company Card (3 cols) -->
+            <!-- Col 3: Advertiser Profile Card (Vendedor Individual vs Empresa) (3 cols) -->
             <aside class="lg:col-span-3 rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col gap-gutter-md">
-              <div class="flex items-start gap-gutter-sm">
-                <div id="sellerAvatarBadge" class="w-12 h-12 shrink-0 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center">
-                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+              <!-- Individual Seller Card -->
+              <div id="seller-card-individual" class="flex flex-col gap-gutter-md">
+                <div class="flex items-start gap-gutter-sm">
+                  <div class="relative w-12 h-12 shrink-0 rounded-full overflow-hidden border border-light-outline-variant bg-light-primary-container text-light-on-primary-container flex items-center justify-center">
+                    <img id="indiv-seller-photo" src="" alt="Foto do vendedor" class="hidden w-full h-full object-cover">
+                    <span id="indiv-seller-initials" class="font-headline text-title-md">V</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="inline-flex items-center gap-1 font-headline text-title-md text-light-on-surface">
+                      <span id="indiv-seller-name" class="truncate">Vendedor</span>
+                      <span id="indiv-verified-icon" class="hidden material-symbols-outlined text-body-md text-light-tertiary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+                    </span>
+                    <span id="indiv-status-badge" class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                      Identidade verificada
+                    </span>
+                    <span class="font-body text-body-sm text-light-on-surface-variant pt-1">Vendedor individual</span>
+                  </div>
                 </div>
-                <div class="flex flex-col min-w-0">
-                  <span class="inline-flex items-center gap-1 font-headline text-title-md text-light-on-surface">
-                    <span data-seller-name class="truncate">Vendedor</span>
-                    <span id="sellerVerifiedIcon" class="hidden material-symbols-outlined text-body-md text-light-tertiary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+
+                <div class="flex items-center justify-between gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant">
+                  <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span id="indiv-responsividade">Responde em ~15 min</span>
                   </span>
-                  <span id="sellerStatusBadge" class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
-                    Loja ByClick
-                  </span>
-                  <span data-seller-subtitle class="font-body text-body-sm text-light-on-surface-variant pt-1 truncate">—</span>
+                  <span id="indiv-rating-summary" class="font-mono text-label-sm text-light-on-surface tabular-nums whitespace-nowrap shrink-0">4.9 ★</span>
                 </div>
-              </div>
 
-              <div class="flex items-center gap-1">
-                <span class="inline-flex items-center text-accent-ochre" id="sellerStarSummary">
-                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
-                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
-                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
-                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
-                  <span class="material-symbols-outlined text-body-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">star</span>
-                </span>
-                <span data-seller-rating class="font-mono text-label-sm text-light-on-surface tabular-nums">5.0</span>
-              </div>
-
-              <p data-seller-desc class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-                Atendimento direto com o anunciante através da plataforma ByClick Angola.
-              </p>
-
-              <a href="#" id="btnVerLoja" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors">
-                <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">storefront</span>
-                <span>Ver perfil da loja</span>
-              </a>
-
-              <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-xs">
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant">
-                    <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">location_on</span>
-                    Localização
-                  </span>
-                  <span data-seller-location class="font-label text-label-sm text-light-on-surface text-right truncate">—</span>
+                <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                  <div class="flex items-start justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap shrink-0">
+                      <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">explore</span>
+                      Zona de atuação
+                    </span>
+                    <span id="indiv-zone-label" class="font-label text-label-sm text-light-on-surface text-right text-pretty">Luanda</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap shrink-0">
+                      <span class="material-symbols-outlined text-body-md text-light-tertiary" aria-hidden="true">shield</span>
+                      Privacidade
+                    </span>
+                    <span class="font-label text-label-sm text-success whitespace-nowrap shrink-0">Morada oculta</span>
+                  </div>
                 </div>
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant">
-                    <span class="material-symbols-outlined text-body-md text-light-tertiary" aria-hidden="true">calendar_today</span>
-                    Membro desde
+
+                <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex items-start gap-gutter-xs">
+                  <span class="material-symbols-outlined text-body-lg text-light-on-surface-variant shrink-0" aria-hidden="true">privacy_tip</span>
+                  <span class="font-body text-body-sm text-light-on-surface-variant">
+                    Vendedor sem loja física. Recolha combinada apenas em ponto público seguro.
                   </span>
-                  <span data-seller-since class="font-mono text-label-sm text-light-on-surface tabular-nums">—</span>
-                </div>
-                <div class="flex items-center justify-between gap-gutter-sm">
-                  <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant">
-                    <span class="material-symbols-outlined text-body-md text-accent-ochre" aria-hidden="true">category</span>
-                    Categoria
-                  </span>
-                  <span data-seller-category class="font-label text-label-sm text-light-on-surface text-right truncate">—</span>
                 </div>
               </div>
 
-              <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex items-center gap-gutter-sm">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">verified_user</span>
-                <span class="font-body text-body-sm text-light-on-surface">Intermediação segura com a ByClick</span>
+              <!-- Company / Multi-Store Card -->
+              <div id="seller-card-company" class="hidden flex-col gap-gutter-md">
+                <div class="flex items-start gap-gutter-sm">
+                  <div class="w-12 h-12 shrink-0 rounded-full bg-light-secondary text-light-on-secondary flex items-center justify-center overflow-hidden border border-light-outline-variant">
+                    <img id="company-logo-img" src="" alt="Logótipo da empresa" class="hidden w-full h-full object-cover">
+                    <span id="company-logo-icon" class="material-symbols-outlined text-title-lg" aria-hidden="true">storefront</span>
+                  </div>
+                  <div class="flex flex-col min-w-0">
+                    <span class="inline-flex items-center gap-1 font-headline text-title-md text-light-on-surface">
+                      <span id="company-name" class="truncate">Loja ByClick</span>
+                      <span id="company-verified-icon" class="hidden material-symbols-outlined text-body-md text-light-tertiary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified</span>
+                    </span>
+                    <span id="company-status-badge" class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                      Empresa verificada
+                    </span>
+                    <span id="company-subtitle" class="font-body text-body-sm text-light-on-surface-variant pt-1 truncate">Comércio oficial</span>
+                  </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-gutter-xs px-gutter-sm py-gutter-xs rounded bg-light-surface-container-low border border-light-outline-variant">
+                  <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface">
+                    <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                    <span id="company-hours-label">Loja aberta • 08h–20h</span>
+                  </span>
+                  <span id="company-rating-summary" class="font-mono text-label-sm text-light-on-surface tabular-nums whitespace-nowrap shrink-0">4.9 ★</span>
+                </div>
+
+                <!-- Multi-Store Branch Switcher -->
+                <div id="company-branch-selector-wrap" class="hidden flex-col gap-1">
+                  <label for="company-branch-select" class="font-label text-label-sm text-light-on-surface-variant">Selecionar filial / loja física</label>
+                  <select id="company-branch-select" class="w-full rounded border border-light-outline-variant bg-light-surface px-2.5 py-2 font-body text-body-sm text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary"></select>
+                </div>
+
+                <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+                  <div class="flex items-start justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap shrink-0">
+                      <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">store</span>
+                      Loja física
+                    </span>
+                    <span id="company-branch-location" class="font-label text-label-sm text-light-on-surface text-right text-pretty">—</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap shrink-0">
+                      <span class="material-symbols-outlined text-body-md text-light-tertiary" aria-hidden="true">apartment</span>
+                      Filiais
+                    </span>
+                    <span id="company-branches-count" class="font-label text-label-sm text-light-on-surface text-right whitespace-nowrap shrink-0">1 loja</span>
+                  </div>
+                </div>
+
+                <a id="btnVerLoja" href="../loja/" class="w-full inline-flex items-center justify-center gap-1.5 px-gutter-md py-gutter-xs min-h-9 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">storefront</span>
+                  <span>Ver todas as lojas da empresa</span>
+                </a>
+              </div>
+
+              <!-- Trust & Moderation Footer -->
+              <div class="pt-gutter-sm border-t border-light-outline-variant flex items-center justify-between gap-gutter-sm">
+                <a id="btn-report" href="../denunciar/" class="inline-flex items-center gap-1 font-label text-label-sm text-light-on-surface-variant hover:text-light-error transition-colors">
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">flag</span>
+                  <span>Denunciar anúncio</span>
+                </a>
+                <span id="listing-id-label" class="font-mono text-body-sm text-light-on-surface-variant">ID #BC-0</span>
               </div>
             </aside>
           </section>
 
-          <!-- Bottom 2-Column Row: Tabbed Product Details + Store Map -->
+          <!-- Bottom 2-Column Row: Tabbed Acquisition & Details + Location Panel -->
           <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-stretch">
 
             <!-- Left: Tabbed Card (7 cols) -->
             <div class="lg:col-span-7 rounded-md border border-light-outline-variant bg-light-surface flex flex-col">
-              <div class="border-b border-light-outline-variant px-gutter-lg flex flex-wrap items-center gap-gutter-lg" role="tablist" aria-label="Detalhes do produto">
-                <button type="button" role="tab" aria-selected="true" data-tab-target="tab-desc" class="detail-tab inline-flex items-center gap-1.5 py-gutter-md border-b-2 border-light-primary font-label text-label-md text-light-primary">
+              <div class="border-b border-light-outline-variant px-gutter-lg flex flex-wrap items-center gap-4 sm:gap-gutter-lg" role="tablist" aria-label="Detalhes do produto">
+                <button type="button" role="tab" aria-selected="true" data-tab-target="tab-conditions" class="detail-tab inline-flex items-center gap-1.5 py-gutter-md border-b-2 border-light-primary font-label text-label-md text-light-primary">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">local_shipping</span>
+                  <span>Aquisição e Entrega</span>
+                </button>
+                <button type="button" role="tab" aria-selected="false" data-tab-target="tab-desc" class="detail-tab inline-flex items-center gap-1.5 py-gutter-md border-b-2 border-transparent font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface">
                   <span class="material-symbols-outlined text-body-lg" aria-hidden="true">description</span>
                   <span>Descrição</span>
                 </button>
@@ -392,9 +483,68 @@
                 </button>
               </div>
 
-              <!-- Tab Panels -->
               <div class="p-gutter-lg flex-1">
-                <div id="tab-desc" class="detail-panel flex flex-col gap-gutter-md">
+                <!-- Tab 1: Acquisition & Delivery Conditions -->
+                <div id="tab-conditions" class="detail-panel flex flex-col gap-gutter-md">
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Modalidades de Aquisição</h2>
+                  <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-sm">
+                    <div id="tab-card-delivery" class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-1">
+                      <span class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface">
+                        <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">local_shipping</span>
+                        Entrega ao domicílio
+                      </span>
+                      <span id="tab-delivery-fee" class="font-mono text-label-md text-light-primary tabular-nums">—</span>
+                      <p id="tab-delivery-zones" class="font-body text-body-sm text-light-on-surface-variant">—</p>
+                    </div>
+                    <div id="tab-card-pickup" class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-1">
+                      <span class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface">
+                        <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">pin_drop</span>
+                        <span id="tab-pickup-title">Ponto de encontro</span>
+                      </span>
+                      <span id="tab-pickup-fee" class="font-label text-label-md text-success">Gratuito</span>
+                      <p id="tab-pickup-desc" class="font-body text-body-sm text-light-on-surface-variant">—</p>
+                    </div>
+                    <div id="tab-card-courier" class="rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-sm flex flex-col gap-1">
+                      <span class="inline-flex items-center gap-1 font-label text-label-md text-light-on-surface">
+                        <span class="material-symbols-outlined text-body-lg text-accent-ochre" aria-hidden="true">two_wheeler</span>
+                        Estafeta independente
+                      </span>
+                      <span id="tab-courier-status" class="font-label text-label-md text-light-on-surface">Por acordo direto</span>
+                      <p id="tab-courier-desc" class="font-body text-body-sm text-light-on-surface-variant">Custos e condições combinados entre as partes, sem intermediação financeira da ByClick.</p>
+                    </div>
+                  </div>
+
+                  <!-- 3 Location Types Explained -->
+                  <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-xs">
+                    <span class="font-label text-label-md text-light-on-surface">Gestão transparente da localização</span>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm">
+                      <div class="flex items-start gap-1.5">
+                        <span class="material-symbols-outlined text-body-md text-light-primary mt-0.5" aria-hidden="true">person_pin_circle</span>
+                        <div>
+                          <span id="loc-type-1-title" class="font-label text-label-sm text-light-on-surface block">1. Zona do anunciante</span>
+                          <span id="loc-type-1" class="font-body text-body-sm text-light-on-surface-variant">—</span>
+                        </div>
+                      </div>
+                      <div class="flex items-start gap-1.5">
+                        <span class="material-symbols-outlined text-body-md text-light-tertiary mt-0.5" aria-hidden="true">store_mall_directory</span>
+                        <div>
+                          <span id="loc-type-2-title" class="font-label text-label-sm text-light-on-surface block">2. Ponto de encontro</span>
+                          <span id="loc-type-2" class="font-body text-body-sm text-light-on-surface-variant">—</span>
+                        </div>
+                      </div>
+                      <div class="flex items-start gap-1.5">
+                        <span class="material-symbols-outlined text-body-md text-success mt-0.5" aria-hidden="true">home_pin</span>
+                        <div>
+                          <span class="font-label text-label-sm text-light-on-surface block">3. Local de entrega</span>
+                          <span id="loc-type-3" class="font-body text-body-sm text-light-on-surface-variant">Indicado por si ao solicitar entrega</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Tab 2: Description -->
+                <div id="tab-desc" class="detail-panel hidden flex-col gap-gutter-md">
                   <h2 class="font-headline text-title-lg text-light-on-surface">Descrição do Produto</h2>
                   <p data-product-desc class="font-body text-body-md text-light-on-surface-variant text-pretty max-w-prose">
                     —
@@ -406,23 +556,25 @@
                     </li>
                     <li class="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface">
                       <span class="material-symbols-outlined text-body-lg text-success shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-                      <span>Possibilidade de levantamento local ou entrega combinada</span>
+                      <span>Escolha entre entrega ao domicílio ou recolha combinada</span>
                     </li>
                     <li class="inline-flex items-center gap-gutter-xs font-body text-body-md text-light-on-surface">
                       <span class="material-symbols-outlined text-body-lg text-success shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">check_circle</span>
-                      <span>Sem comissões ocultas da ByClick na negociação direta</span>
+                      <span>Sem taxas ocultas nem pagamentos processados na ByClick</span>
                     </li>
                   </ul>
                 </div>
 
+                <!-- Tab 3: Specs -->
                 <div id="tab-specs" class="detail-panel hidden flex-col gap-gutter-sm">
                   <h2 class="font-headline text-title-lg text-light-on-surface">Especificações e Detalhes</h2>
                   <div id="specsTableGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm pt-gutter-xs"></div>
                 </div>
 
+                <!-- Tab 4: Reviews -->
                 <div id="tab-reviews" class="detail-panel hidden flex-col gap-gutter-md">
                   <div class="flex items-center justify-between gap-gutter-sm">
-                    <h2 class="font-headline text-title-lg text-light-on-surface">Avaliações de Clientes</h2>
+                    <h2 class="font-headline text-title-lg text-light-on-surface">Avaliações após interação</h2>
                     <span class="font-mono text-label-md text-light-on-surface-variant tabular-nums">Média: <strong data-rating-avg-tab>5.0</strong> / 5</span>
                   </div>
 
@@ -442,7 +594,7 @@
                         <option value="1">1 estrela — Insatisfatório</option>
                       </select>
                     </div>
-                    <textarea id="reviewComentario" rows="2" placeholder="Partilhe a sua experiência com este produto ou loja..." class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+                    <textarea id="reviewComentario" rows="2" placeholder="Partilhe a sua experiência com este produto ou anunciante..." class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
                     <div>
                       <button type="submit" id="btnSubmitReview" class="px-gutter-md py-gutter-xs min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">Publicar Avaliação</button>
                     </div>
@@ -451,19 +603,22 @@
               </div>
             </div>
 
-            <!-- Right: Localização da Loja (5 cols) -->
+            <!-- Right: Location Panel (Zona de Atuação vs Loja Física + Traçar Rota) (5 cols) -->
             <div id="mapa-loja" class="lg:col-span-5 rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
               <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
                 <div class="flex items-center gap-gutter-xs">
                   <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">location_on</span>
-                  <h2 class="font-headline text-title-lg text-light-on-surface">Localização da Loja</h2>
+                  <h2 id="map-panel-title" class="font-headline text-title-lg text-light-on-surface">Zona de Atuação</h2>
                 </div>
                 <span id="route-status-badge" class="hidden inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums">
                   Rota calculada
                 </span>
+                <span id="privacy-badge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
+                  Área aproximada
+                </span>
               </div>
 
-              <!-- Travel Mode Selector (Carro / A pé) -->
+              <!-- Travel Mode Selector (Carro / A pé — shown ONLY for Company) -->
               <div id="storeRouteModeControls" class="hidden items-center justify-between gap-2">
                 <div class="inline-flex items-center rounded border border-light-outline-variant bg-light-surface-container-low p-0.5" role="group" aria-label="Modo de deslocação">
                   <button type="button" data-route-mode="driving" aria-pressed="true" class="route-mode-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm transition-colors">
@@ -475,7 +630,7 @@
                     <span>A pé</span>
                   </button>
                 </div>
-                <span class="font-body text-body-sm text-light-on-surface-variant">Pelas estradas</span>
+                <span class="font-body text-body-sm text-light-on-surface-variant">Pelas estradas (10 m – 15 km)</span>
               </div>
 
               <!-- Company Map Container -->
@@ -490,15 +645,25 @@
                 <span id="mapProvinceLabel" class="absolute bottom-3 right-3 z-[500] px-2.5 py-0.5 rounded bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface shadow-sm">Luanda</span>
               </div>
 
-              <!-- Individual Seller Privacy Card -->
-              <div id="privacyLocationNotice" class="hidden rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-lg flex-1 flex-col items-center justify-center text-center gap-gutter-sm min-h-[240px]">
-                <span class="w-12 h-12 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center">
-                  <span class="material-symbols-outlined text-title-lg" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified_user</span>
-                </span>
-                <h3 class="font-headline text-title-md text-light-on-surface">Privacidade de Vendedor Individual</h3>
-                <p class="font-body text-body-md text-light-on-surface-variant max-w-sm">
-                  Este produto é anunciado por um vendedor particular sem loja física pública. Combine o ponto de encontro ou a entrega diretamente por WhatsApp ou mensagem.
-                </p>
+              <!-- Individual Seller Approximate Zone & Privacy Card (No exact coordinates, NO Traçar rota) -->
+              <div id="privacyLocationNotice" class="hidden rounded-md border border-light-outline-variant overflow-hidden flex-1 flex-col min-h-[260px] bg-light-surface-container-low">
+                <div class="relative flex-1 min-h-[160px] byclick-zone-grid flex items-center justify-center p-gutter-md">
+                  <div class="w-36 h-36 rounded-full border-2 border-light-primary bg-light-primary/15 flex items-center justify-center p-2 text-center">
+                    <span id="coverage-zone-label" class="px-2.5 py-1 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface shadow">Luanda</span>
+                  </div>
+                  <span class="absolute bottom-3 right-3 px-2.5 py-0.5 rounded bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface">Angola</span>
+                </div>
+                <div class="border-t border-light-outline-variant bg-light-surface p-gutter-md flex items-start gap-gutter-sm">
+                  <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center shrink-0">
+                    <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified_user</span>
+                  </span>
+                  <div class="flex flex-col gap-0.5">
+                    <h3 class="font-headline text-label-lg text-light-on-surface">Privacidade de Vendedor Individual</h3>
+                    <p class="font-body text-body-sm text-light-on-surface-variant">
+                      A morada residencial não é exposta publicamente. Combine um ponto público de encontro ou entrega através do chat interno ou WhatsApp.
+                    </p>
+                  </div>
+                </div>
               </div>
             </div>
           </section>
@@ -507,7 +672,7 @@
       </div>
     </main>
 
-    <!-- Footer -->
+    <!-- Footer (Sem Carrinho — Modelo de Intermediação) -->
     <footer class="bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant py-10 sm:py-12">
       <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-gutter-xl">
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-gutter-xl">
@@ -516,7 +681,7 @@
               <span class="byclick-logo-badge"><span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span></span>
             </div>
             <p class="font-body text-body-md text-dark-on-surface-variant max-w-prose">
-              Plataforma digital moderna para compra, venda e contratação de serviços em Angola.
+              Plataforma de intermediação e descoberta local em Angola. Aproximamos clientes, vendedores e empresas em tempo real.
             </p>
             <div class="flex flex-col gap-gutter-xs">
               <a href="tel:928144032" class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface hover:text-dark-primary transition-colors">
@@ -531,7 +696,7 @@
           </div>
 
           <div class="lg:col-span-3 lg:col-start-7 flex flex-col gap-gutter-sm">
-            <h3 class="font-headline text-title-md text-dark-on-surface">Empresa</h3>
+            <h3 class="font-headline text-title-md text-dark-on-surface">Plataforma</h3>
             <ul class="flex flex-col gap-gutter-xs">
               <li><a href="../sobre-nos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Sobre Nós</a></li>
               <li><a href="../como-funciona/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Como Funciona</a></li>
@@ -544,7 +709,7 @@
             <h3 class="font-headline text-title-md text-dark-on-surface">Apoio</h3>
             <ul class="flex flex-col gap-gutter-xs">
               <li><a href="../ajuda/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Ajuda</a></li>
-              <li><a href="../denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Denunciar</a></li>
+              <li><a href="../denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Denunciar anúncio</a></li>
               <li><a href="../denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Relatar um problema</a></li>
             </ul>
           </div>
@@ -554,18 +719,33 @@
           <p class="font-body text-body-sm text-dark-on-surface-variant">© 2026 ByClick — Todos os direitos reservados.</p>
           <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-gutter-lg">
             <a href="../vitrine/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
+            <a href="../vitrine/?tipo=servico" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Serviços</a>
             <a href="../imoveis/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Imóveis</a>
-            <a href="../carrinho/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Carrinho</a>
           </div>
         </div>
       </div>
     </footer>
   </div>
 
+  <!-- Interactive Modal: Solicitar Entrega / Combinar Ponto de Encontro / Chat Interno ByClick -->
+  <div id="action-modal" class="hidden fixed inset-0 z-50 bg-light-secondary/50 items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h3 id="modal-title" class="font-headline text-title-lg text-light-on-surface">Solicitar entrega</h3>
+        <button type="button" id="close-modal-btn" aria-label="Fechar" class="w-8 h-8 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="action-modal-form" class="flex flex-col gap-gutter-sm">
+        <div id="modal-body" class="flex flex-col gap-gutter-sm"></div>
+      </form>
+      <div id="modal-success" class="hidden rounded border border-success bg-success-container text-on-success-container p-gutter-sm font-body text-body-sm"></div>
+    </div>
+  </div>
+
   <script src="../vendor/leaflet/leaflet.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/toast.js"></script>
-  <script src="../js/carrinho.js"></script>
   <script src="../js/produto.js"></script>
 </body>
 </html>

@@ -1,152 +1,422 @@
 <!DOCTYPE html>
-<html lang="pt-PT">
-
+<html lang="pt-AO">
 <head>
-
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-
-  <title>Loja do Vendedor — ByClick</title>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Perfil da Loja — ByClick</title>
+  <meta name="description" content="Explore produtos, serviços, localização e contacto direto da loja na plataforma ByClick Angola.">
+  <meta property="og:title" content="Perfil da Loja — ByClick">
+  <meta property="og:description" content="Descubra produtos, serviços e contacto direto de vendedores e lojas verificadas na ByClick Angola.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
-
-  <!-- FONTES -->
-
   <link rel="stylesheet" href="../css/byclick-fonts.css">
-
-  <!-- FONT AWESOME -->
-  <link rel="stylesheet" href="../vendor/fontawesome/css/all.min.css">
-
-  <!-- CSS -->
-  <link rel="stylesheet" href="../css/landing_page.css">
-  <link rel="stylesheet" href="../css/explorar.css">
-
-<link rel="stylesheet" href="../css/byclick-system.css">
+  <link rel="stylesheet" href="../css/byclick-tailwind.css">
+  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
+  <style>
+    html { scroll-behavior: smooth; }
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
+      box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
+    }
+    .byclick-logo {
+      position: relative; display: inline-block; height: 34px; aspect-ratio: 1276 / 384;
+      overflow: hidden; flex-shrink: 0; vertical-align: middle;
+    }
+    .byclick-logo img {
+      position: absolute; top: 50%; left: 50%; width: 156.8%; height: auto; max-width: none;
+      transform: translate(-50%, -50.3%); mix-blend-mode: multiply; display: block;
+    }
+    .byclick-logo-badge {
+      display: inline-flex; align-items: center; background: #ffffff;
+      border-radius: 8px; padding: 6px 12px;
+    }
+    .byclick-logo-badge .byclick-logo { height: 28px; }
+    .byclick-logo-badge .byclick-logo img { mix-blend-mode: normal; }
+    .leaflet-container, .byclick-zone-grid {
+      background-color: #eef2f6;
+      background-image:
+        linear-gradient(to right, rgba(148, 163, 184, 0.16) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(148, 163, 184, 0.16) 1px, transparent 1px);
+      background-size: 28px 28px;
+      font-family: "Red Hat Text", sans-serif;
+    }
+    .byclick-pin-buyer {
+      width: 20px; height: 20px; border-radius: 9999px;
+      background: #005D90; border: 3px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(0, 93, 144, 0.45);
+    }
+    .byclick-pin-store {
+      display: flex; align-items: center; justify-content: center;
+      width: 30px; height: 30px; border-radius: 9999px;
+      background: #A13303; color: #ffffff; border: 2px solid #ffffff;
+      box-shadow: 0 2px 10px rgba(20, 27, 41, 0.35);
+    }
+    @media (max-width: 640px) {
+      .byclick-logo { height: 28px; }
+      .byclick-logo-badge .byclick-logo { height: 24px; }
+    }
+  </style>
 </head>
+<body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
+  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2"></div>
 
-<body>
+  <div class="min-h-screen flex flex-col">
 
-  <!-- =========================================================
-     NAVBAR
-========================================================= -->
+    <!-- Two-Tier Header (Intermediação — Sem Carrinho) -->
+    <header class="sticky top-0 z-30 bg-light-surface border-b border-light-outline-variant">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-3 sm:gap-gutter-md">
+        <div class="flex items-center gap-3 sm:gap-gutter-md flex-1 min-w-0">
+          <a href="../vitrine/" class="flex items-center shrink-0" aria-label="ByClick Início">
+            <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
+          </a>
 
-  <header class="navbar">
-    <div class="container navbar__inner">
+          <button type="button" id="header-geo-btn" class="hidden md:inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface-container-low text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors shrink-0 max-w-[240px]">
+            <span class="material-symbols-outlined text-body-lg text-light-primary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">location_on</span>
+            <span id="header-geo-label" class="truncate">Ativar localização · Angola</span>
+            <span class="material-symbols-outlined text-body-md text-light-on-surface-variant shrink-0" aria-hidden="true">expand_more</span>
+          </button>
 
-      <!-- LOGO -->
-      <a href="../" class="navbar__logo" aria-label="ByClick">
-        <span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span>
-      </a>
+          <form id="topSearchForm" action="../vitrine/" class="hidden sm:flex items-center flex-1 max-w-xl min-w-0">
+            <div class="relative flex-1 flex items-center">
+              <input id="topSearchInput" name="q" type="search" placeholder="Pesquisar na ByClick..." aria-label="Pesquisar na ByClick" class="w-full h-10 pl-gutter-md pr-12 rounded-l border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-0">
+              <button type="submit" aria-label="Pesquisar" class="inline-flex items-center justify-center px-gutter-md h-10 rounded-r bg-light-primary text-light-on-primary hover:bg-brand-terracotta transition-colors">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+              </button>
+            </div>
+          </form>
+        </div>
 
-      <!-- SEARCH -->
-      <div class="navbar__search">
-        <input type="text" id="landingSearch" placeholder="Pesquisar na ByClick...">
+        <div class="flex items-center gap-2 sm:gap-gutter-sm shrink-0">
+          <a href="../vitrine/?favoritos=1" id="header-fav-btn" aria-label="Lista de interesse" title="Ver lista de interesse" class="relative inline-flex items-center gap-1.5 px-2.5 sm:px-gutter-sm h-9 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">favorite</span>
+            <span class="hidden lg:inline">Lista de interesse</span>
+            <span id="fav-count-badge" class="inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary-container text-light-on-primary-container font-mono text-label-sm tabular-nums">0</span>
+          </a>
+
+          <button type="button" id="header-messages-btn" aria-label="Mensagens" title="Mensagens da conta" class="relative inline-flex items-center justify-center w-9 h-9 sm:w-10 sm:h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:border-light-primary transition-colors">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">chat_bubble_outline</span>
+            <span id="header-msg-count" class="hidden absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
+          </button>
+
+          <a href="../login/" id="btnLogin" class="hidden md:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap">
+            Entrar
+          </a>
+          <a href="../cadastro/" id="btnCadastro" class="hidden sm:inline-flex items-center justify-center px-gutter-md py-gutter-xs min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap">
+            Criar conta
+          </a>
+          <a href="#" id="btnPainel" style="display:none;" class="inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 min-h-10 rounded-full border border-light-outline-variant bg-light-surface hover:border-light-primary transition-colors whitespace-nowrap">
+            <span id="headerUserInitials" class="w-7 h-7 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm flex items-center justify-center">U</span>
+            <span class="hidden sm:inline font-label text-label-md text-light-on-surface">Minha conta</span>
+          </a>
+
+          <button type="button" id="btnMobileMenu" aria-label="Abrir menu" aria-expanded="false" aria-controls="mobileMenu" class="sm:hidden inline-flex items-center justify-center w-9 h-9 rounded border border-light-outline-variant bg-light-surface text-light-on-surface">
+            <span class="material-symbols-outlined text-title-lg" id="mobileMenuIcon" aria-hidden="true">menu</span>
+          </button>
+        </div>
       </div>
 
-      <!-- LINKS -->
-      <nav class="navbar__links">
-        <a href="../vitrine/">Vitrine</a>
-        <a href="../vitrine/?tipo=servico">Serviços</a>
-        <a href="../ajuda/">Ajuda</a>
+      <!-- Mobile Drawer -->
+      <div id="mobileMenu" class="hidden sm:hidden border-t border-light-outline-variant bg-light-surface px-4 py-3 flex flex-col gap-3">
+        <form id="mobileSearchForm" action="../vitrine/" class="flex items-center">
+          <input id="mobileSearchInput" name="q" type="search" placeholder="Pesquisar na ByClick..." class="flex-1 h-10 px-3 rounded-l border border-light-outline-variant bg-light-surface-container-low font-body text-body-md">
+          <button type="submit" aria-label="Pesquisar" class="inline-flex items-center justify-center px-3 h-10 rounded-r bg-light-primary text-light-on-primary">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">search</span>
+          </button>
+        </form>
+        <button type="button" id="mobile-geo-btn" class="inline-flex items-center gap-2 px-3 py-2 rounded border border-light-outline-variant bg-light-surface-container-low font-label text-label-md text-light-primary text-left">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">my_location</span>
+          <span id="mobile-geo-label">Ativar localização em tempo real</span>
+        </button>
+        <div id="mobileAuthRow" class="flex items-center gap-2">
+          <a href="../login/" id="mobileBtnLogin" class="flex-1 text-center py-2 rounded border border-light-outline-variant font-label text-label-md">Entrar</a>
+          <a href="../cadastro/" id="mobileBtnCadastro" class="flex-1 text-center py-2 rounded bg-light-primary text-light-on-primary font-label text-label-md">Criar conta</a>
+        </div>
+      </div>
+
+      <!-- Sub-Navigation Categories -->
+      <nav aria-label="Categorias da plataforma" class="border-t border-light-outline-variant bg-light-surface">
+        <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 h-11 flex items-center justify-between gap-gutter-lg overflow-x-auto">
+          <div class="flex items-center gap-5 sm:gap-gutter-lg shrink-0">
+            <a href="../vitrine/" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface hover:text-light-primary whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">storefront</span>
+              <span>Vitrine</span>
+            </a>
+            <a href="../vitrine/?tipo=produto" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg" aria-hidden="true">shopping_bag</span>
+              <span>Produtos</span>
+            </a>
+            <a href="../vitrine/?tipo=servico" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg text-light-tertiary" aria-hidden="true">handyman</span>
+              <span>Serviços</span>
+            </a>
+            <a href="../imoveis/" class="inline-flex items-center gap-1.5 font-label text-label-md text-light-on-surface-variant hover:text-light-on-surface whitespace-nowrap">
+              <span class="material-symbols-outlined text-body-lg text-accent-ochre" aria-hidden="true">home_work</span>
+              <span>Imóveis</span>
+            </a>
+          </div>
+          <span id="subnav-store-status" class="hidden md:inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface-variant whitespace-nowrap">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">verified</span>
+            <span id="subnav-store-status-text">Perfil da loja na ByClick</span>
+          </span>
+        </div>
       </nav>
+    </header>
 
-      <!-- BOTÕES -->
-      <div class="navbar__cta">
-        <a href="../carrinho/" class="btn btn-ghost btn-sm" aria-label="Carrinho">
-          <i class="fa-solid fa-bag-shopping"></i>
-        </a>
-        <a href="../cadastro/" class="btn btn-ghost btn-sm" id="btnCadastro">Cadastrar</a>
-        <a href="../login/" class="btn btn-primary btn-sm" id="btnLogin">Login</a>
-        <a href="#" class="btn btn-primary btn-sm" id="btnPainel" style="display:none;">Meu Painel</a>
-      </div>
+    <main class="flex-1 py-gutter-lg">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8">
 
-    </div>
-  </header>
-
-  <section class="container" style="padding: 120px 0 60px; min-height: 40vh;">
-    <div style="background: white; padding: 40px; border-radius: 12px; box-shadow: var(--shadow-sm); text-align: center;">
-      <div style="width: 80px; height: 80px; background: var(--sand); border-radius: 50%; margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; font-size: 2rem; color: var(--ink-soft);">
-        <i class="fa-solid fa-store"></i>
-      </div>
-      <h2 id="lojaNome" style="color: var(--terra); margin-bottom: 0.5rem;">Loja do Vendedor</h2>
-      <p id="lojaLocalizacao" style="color: var(--text-light); margin-bottom: 2rem;">Localização Indisponível</p>
-
-      <h3 style="margin-bottom: 1.5rem; text-align: left;">Produtos e Serviços desta loja</h3>
-      
-      <div id="lojaProdutosGrid" class="products__grid">
-        <!-- Produtos injetados aqui -->
-        <p style="color: var(--text-light);">A carregar produtos...</p>
-      </div>
-    </div>
-  </section>
-
-<!-- =========================================================
-     FOOTER
-========================================================= -->
-  <footer class="footer">
-    <div class="container">
-      <div class="footer__grid">
-
-        <!-- BRAND -->
-        <div class="footer__brand">
-          <div class="footer__logo">
-            <span class="byclick-logo-badge"><span class="byclick-logo"><img src="/assets/aistudio/ByClick__7c1cb7b3.png" alt="ByClick"></span></span>
-          </div>
-          <p>
-            Plataforma digital moderna para compra,
-            venda e contratação de serviços em Angola.
-          </p>
-
-          <!-- REDES -->
-          <div class="footer__social">
-            <a href="#"><i class="fa-brands fa-facebook-f"></i></a>
-            <a href="#"><i class="fa-brands fa-instagram"></i></a>
-            <a href="#"><i class="fa-brands fa-linkedin-in"></i></a>
-          </div>
-        </div>
-
-        <!-- EMPRESA -->
-        <div class="footer__col">
-          <h4>Empresa</h4>
-          <ul>
-            <li><a href="../sobre-nos/">Sobre Nós</a></li>
-            <li><a href="../como-funciona/">Como Funciona</a></li>
-            <li><a href="../seguranca/">Segurança</a></li>
-            <li><a href="../termos/">Termos de Serviço</a></li>
-          </ul>
-        </div>
-
-        <!-- APOIO -->
-        <div class="footer__col">
-          <h4>Apoio</h4>
-          <ul>
-            <li><a href="../ajuda/">Ajuda</a></li>
-            <li><a href="../denunciar/">Denunciar</a></li>
-            <li><a href="../ajuda/">FAQ</a></li>
-          </ul>
-        </div>
-
-        <!-- CONTACTOS -->
-        <div class="footer__col">
-          <h4>Contactos</h4>
-          <div class="footer__contact-item"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;flex-shrink:0"><path d="M22 16.9v3a2 2 0 01-2.2 2A19.8 19.8 0 012 4.2 2 2 0 014 2h3a2 2 0 012 1.7l.5 3a2 2 0 01-.6 1.7L7.6 9.7a16 16 0 006.7 6.7l1.3-1.3a2 2 0 011.7-.6l3 .5a2 2 0 011.7 1.9z"/></svg> +244 928 144 032</div>
-          <div class="footer__contact-item"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;flex-shrink:0"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 7L2 7"/></svg> contacto@byclick.com</div>
-          <div class="footer__contact-item"><svg aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-3px;flex-shrink:0"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1116 0z"/><circle cx="12" cy="10" r="2.5"/></svg> Luanda, Angola</div>
-          <a href="#" class="footer__whatsapp">
-            <i class="fa-brands fa-whatsapp"></i> Conversar no WhatsApp
+        <!-- Loading / Error State -->
+        <div id="store-state-card" class="rounded-lg border border-light-outline-variant bg-light-surface p-gutter-xl text-center flex flex-col items-center gap-3">
+          <span class="material-symbols-outlined text-display-lg-mobile text-light-primary" aria-hidden="true">storefront</span>
+          <p id="store-state-msg" class="font-body text-body-md text-light-on-surface-variant">A carregar perfil da loja...</p>
+          <a id="store-state-back" href="../vitrine/" class="hidden inline-flex items-center gap-1.5 px-gutter-md h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
+            <span>Voltar à Vitrine</span>
           </a>
         </div>
 
-      </div>
+        <!-- Main Store Profile Card -->
+        <div id="store-main-card" class="hidden rounded-lg border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl flex flex-col gap-gutter-xl">
 
-      <!-- FOOTER BOTTOM -->
-      <div class="footer__bottom">
-        <p>© 2026 ByClick — Todos os direitos reservados.</p>
-      </div>
+          <!-- Store Header Banner (Centered Icon + Name + Location + Actions) -->
+          <section class="flex flex-col items-center text-center gap-gutter-sm pb-gutter-lg border-b border-light-outline-variant">
+            <div id="store-avatar-wrap" class="w-20 h-20 rounded-full bg-light-surface-container border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant overflow-hidden shrink-0">
+              <span id="store-avatar-icon" class="material-symbols-outlined text-display-lg-mobile text-light-on-surface-variant" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">storefront</span>
+              <img id="store-avatar-img" src="" alt="Logótipo da loja" class="hidden w-full h-full object-cover">
+            </div>
 
+            <div class="flex flex-col items-center gap-1 max-w-2xl">
+              <div class="inline-flex items-center gap-1.5 flex-wrap justify-center">
+                <h1 id="lojaNome" class="font-headline text-headline-lg-mobile md:text-headline-md text-light-primary">
+                  Loja ByClick
+                </h1>
+                <span id="store-verified-icon" class="hidden material-symbols-outlined text-title-md text-light-tertiary" style="font-variation-settings: 'FILL' 1;" title="Conta verificada pela ByClick" aria-label="Conta verificada">verified</span>
+              </div>
+              <p id="lojaLocalizacao" class="font-body text-body-md text-light-on-surface-variant">
+                Angola
+              </p>
+              <p id="lojaDescricao" class="hidden font-body text-body-sm text-light-on-surface-variant max-w-prose pt-0.5"></p>
+            </div>
+
+            <!-- Store Meta Pills -->
+            <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
+              <span id="store-hours-pill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-success-container text-on-success-container font-label text-label-sm">
+                <span class="w-2 h-2 rounded-full bg-success" aria-hidden="true"></span>
+                <span id="store-hours-text">Aberta agora • 08h–20h</span>
+              </span>
+              <span id="store-rating-pill" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-mono text-label-sm text-light-on-surface tabular-nums">
+                4.8 ★ (0 avaliações)
+              </span>
+              <span id="store-type-pill" class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-light-surface-container-low border border-light-outline-variant font-label text-label-sm text-light-on-surface-variant">
+                Loja Física
+              </span>
+            </div>
+
+            <!-- Intermediary Actions -->
+            <div class="flex flex-wrap items-center justify-center gap-gutter-sm pt-gutter-xs">
+              <a id="btn-whatsapp-store" href="#" target="_blank" rel="noopener noreferrer" class="hidden inline-flex items-center gap-1.5 h-10 px-gutter-md rounded bg-success text-on-success font-label text-label-md hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">call</span>
+                <span>WhatsApp</span>
+              </a>
+              <button type="button" id="btn-chat-store" class="inline-flex items-center gap-1.5 h-10 px-gutter-md rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
+                <span>Conversar com a loja</span>
+              </button>
+              <a id="btn-jump-route" href="#store-location" class="hidden inline-flex items-center gap-1.5 h-10 px-gutter-md rounded border border-light-outline-variant bg-light-surface text-light-primary font-label text-label-md hover:border-light-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">near_me</span>
+                <span>Traçar rota</span>
+              </a>
+            </div>
+          </section>
+
+          <!-- Produtos, Serviços e Imóveis desta loja -->
+          <section class="flex flex-col gap-gutter-md">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-gutter-sm">
+              <h2 id="store-catalog-heading" class="font-headline text-title-lg text-light-on-surface">
+                Produtos e Serviços desta loja
+              </h2>
+
+              <div class="flex flex-wrap items-center gap-gutter-sm">
+                <!-- Filter Tabs -->
+                <div id="store-filter-tabs" class="inline-flex flex-wrap rounded border border-light-outline-variant bg-light-surface-container-low p-0.5" role="group" aria-label="Filtrar anúncios da loja">
+                  <button type="button" data-filter="all" class="store-filter-btn px-3 py-1.5 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary transition-colors">Todos (0)</button>
+                  <button type="button" data-filter="produto" class="store-filter-btn px-3 py-1.5 rounded-sm font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors">Produtos (0)</button>
+                  <button type="button" data-filter="servico" class="store-filter-btn px-3 py-1.5 rounded-sm font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors">Serviços (0)</button>
+                  <button type="button" data-filter="imovel" class="store-filter-btn hidden px-3 py-1.5 rounded-sm font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors">Imóveis (0)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4-Column Catalog Grid -->
+            <div id="lojaProdutosGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md items-stretch"></div>
+
+            <div id="store-empty-catalog" class="hidden rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-xl text-center font-body text-body-md text-light-on-surface-variant">
+              Nenhum anúncio encontrado nesta categoria.
+            </div>
+          </section>
+
+          <!-- Store Physical Location / Individual Privacy Strip -->
+          <section id="store-location" class="pt-gutter-lg border-t border-light-outline-variant grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-center">
+            <div class="lg:col-span-5 flex flex-col gap-gutter-sm">
+              <h2 id="store-loc-heading" class="font-headline text-title-lg text-light-on-surface">Localização Física da Loja</h2>
+              <p id="store-loc-address" class="font-body text-body-md text-light-on-surface-variant">
+                —
+              </p>
+
+              <!-- Multi-branch selector (only for companies with >1 branch) -->
+              <div id="store-branch-picker" class="hidden flex flex-col gap-1 pt-1">
+                <label for="store-branch-select" class="font-label text-label-sm text-light-on-surface">Filial selecionada</label>
+                <select id="store-branch-select" class="h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-0"></select>
+              </div>
+
+              <div class="flex flex-col gap-1.5 pt-gutter-xs">
+                <span class="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface">
+                  <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">schedule</span>
+                  <span id="store-loc-hours">Segunda a Sábado: 08h00 – 20h00</span>
+                </span>
+                <span id="store-loc-org-row" class="inline-flex items-center gap-1.5 font-body text-body-sm text-light-on-surface">
+                  <span class="material-symbols-outlined text-body-md text-light-tertiary" aria-hidden="true">apartment</span>
+                  <span id="store-loc-org-text">Empresa verificada na ByClick</span>
+                </span>
+              </div>
+
+              <!-- Route Action & Mode Controls (Company stores only) -->
+              <div id="store-route-actions" class="hidden flex flex-col gap-2 pt-gutter-xs">
+                <div class="flex flex-wrap items-center gap-2">
+                  <button type="button" id="trace-store-route" class="inline-flex items-center gap-1.5 h-10 px-gutter-md rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
+                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">near_me</span>
+                    <span>Traçar rota até à loja</span>
+                  </button>
+                  <div class="inline-flex rounded border border-light-outline-variant bg-light-surface-container-low p-0.5" role="group" aria-label="Modo de deslocação">
+                    <button type="button" id="btn-route-driving" class="px-2.5 py-1.5 rounded-sm font-label text-label-sm bg-light-primary text-light-on-primary transition-colors">Carro</button>
+                    <button type="button" id="btn-route-walking" class="px-2.5 py-1.5 rounded-sm font-label text-label-sm text-light-on-surface-variant hover:text-light-on-surface transition-colors">A pé</button>
+                  </div>
+                </div>
+                <p id="store-route-summary" class="hidden font-mono text-label-sm text-light-on-surface bg-light-surface-container-low border border-light-outline-variant rounded px-3 py-2"></p>
+              </div>
+
+              <!-- Individual Privacy CTA -->
+              <button type="button" id="btn-privacy-chat" class="hidden w-fit mt-gutter-xs inline-flex items-center gap-1.5 h-10 px-gutter-md rounded bg-light-secondary text-light-on-secondary font-label text-label-md hover:opacity-90 transition-opacity">
+                <span class="material-symbols-outlined text-body-lg" aria-hidden="true">chat</span>
+                <span>Combinar entrega ou ponto no chat</span>
+              </button>
+            </div>
+
+            <!-- Interactive Map (Enterprise stores) -->
+            <div id="storeMapWrapper" class="hidden lg:col-span-7 relative rounded-md border border-light-outline-variant overflow-hidden h-[240px] bg-light-surface-container">
+              <div id="storeMap" class="w-full h-full z-0"></div>
+              <div id="store-map-pill" class="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-md border border-light-outline-variant bg-light-surface/95 px-3 py-1.5 shadow flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">storefront</span>
+                <span id="store-map-pill-text" class="font-label text-label-sm text-light-on-surface whitespace-nowrap">Loja ByClick</span>
+              </div>
+            </div>
+
+            <!-- Privacy Zone Notice (Individual sellers) -->
+            <div id="privacyLocationNotice" class="hidden lg:col-span-7 rounded-md border border-light-outline-variant overflow-hidden flex-col bg-light-surface-container-low">
+              <div class="relative min-h-[150px] byclick-zone-grid flex items-center justify-center p-gutter-md">
+                <div class="w-36 h-36 rounded-full border-2 border-light-primary bg-light-primary/15 flex items-center justify-center p-2 text-center">
+                  <span id="coverage-zone-label" class="px-2.5 py-1 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface shadow">Luanda</span>
+                </div>
+                <span class="absolute bottom-3 right-3 px-2.5 py-0.5 rounded bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface">Angola</span>
+              </div>
+              <div class="border-t border-light-outline-variant bg-light-surface p-gutter-md flex items-start gap-gutter-sm">
+                <span class="w-9 h-9 rounded-full bg-light-primary-container text-light-primary flex items-center justify-center shrink-0">
+                  <span class="material-symbols-outlined text-title-md" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">verified_user</span>
+                </span>
+                <div class="flex flex-col gap-0.5">
+                  <h3 class="font-headline text-label-lg text-light-on-surface">Privacidade de Anunciante Particular</h3>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">
+                    A morada residencial não é exposta publicamente. Combine entrega ao domicílio ou ponto público de encontro através do chat interno ou WhatsApp.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <!-- Footer (Intermediação ByClick) -->
+    <footer class="bg-dark-surface-container-lowest text-dark-on-surface border-t border-dark-outline-variant py-10 sm:py-12">
+      <div class="max-w-[1280px] mx-auto px-4 sm:px-6 lg:px-8 flex flex-col gap-8 lg:gap-gutter-xl">
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-8 lg:gap-gutter-xl">
+          <div class="sm:col-span-2 lg:col-span-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="byclick-logo-badge"><span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span></span>
+            </div>
+            <p class="font-body text-body-md text-dark-on-surface-variant max-w-prose">
+              Plataforma de intermediação e descoberta local em Angola. Aproximamos clientes, vendedores e lojas verificadas perto de si.
+            </p>
+            <div class="flex flex-col gap-gutter-xs">
+              <a href="tel:928144032" class="inline-flex items-center gap-gutter-xs font-mono text-mono-md text-dark-on-surface hover:text-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">call</span>
+                <span>928144032</span>
+              </a>
+              <a href="mailto:contacto@byclick.com" class="inline-flex items-center gap-gutter-xs font-body text-body-md text-dark-on-surface hover:text-dark-primary transition-colors">
+                <span class="material-symbols-outlined text-body-lg text-dark-primary" aria-hidden="true">mail</span>
+                <span>contacto@byclick.com</span>
+              </a>
+            </div>
+          </div>
+
+          <div class="lg:col-span-3 lg:col-start-7 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Plataforma</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../sobre-nos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Sobre Nós</a></li>
+              <li><a href="../como-funciona/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Como Funciona</a></li>
+              <li><a href="../seguranca/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Segurança</a></li>
+              <li><a href="../termos/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Termos de Intermediação</a></li>
+            </ul>
+          </div>
+
+          <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <h3 class="font-headline text-title-md text-dark-on-surface">Apoio</h3>
+            <ul class="flex flex-col gap-gutter-xs">
+              <li><a href="../ajuda/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Ajuda</a></li>
+              <li><a href="../denunciar/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Denunciar loja</a></li>
+              <li><a href="../ajuda/" class="font-body text-body-md text-dark-on-surface-variant hover:text-dark-on-surface transition-colors">Perguntas Frequentes</a></li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="pt-gutter-lg border-t border-dark-outline-variant flex flex-col sm:flex-row items-center justify-between gap-gutter-sm text-center sm:text-left">
+          <p class="font-body text-body-sm text-dark-on-surface-variant">© 2026 ByClick — Todos os direitos reservados.</p>
+          <div class="flex flex-wrap items-center justify-center gap-5 sm:gap-gutter-lg">
+            <a href="../vitrine/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Vitrine</a>
+            <a href="../vitrine/?tipo=produto" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Catálogo</a>
+            <a href="../imoveis/" class="font-label text-label-md text-dark-on-surface-variant hover:text-dark-on-surface">Imóveis</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Store Chat Modal -->
+  <div id="store-chat-modal" class="hidden fixed inset-0 z-50 bg-light-secondary/50 items-center justify-center p-gutter-md" role="dialog" aria-modal="true" aria-labelledby="chat-modal-title">
+    <div class="w-full max-w-md rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md shadow-lg">
+      <div class="flex items-center justify-between gap-gutter-sm">
+        <h3 id="chat-modal-title" class="font-headline text-title-lg text-light-on-surface">Conversar com a loja</h3>
+        <button type="button" id="close-chat-modal" aria-label="Fechar" class="w-8 h-8 rounded-full border border-light-outline-variant flex items-center justify-center text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="store-chat-form" class="flex flex-col gap-gutter-sm">
+        <p class="font-body text-body-sm text-light-on-surface-variant">
+          Envie uma mensagem direta para combinar entrega, recolha na loja, horários ou esclarecer dúvidas.
+        </p>
+        <div id="store-chat-guest-fields" class="hidden flex flex-col gap-2">
+          <input id="store-chat-phone" type="tel" placeholder="O seu contacto telefónico (+244...)" class="w-full h-10 px-3 rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-0">
+        </div>
+        <textarea id="store-chat-message" rows="3" required placeholder="Escreva a sua mensagem para a loja..." class="w-full p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low font-body text-body-md focus:border-light-primary focus:ring-0"></textarea>
+        <button type="submit" id="send-chat-btn" class="w-full min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
+          Enviar mensagem na ByClick
+        </button>
+      </form>
+      <div id="chat-feedback" class="hidden rounded border border-success bg-success-container text-on-success-container p-gutter-sm font-body text-body-sm"></div>
     </div>
-  </footer>
+  </div>
 
-  <script src="../js/api.js"></script>
-  <script src="../js/loja.js"></script>
+  <script src="../vendor/leaflet/leaflet.js"></script>
+  <script src="../js/api.js?v=20261213b"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/loja.js?v=20261213b"></script>
 </body>
 </html>

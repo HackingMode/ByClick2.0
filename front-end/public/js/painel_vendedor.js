@@ -28,6 +28,9 @@ const state = {
   empresaCreateMapObj: null,
   empresaCreateReverseSeq: 0,
   autoOpenedCriarEmpresa: false,
+  mensagensWorkspace: null,
+  chatLoadedOnce: false,
+  autoOpenedMensagens: false,
   chartDays: 9,
   autoRefreshTimer: null,
 };
@@ -211,11 +214,16 @@ function switchView(viewName) {
     solicitacoes: getAreaConfig(state.area).navSolicitacoes,
     agenda: 'Agenda de Serviços',
     avaliacoes: 'Avaliações',
-    mensagens: 'Mensagens e Notificações',
+    mensagens: 'Mensagens',
+    notificacoes: 'Notificações',
     verificacao: 'Verificação e Destaque',
   };
   const titleEl = document.getElementById('topbarSectionTitle');
   if (titleEl) titleEl.textContent = titles[viewName] || 'Painel do Anunciante';
+
+  if (viewName === 'mensagens' && state.mensagensWorkspace) {
+    state.mensagensWorkspace.load();
+  }
 
   closeMobileSidebar();
 }
@@ -343,10 +351,39 @@ async function carregarDadosPainel() {
   atualizarDataCabecalho();
 
   const params = new URLSearchParams(window.location.search);
+  const paramConvId = params.get('conversa_id') ? Number(params.get('conversa_id')) : null;
+
+  if (!state.mensagensWorkspace && window.ByClickMensagens) {
+    state.mensagensWorkspace = window.ByClickMensagens.createWorkspace({
+      containerId: 'vendedorMensagensWorkspace',
+      modo: 'vendedor',
+      initialConvId: paramConvId,
+      notificationsAction: {
+        label: 'Ver notificações',
+        onClick: () => switchView('notificacoes'),
+      },
+      onUnreadChange: (unread) => {
+        document.querySelectorAll('[data-msg-count]').forEach((el) => {
+          el.textContent = String(unread);
+        });
+      },
+    });
+  }
+
+  const chatWrapEl = document.getElementById('vendedorMensagensWorkspace');
+  const userTypingInChat = chatWrapEl && chatWrapEl.contains(document.activeElement) && document.activeElement?.tagName === 'INPUT';
+  if (state.mensagensWorkspace && (!state.chatLoadedOnce || (state.activeView !== 'mensagens' && !userTypingInChat))) {
+    state.chatLoadedOnce = true;
+    await state.mensagensWorkspace.load(paramConvId ? { selectConvId: paramConvId } : {});
+  }
+
   if (params.get('criar_empresa') === '1' && !state.autoOpenedCriarEmpresa) {
     state.autoOpenedCriarEmpresa = true;
     switchView('empresa');
     abrirModalCriarEmpresa();
+  } else if ((params.get('view') === 'mensagens' || paramConvId) && !state.autoOpenedMensagens) {
+    state.autoOpenedMensagens = true;
+    switchView('mensagens');
   }
 }
 
@@ -1355,6 +1392,31 @@ function selecionarTipoModal(tipo) {
   }
 }
 
+function syncProdutoAcquisitionUI() {
+  const entregaCheck = document.getElementById('prodEntregaDisponivel');
+  const entregaDetails = document.getElementById('prodEntregaDetails');
+  const gratuitaCheck = document.getElementById('prodEntregaGratuita');
+  const taxaInput = document.getElementById('prodTaxaEntrega');
+  const recolhaCheck = document.getElementById('prodRecolhaDisponivel');
+  const recolhaDetails = document.getElementById('prodRecolhaDetails');
+
+  if (entregaDetails) {
+    const showEntrega = Boolean(entregaCheck?.checked);
+    entregaDetails.classList.toggle('hidden', !showEntrega);
+    entregaDetails.classList.toggle('flex', showEntrega);
+  }
+  if (taxaInput) {
+    const isFree = Boolean(gratuitaCheck?.checked);
+    taxaInput.disabled = isFree || !entregaCheck?.checked;
+    if (isFree) taxaInput.value = '0';
+  }
+  if (recolhaDetails) {
+    const showRecolha = Boolean(recolhaCheck?.checked);
+    recolhaDetails.classList.toggle('hidden', !showRecolha);
+    recolhaDetails.classList.toggle('flex', showRecolha);
+  }
+}
+
 function abrirModalNovoAnuncio(tipoPreferido = null) {
   let tipo = tipoPreferido;
   if (!tipo && state.activeView === 'anuncios' && state.adFilter !== 'todos') {
@@ -1363,6 +1425,11 @@ function abrirModalNovoAnuncio(tipoPreferido = null) {
   if (!tipo) {
     tipo = getAreaConfig(state.area).defaultModalTipo;
   }
+  const recolhaCheck = document.getElementById('prodRecolhaDisponivel');
+  if (recolhaCheck && !document.getElementById('prodEntregaDisponivel')?.checked) {
+    recolhaCheck.checked = true;
+  }
+  syncProdutoAcquisitionUI();
   abrirModal('modalNovoAnuncio');
   selecionarTipoModal(tipo);
 }
@@ -1634,6 +1701,28 @@ async function submeterAnuncioAtual() {
   if (tipo === 'produto') {
     const form = document.getElementById('formAddProduto');
     if (!form.reportValidity()) return;
+
+    const entregaDisponivel = Boolean(document.getElementById('prodEntregaDisponivel')?.checked);
+    const entregaGratuita = Boolean(document.getElementById('prodEntregaGratuita')?.checked);
+    const taxaRaw = document.getElementById('prodTaxaEntrega')?.value?.trim();
+    const taxaEntrega = entregaDisponivel
+      ? (entregaGratuita ? 0 : (taxaRaw ? Number(taxaRaw) : null))
+      : null;
+    const zonasEntrega = document.getElementById('prodZonasEntrega')?.value?.trim() || null;
+    const aceitaEstafeta = Boolean(document.getElementById('prodAceitaEstafeta')?.checked);
+    const recolhaDisponivel = Boolean(document.getElementById('prodRecolhaDisponivel')?.checked);
+    const zonaPreferencial = document.getElementById('prodZonaPreferencial')?.value?.trim() || null;
+    const pontoEncontroFixo = document.getElementById('prodPontoEncontroFixo')?.value?.trim() || null;
+
+    if (!entregaDisponivel && !recolhaDisponivel) {
+      showToast('Selecione pelo menos uma modalidade: entrega ao domicílio ou recolha.', 'error');
+      return;
+    }
+    if (entregaDisponivel && !entregaGratuita && taxaEntrega !== null && taxaEntrega <= 0) {
+      showToast('Indique uma taxa de entrega positiva ou marque "Entrega gratuita".', 'error');
+      return;
+    }
+
     btn.disabled = true;
     btn.textContent = 'A publicar...';
     try {
@@ -1643,12 +1732,25 @@ async function submeterAnuncioAtual() {
         descricao: String(fd.get('descricao') || '').trim(),
         preco: Number(fd.get('preco')),
         stock: Number(fd.get('estoque') || 1),
+        condicao: document.getElementById('prodCondicao')?.value || 'novo',
+        estado_disponibilidade: document.getElementById('prodEstadoDisp')?.value || 'disponivel',
+        entrega_disponivel: entregaDisponivel,
+        entrega_gratuita: entregaGratuita,
+        taxa_entrega: taxaEntrega,
+        zonas_entrega: zonasEntrega,
+        aceita_estafeta: aceitaEstafeta,
+        recolha_disponivel: recolhaDisponivel,
+        zona_preferencial: zonaPreferencial,
+        ponto_encontro_fixo: pontoEncontroFixo,
       };
       const img = await fileInputToBase64('imgProduto');
       if (img) payload.imagem = img;
       await apiCall('POST', '/produtos/', payload);
       showToast('Produto publicado com sucesso!', 'success');
       form.reset();
+      const recEl = document.getElementById('prodRecolhaDisponivel');
+      if (recEl) recEl.checked = true;
+      syncProdutoAcquisitionUI();
       resetImagePreview('prodImgPreview', 'prodImgIcon');
       fecharModal('modalNovoAnuncio');
       await carregarDadosPainel();
@@ -1997,7 +2099,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btn.addEventListener('click', () => switchView(btn.dataset.navView));
   });
 
-  document.getElementById('btnTopNotif')?.addEventListener('click', () => switchView('mensagens'));
+  document.getElementById('btnTopNotif')?.addEventListener('click', () => switchView('notificacoes'));
   document.getElementById('btnSidebarCriarAnuncio')?.addEventListener('click', () => abrirModalNovoAnuncio());
   document.getElementById('btnHeroNovoAnuncio')?.addEventListener('click', () => abrirModalNovoAnuncio());
   document.getElementById('btnHeroCriarEmpresa')?.addEventListener('click', () => {
@@ -2018,6 +2120,11 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnEditarLojaModal')?.addEventListener('click', () => abrirModal('modalEditarLoja'));
   document.getElementById('btnSalvarLoja')?.addEventListener('click', submeterEdicaoLoja);
   document.getElementById('btnSubmeterNovoAnuncio')?.addEventListener('click', submeterAnuncioAtual);
+
+  ['prodEntregaDisponivel', 'prodEntregaGratuita', 'prodRecolhaDisponivel'].forEach(id => {
+    document.getElementById(id)?.addEventListener('change', syncProdutoAcquisitionUI);
+  });
+  syncProdutoAcquisitionUI();
 
   document.querySelectorAll('.serv-cobertura-tab').forEach(btn => {
     btn.addEventListener('click', () => selecionarModoCoberturaServico(btn.dataset.servCobertura));

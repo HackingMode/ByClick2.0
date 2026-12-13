@@ -505,12 +505,17 @@
           </div>
         </div>
 
-        <!-- ==================== VIEW: MENSAGENS & NOTIFICAÇÕES ==================== -->
+        <!-- ==================== VIEW: MINHAS MENSAGENS ==================== -->
         <div id="view-mensagens" class="view-section hidden flex-col gap-gutter-lg">
+          <div id="compradorMensagensWorkspace"></div>
+        </div>
+
+        <!-- ==================== VIEW: NOTIFICAÇÕES ==================== -->
+        <div id="view-notificacoes" class="view-section hidden flex-col gap-gutter-lg">
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-sm">
             <div>
-              <h1 id="mensagensViewTitle" class="font-headline text-headline-md text-light-on-surface">Mensagens e Notificações</h1>
-              <p class="font-body text-body-md text-light-on-surface-variant">Atualizações dos seus pedidos, agendamentos e contactos com lojas.</p>
+              <h1 id="notificacoesViewTitle" class="font-headline text-headline-md text-light-on-surface">Notificações</h1>
+              <p class="font-body text-body-md text-light-on-surface-variant">Atualizações dos seus pedidos, agendamentos e alertas da sua conta.</p>
             </div>
           </div>
 
@@ -738,8 +743,9 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="../../js/api.js?v=20261212b"></script>
+  <script src="../../js/api.js?v=20261213a"></script>
   <script src="../../js/toast.js"></script>
-  <script src="../../js/painel_comprador.js?v=20261212b"></script>
+  <script src="../../js/mensagens_workspace.js?v=20261213a"></script>
+  <script src="../../js/painel_comprador.js?v=20261213a"></script>
 </body>
 </html>

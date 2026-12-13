@@ -1075,3 +1075,52 @@ async function listarPropostasImovel(imovelId) {
     return respostaErro(error);
   }
 }
+
+async function listarConversasMensagens(modo = null, empresaId = null) {
+  try {
+    const params = new URLSearchParams();
+    if (modo) params.set('modo', modo);
+    if (empresaId) params.set('empresa_id', String(empresaId));
+    const qs = params.toString();
+    return await apiCall('GET', `/mensagens/conversas${qs ? `?${qs}` : ''}`);
+  } catch (error) {
+    return { conversas: [], total_nao_lidas: 0, error: error?.message };
+  }
+}
+
+async function obterConversaMensagens(conversaId, modo = null) {
+  try {
+    const qs = modo ? `?modo=${encodeURIComponent(modo)}` : '';
+    return await apiCall('GET', `/mensagens/conversas/${Number(conversaId)}${qs}`);
+  } catch (error) {
+    return respostaErro(error);
+  }
+}
+
+async function iniciarConversaMensagens(dados) {
+  try {
+    return await apiCall('POST', '/mensagens/conversas', dados);
+  } catch (error) {
+    return respostaErro(error);
+  }
+}
+
+async function enviarMensagemChat(conversaId, texto, modo = null) {
+  try {
+    return await apiCall('POST', `/mensagens/conversas/${Number(conversaId)}/mensagens`, {
+      texto,
+      modo,
+    });
+  } catch (error) {
+    return respostaErro(error);
+  }
+}
+
+async function marcarConversaLida(conversaId, modo = null) {
+  try {
+    return await apiCall('PUT', `/mensagens/conversas/${Number(conversaId)}/ler`, { modo });
+  } catch (error) {
+    return respostaErro(error);
+  }
+}
+

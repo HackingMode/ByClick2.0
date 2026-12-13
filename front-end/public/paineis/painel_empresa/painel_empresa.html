@@ -124,12 +124,15 @@
               <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">chat</span>
               <span class="truncate">Mensagens</span>
             </span>
-            <span data-notif-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
+            <span data-msg-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
           </button>
 
-          <button type="button" data-nav-view="notificacoes" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
-            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">notifications</span>
-            <span class="truncate">Notificações</span>
+          <button type="button" data-nav-view="notificacoes" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">notifications</span>
+              <span class="truncate">Notificações</span>
+            </span>
+            <span data-notif-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-tertiary text-dark-on-tertiary font-mono text-label-sm tabular-nums">0</span>
           </button>
 
           <button type="button" data-nav-view="perfil" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
@@ -607,12 +610,17 @@
           </div>
         </section>
 
-        <!-- ==================== VIEW: MENSAGENS E NOTIFICAÇÕES ==================== -->
+        <!-- ==================== VIEW: MENSAGENS ==================== -->
         <section id="view-mensagens" class="view-section hidden flex-col gap-gutter-lg">
+          <div id="empresaMensagensWorkspace"></div>
+        </section>
+
+        <!-- ==================== VIEW: NOTIFICAÇÕES ==================== -->
+        <section id="view-notificacoes" class="view-section hidden flex-col gap-gutter-lg">
           <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex flex-wrap items-center justify-between gap-gutter-md">
               <div>
-                <h1 class="font-headline text-headline-md text-light-on-surface">Mensagens e Notificações</h1>
+                <h1 class="font-headline text-headline-md text-light-on-surface">Notificações da Empresa</h1>
                 <p class="font-body text-body-md text-light-on-surface-variant">Alertas de encomendas, propostas e comunicados da plataforma para a sua empresa.</p>
               </div>
               <button type="button" id="btnRefreshMensagens" class="inline-flex items-center gap-1 px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary">
@@ -747,6 +755,78 @@
               <span class="font-body text-body-sm text-light-on-surface-variant">Preço opcional por filial</span>
             </div>
             <div id="prodLojasStockList" class="flex flex-col gap-2"></div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="prodCondicao" class="font-label text-label-md text-light-on-surface">Condição do Produto *</label>
+              <select id="prodCondicao" name="condicao" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md bg-light-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="novo">Novo</option>
+                <option value="usado">Usado</option>
+              </select>
+            </div>
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="prodEstadoDisp" class="font-label text-label-md text-light-on-surface">Disponibilidade *</label>
+              <select id="prodEstadoDisp" name="estado_disponibilidade" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md bg-light-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="disponivel">Disponível</option>
+                <option value="sob_consulta">Sob consulta</option>
+                <option value="esgotado">Esgotado</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Disponibilidade e Condições de Aquisição -->
+          <div class="rounded border border-light-outline-variant bg-light-surface-container-low p-3 flex flex-col gap-3">
+            <div class="flex flex-col gap-0.5">
+              <span class="font-label text-label-md text-light-on-surface">Disponibilidade e condições de aquisição *</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Selecione pelo menos uma modalidade: entrega ao domicílio e/ou recolha na loja.</span>
+            </div>
+
+            <div class="rounded border border-light-outline-variant bg-light-surface p-3 flex flex-col gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer font-label text-label-md text-light-on-surface">
+                <input id="prodEntregaDisponivel" type="checkbox" checked class="w-4 h-4 shrink-0 accent-light-primary rounded border-light-outline-variant text-light-primary focus:ring-light-primary cursor-pointer">
+                <span>Disponibiliza entrega ao domicílio</span>
+              </label>
+              <div id="prodEntregaDetails" class="flex flex-col gap-2 pt-2 border-t border-light-outline-variant">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 items-center">
+                  <label class="inline-flex items-center gap-2 cursor-pointer font-body text-body-sm text-light-on-surface">
+                    <input id="prodEntregaGratuita" type="checkbox" class="w-4 h-4 shrink-0 accent-light-primary rounded border-light-outline-variant text-light-primary focus:ring-light-primary cursor-pointer">
+                    <span>Entrega gratuita</span>
+                  </label>
+                  <div class="flex flex-col gap-1">
+                    <label for="prodTaxaEntrega" class="font-label text-label-sm text-light-on-surface-variant">Taxa de entrega (Kz)</label>
+                    <input id="prodTaxaEntrega" type="number" min="0" step="100" placeholder="Ex: 2000" class="w-full rounded border border-light-outline-variant px-2.5 py-1.5 font-mono text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </div>
+                </div>
+                <div class="flex flex-col gap-1">
+                  <label for="prodZonasEntrega" class="font-label text-label-sm text-light-on-surface-variant">Zonas de entrega abrangidas</label>
+                  <input id="prodZonasEntrega" type="text" placeholder="Ex: Maianga, Talatona, Kilamba" class="w-full rounded border border-light-outline-variant px-2.5 py-1.5 font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                </div>
+                <label class="inline-flex items-center gap-2 cursor-pointer font-body text-body-sm text-light-on-surface-variant">
+                  <input id="prodAceitaEstafeta" type="checkbox" class="w-4 h-4 shrink-0 accent-light-primary rounded border-light-outline-variant text-light-primary focus:ring-light-primary cursor-pointer">
+                  <span>Aceita entrega por estafeta / transportadora independente (acordo direto)</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="rounded border border-light-outline-variant bg-light-surface p-3 flex flex-col gap-2">
+              <label class="inline-flex items-center gap-2 cursor-pointer font-label text-label-md text-light-on-surface">
+                <input id="prodRecolhaDisponivel" type="checkbox" checked class="w-4 h-4 shrink-0 accent-light-primary rounded border-light-outline-variant text-light-primary focus:ring-light-primary cursor-pointer">
+                <span>Disponibiliza recolha na loja física / ponto de levantamento</span>
+              </label>
+              <div id="prodRecolhaDetails" class="flex flex-col gap-2 pt-2 border-t border-light-outline-variant">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div class="flex flex-col gap-1">
+                    <label for="prodZonaPreferencial" class="font-label text-label-sm text-light-on-surface-variant">Zona preferencial</label>
+                    <input id="prodZonaPreferencial" type="text" placeholder="Ex: Maianga e Talatona" class="w-full rounded border border-light-outline-variant px-2.5 py-1.5 font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <label for="prodPontoEncontroFixo" class="font-label text-label-sm text-light-on-surface-variant">Local / Balcão de recolha</label>
+                    <input id="prodPontoEncontroFixo" type="text" placeholder="Ex: Balcão da Loja Principal" class="w-full rounded border border-light-outline-variant px-2.5 py-1.5 font-body text-body-sm focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
@@ -1129,8 +1209,9 @@
   </div>
 
   <script src="../../vendor/leaflet/leaflet.js"></script>
-  <script src="../../js/api.js?v=20261212b"></script>
+  <script src="../../js/api.js?v=20261213a"></script>
   <script src="../../js/toast.js"></script>
-  <script src="../../js/painel_empresa.js?v=20261212b"></script>
+  <script src="../../js/mensagens_workspace.js?v=20261213a"></script>
+  <script src="../../js/painel_empresa.js?v=20261213a"></script>
 </body>
 </html>
