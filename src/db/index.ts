@@ -41,6 +41,7 @@ export const createPool = () => {
 
     global._postgresPool.on('error', (err) => {
       console.error('Unexpected error on idle SQL pool client:', err);
+      global._postgresPool = undefined;
     });
   }
   return global._postgresPool;

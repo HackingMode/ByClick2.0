@@ -1010,9 +1010,87 @@ export async function ensureTablesExist(): Promise<void> {
     `CREATE TABLE IF NOT EXISTS propostas_imovel (id SERIAL PRIMARY KEY, imovel_id INTEGER REFERENCES imoveis(id) ON DELETE CASCADE NOT NULL, comprador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, mensagem TEXT NOT NULL, valor_proposto DOUBLE PRECISION, status TEXT NOT NULL DEFAULT 'pendente', criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL);`,
     `CREATE TABLE IF NOT EXISTS conversas_chat (id SERIAL PRIMARY KEY, comprador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, vendedor_id INTEGER REFERENCES perfis_vendedor(id) ON DELETE CASCADE NOT NULL, categoria TEXT NOT NULL DEFAULT 'produto', anuncio_id INTEGER NOT NULL, titulo_anuncio TEXT NOT NULL, preco_resumo TEXT, modalidade_resumo TEXT, imagem_anuncio_url TEXT, ultima_mensagem TEXT, ultima_mensagem_em TEXT NOT NULL, nao_lidas_comprador INTEGER NOT NULL DEFAULT 0, nao_lidas_vendedor INTEGER NOT NULL DEFAULT 0, criado_em TEXT NOT NULL);`,
     `CREATE TABLE IF NOT EXISTS mensagens_chat (id SERIAL PRIMARY KEY, conversa_id INTEGER REFERENCES conversas_chat(id) ON DELETE CASCADE NOT NULL, remetente_utilizador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, remetente_papel TEXT NOT NULL DEFAULT 'comprador', tipo_mensagem TEXT NOT NULL DEFAULT 'texto', texto TEXT NOT NULL, card_meta JSONB, criado_em TEXT NOT NULL);`,
+    
+    // Auto-migrate columns for pre-existing tables
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS lojas_stock JSONB;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS condicao TEXT NOT NULL DEFAULT 'novo';`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS estado_disponibilidade TEXT NOT NULL DEFAULT 'disponivel';`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS entrega_disponivel BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS entrega_gratuita BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS taxa_entrega DOUBLE PRECISION;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS zonas_entrega TEXT;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS aceita_estafeta BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS recolha_disponivel BOOLEAN NOT NULL DEFAULT TRUE;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS zona_preferencial TEXT;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS ponto_encontro_fixo TEXT;`,
+    `ALTER TABLE produtos ADD COLUMN IF NOT EXISTS localizacao_publica TEXT;`,
+
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS whatsapp TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS telefone_comercial TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS email_comercial TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS nif TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS provincia TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS municipio TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS bairro TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS endereco_completo TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS numero_bi TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS foto_rosto_url TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS certidao_comercial_url TEXT;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS aceitou_termos BOOLEAN DEFAULT TRUE;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS verificado BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS ativo BOOLEAN NOT NULL DEFAULT TRUE;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS avaliacao_media DOUBLE PRECISION NOT NULL DEFAULT 0;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS total_vendas INTEGER NOT NULL DEFAULT 0;`,
+    `ALTER TABLE perfis_vendedor ADD COLUMN IF NOT EXISTS iban TEXT;`,
+
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS moeda TEXT NOT NULL DEFAULT 'AOA';`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS finalidade TEXT NOT NULL DEFAULT 'venda';`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS tipo_imovel TEXT NOT NULL DEFAULT 'apartamento';`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS tipologia TEXT;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS quartos INTEGER;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS casas_de_banho INTEGER;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS area_m2 DOUBLE PRECISION;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS provincia TEXT;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS municipio TEXT;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS bairro TEXT;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS endereco_completo TEXT;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS latitude DOUBLE PRECISION;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS longitude DOUBLE PRECISION;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS ativo BOOLEAN NOT NULL DEFAULT TRUE;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS destaque BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS avaliacao_media DOUBLE PRECISION NOT NULL DEFAULT 0;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS total_avaliacoes INTEGER NOT NULL DEFAULT 0;`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS atualizado_em TEXT NOT NULL DEFAULT '';`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS imagens JSONB NOT NULL DEFAULT '[]';`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS proprietario_tipo TEXT NOT NULL DEFAULT 'proprio';`,
+    `ALTER TABLE imoveis ADD COLUMN IF NOT EXISTS autorizacao_terceiro_info TEXT;`,
+
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS duracao_estimada TEXT;`,
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS raio_atuacao_km DOUBLE PRECISION;`,
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS locais_prestacao JSONB;`,
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS disponivel_online BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS disponivel_presencial BOOLEAN NOT NULL DEFAULT TRUE;`,
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS imagens JSONB NOT NULL DEFAULT '[]';`,
+    `ALTER TABLE servicos ADD COLUMN IF NOT EXISTS funcionarios_ids JSONB;`,
+
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS uid TEXT;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS data_nascimento TEXT;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS genero TEXT;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS foto_perfil_url TEXT;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS tipo_utilizador TEXT NOT NULL DEFAULT 'comprador';`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS ativo BOOLEAN NOT NULL DEFAULT TRUE;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS email_verificado BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS telefone_verificado BOOLEAN NOT NULL DEFAULT FALSE;`,
+    `ALTER TABLE utilizadores ADD COLUMN IF NOT EXISTS ultimo_login TEXT;`,
   ];
   for (const q of queries) {
-    await pool.query(q);
+    try {
+      await pool.query(q);
+    } catch {
+      // Ignore column/table exists errors
+    }
   }
 }
 
@@ -1020,15 +1098,25 @@ export async function ensureDbReady(store: typeof StoreInstance): Promise<void> 
   if (!hasSqlConfig() || initialized) return;
   if (!initPromise) {
     initPromise = (async () => {
-      try {
-        await ensureTablesExist();
-        await seedIfEmpty(store);
-        await loadAllFromPostgres(store);
-        initialized = true;
-      } catch (error) {
-        initPromise = null;
-        console.error('Failed to initialize PostgreSQL persistence:', error);
-        throw new Error('Database initialization failed. Please try again later.', { cause: error });
+      let retries = 3;
+      while (retries > 0) {
+        try {
+          await ensureTablesExist();
+          await seedIfEmpty(store);
+          await loadAllFromPostgres(store);
+          initialized = true;
+          return;
+        } catch (error) {
+          retries--;
+          console.warn(`Database initialization attempt failed (${3 - retries}/3). Retrying...`, error);
+          if (retries === 0) {
+            initPromise = null;
+            initialized = false;
+            console.error('Failed to initialize PostgreSQL persistence after retries:', error);
+            throw new Error('Database initialization failed. Please try again later.', { cause: error });
+          }
+          await new Promise((resolve) => setTimeout(resolve, 1500));
+        }
       }
     })();
   }
