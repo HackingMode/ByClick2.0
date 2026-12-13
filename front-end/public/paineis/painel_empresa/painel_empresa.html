@@ -70,6 +70,11 @@
 
         <!-- Navigation -->
         <nav aria-label="Menu da empresa" class="flex flex-col gap-gutter-xs">
+          <a id="linkMinhaContaAnunciante" href="../painel_vendedor/painel_vendedor.html" class="hidden nav-item items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-primary bg-dark-surface-container hover:bg-dark-surface-container-high font-label text-label-md transition-colors border border-dark-outline-variant mb-1">
+            <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">switch_account</span>
+            <span class="truncate">Minha Conta (Anunciante)</span>
+          </a>
+
           <button type="button" data-nav-view="painel" class="nav-item active w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-md transition-colors">
             <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">home</span>
             <span class="truncate">Painel</span>
@@ -80,7 +85,7 @@
               <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">storefront</span>
               <span class="truncate">Minhas Lojas</span>
             </span>
-            <span class="material-symbols-outlined text-body-lg shrink-0" aria-hidden="true">chevron_right</span>
+            <span data-lojas-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-surface-container-high text-dark-on-surface font-mono text-label-sm tabular-nums">0</span>
           </button>
 
           <button type="button" data-nav-view="servicos" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
@@ -91,6 +96,14 @@
           <button type="button" data-nav-view="produtos" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
             <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">inventory_2</span>
             <span class="truncate">Produtos e Imóveis</span>
+          </button>
+
+          <button type="button" data-nav-view="equipa" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">groups</span>
+              <span class="truncate">Equipa e Permissões</span>
+            </span>
+            <span data-funcionarios-count class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-dark-surface-container-high text-dark-on-surface font-mono text-label-sm tabular-nums">0</span>
           </button>
 
           <button type="button" data-nav-view="estatisticas" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md transition-colors">
@@ -172,6 +185,13 @@
         </div>
 
         <div class="flex items-center gap-2 sm:gap-gutter-md shrink-0">
+          <select id="companySwitcher" aria-label="Alternar empresa" class="hidden rounded-full border border-light-outline-variant bg-light-surface-container-low pl-3 pr-7 py-1.5 font-label text-label-sm text-light-on-surface focus:border-light-primary focus:ring-0 max-w-[180px] truncate"></select>
+
+          <a id="btnHeaderMinhaConta" href="../painel_vendedor/painel_vendedor.html" class="hidden items-center gap-1 px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors whitespace-nowrap shrink-0">
+            <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">person</span>
+            <span>Minha Conta</span>
+          </a>
+
           <button type="button" id="btnTopNotif" aria-label="Notificações" class="relative inline-flex items-center justify-center w-10 h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface hover:bg-light-surface-container-low transition-colors">
             <span class="material-symbols-outlined text-title-lg" aria-hidden="true">notifications</span>
             <span data-notif-count class="absolute -top-1 -right-1 inline-flex items-center justify-center min-w-5 h-5 px-1 rounded-full bg-light-primary text-light-on-primary font-mono text-label-sm tabular-nums">0</span>
@@ -182,7 +202,7 @@
           <button type="button" data-nav-view="perfil" class="flex items-center gap-gutter-sm rounded-full py-1 px-1 hover:bg-light-surface-container-low transition-colors">
             <img id="headerCompanyAvatar" data-user-photo src="../../images/marketplace-africa.jpg" alt="Empresa" class="w-9 h-9 rounded-full object-cover border border-light-outline-variant shrink-0">
             <span data-store-name class="hidden md:inline font-label text-label-lg text-light-on-surface whitespace-nowrap max-w-[180px] truncate">Empresa</span>
-            <span class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm whitespace-nowrap">Empresa</span>
+            <span id="headerCompanyRoleBadge" class="hidden sm:inline-block px-2.5 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm whitespace-nowrap">Empresa</span>
           </button>
         </div>
       </header>
@@ -436,15 +456,19 @@
           <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
             <div class="flex flex-wrap items-center justify-between gap-gutter-md">
               <div>
-                <h1 class="font-headline text-headline-md text-light-on-surface">Minhas Lojas</h1>
-                <p class="font-body text-body-md text-light-on-surface-variant">Gerencie o perfil comercial da sua empresa, selo de verificação e catálogo publicado.</p>
+                <h1 class="font-headline text-headline-md text-light-on-surface">Minhas Lojas Físicas</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant">Adicione e gerencie as filiais da sua empresa com localização no mapa para cálculo de rotas pelos clientes.</p>
               </div>
               <div class="flex flex-wrap items-center gap-gutter-sm">
-                <button type="button" id="btnEditarLojaModal" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary">
+                <button type="button" id="btnEditarLojaModal" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary whitespace-nowrap">
                   <span class="material-symbols-outlined text-title-md" aria-hidden="true">edit</span>
-                  <span>Editar Loja</span>
+                  <span>Editar Empresa</span>
                 </button>
-                <button type="button" id="btnLojasNovoAnuncio" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta">
+                <button type="button" id="btnAddLojaEmpresa" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta whitespace-nowrap">
+                  <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_location_alt</span>
+                  <span>+ Nova Loja Física</span>
+                </button>
+                <button type="button" id="btnLojasNovoAnuncio" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-primary text-light-primary bg-light-surface font-label text-label-md hover:bg-light-primary-container whitespace-nowrap">
                   <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
                   <span>Publicar Oferta</span>
                 </button>
@@ -452,6 +476,46 @@
             </div>
 
             <div id="lojasOverviewContainer" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md"></div>
+
+            <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col gap-gutter-sm">
+              <h2 class="font-headline text-title-lg text-light-on-surface">Pontos de Venda e Filiais</h2>
+              <div id="empresaLojasGrid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW: EQUIPA E PERMISSÕES ==================== -->
+        <section id="view-equipa" class="view-section hidden flex-col gap-gutter-lg">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-start">
+            <!-- Funcionários -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Funcionários e Técnicos</h2>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Registe colaboradores que podem ser alocados aos serviços da empresa.</p>
+                </div>
+                <button type="button" id="btnAddFuncionario" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta whitespace-nowrap">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">person_add</span>
+                  <span>+ Funcionário</span>
+                </button>
+              </div>
+              <div id="funcionariosListContainer" class="flex flex-col gap-gutter-sm"></div>
+            </div>
+
+            <!-- Utilizadores & Permissões RBAC -->
+            <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+              <div class="flex flex-wrap items-center justify-between gap-gutter-sm">
+                <div>
+                  <h2 class="font-headline text-title-lg text-light-on-surface">Utilizadores e Permissões</h2>
+                  <p class="font-body text-body-sm text-light-on-surface-variant">Associe contas ByClick à empresa com papéis de acesso específicos.</p>
+                </div>
+                <button type="button" id="btnAddMembro" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs min-h-10 rounded-full border border-light-primary text-light-primary bg-light-surface font-label text-label-sm hover:bg-light-primary-container whitespace-nowrap">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">admin_panel_settings</span>
+                  <span>+ Associar Conta</span>
+                </button>
+              </div>
+              <div id="membrosListContainer" class="flex flex-col gap-gutter-sm"></div>
+            </div>
           </div>
         </section>
 
@@ -650,6 +714,7 @@
       <div class="p-gutter-lg overflow-y-auto flex-1">
         <!-- Form Produto -->
         <form id="formAddProduto" class="modal-tipo-form flex flex-col gap-gutter-md">
+          <input type="hidden" id="prodEditId" value="">
           <div class="flex flex-col gap-gutter-xs">
             <label for="prodNome" class="font-label text-label-md text-light-on-surface">Nome do Produto *</label>
             <input id="prodNome" name="nome" type="text" required placeholder="Ex: Computador Portátil Corporativo" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
@@ -660,12 +725,12 @@
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
             <div class="flex flex-col gap-gutter-xs">
-              <label for="prodPreco" class="font-label text-label-md text-light-on-surface">Preço (Kz) *</label>
+              <label for="prodPreco" class="font-label text-label-md text-light-on-surface">Preço Base (Kz) *</label>
               <input id="prodPreco" name="preco" type="number" step="0.01" min="1" required placeholder="25000" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
             </div>
             <div class="flex flex-col gap-gutter-xs">
-              <label for="prodStock" class="font-label text-label-md text-light-on-surface">Stock Disponível *</label>
-              <input id="prodStock" name="estoque" type="number" min="1" value="10" required class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <label for="prodStock" class="font-label text-label-md text-light-on-surface">Stock Total *</label>
+              <input id="prodStock" name="estoque" type="number" min="0" value="10" required class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
             </div>
             <div class="flex flex-col gap-gutter-xs">
               <label for="catProdutoSelect" class="font-label text-label-md text-light-on-surface">Categoria</label>
@@ -674,6 +739,16 @@
               </select>
             </div>
           </div>
+
+          <!-- Disponibilidade e Stock por Loja -->
+          <div id="prodLojasStockBox" class="hidden flex-col gap-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-label text-label-md text-light-on-surface">Disponibilidade e Stock por Loja Física</span>
+              <span class="font-body text-body-sm text-light-on-surface-variant">Preço opcional por filial</span>
+            </div>
+            <div id="prodLojasStockList" class="flex flex-col gap-2"></div>
+          </div>
+
           <div class="flex flex-col gap-gutter-xs">
             <label for="imgProduto" class="font-label text-label-md text-light-on-surface">Imagem do Produto</label>
             <div class="flex items-center gap-gutter-md rounded border border-dashed border-light-outline bg-light-surface-container-low p-3">
@@ -742,6 +817,11 @@
               </div>
               <div id="servLocaisChips" class="flex flex-wrap gap-1.5"></div>
             </div>
+          </div>
+
+          <div id="servFuncionariosBox" class="hidden flex-col gap-gutter-xs rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+            <span class="font-label text-label-md text-light-on-surface">Funcionários Alocados ao Serviço</span>
+            <div id="servFuncionariosList" class="grid grid-cols-1 sm:grid-cols-2 gap-1.5"></div>
           </div>
 
           <div class="flex flex-col gap-gutter-xs">
@@ -834,6 +914,20 @@
             </div>
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+            <div class="flex flex-col gap-gutter-xs">
+              <label for="imovelProprietarioTipo" class="font-label text-label-md text-light-on-surface">Titularidade do Imóvel</label>
+              <select id="imovelProprietarioTipo" name="proprietario_tipo" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+                <option value="proprio">Património Próprio / Empresa</option>
+                <option value="terceiro">Imóvel de Terceiro (Autorizado)</option>
+              </select>
+            </div>
+            <div id="imovelAutorizacaoWrap" class="hidden flex-col gap-gutter-xs">
+              <label for="imovelAutorizacaoInfo" class="font-label text-label-md text-light-on-surface">Dados da Autorização / Proprietário</label>
+              <input id="imovelAutorizacaoInfo" name="autorizacao_terceiro_info" type="text" placeholder="Ex: Mandato assinado nº 2026-08" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+            </div>
+          </div>
+
           <div class="flex flex-col gap-gutter-xs">
             <label for="imgImovel" class="font-label text-label-md text-light-on-surface">Imagem do Imóvel</label>
             <div class="flex items-center gap-gutter-md rounded border border-dashed border-light-outline bg-light-surface-container-low p-3">
@@ -884,9 +978,159 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: LOJA FÍSICA / FILIAL ==================== -->
+  <div id="modalLojaEmpresa" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modalLojaEmpresaTitle">
+    <div class="w-full max-w-[640px] rounded-md border border-light-outline-variant bg-light-surface shadow-lg flex flex-col max-h-[92vh]">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <h3 id="modalLojaEmpresaTitle" class="font-headline text-title-lg text-light-on-surface">Nova Loja Física</h3>
+        <button type="button" data-close-modal="modalLojaEmpresa" aria-label="Fechar" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="formLojaFisica" class="p-gutter-lg overflow-y-auto flex-1 flex flex-col gap-gutter-md">
+        <input type="hidden" id="lojaEditId" value="">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+            <label for="lojaFisicaNome" class="font-label text-label-md text-light-on-surface">Nome da Loja / Filial *</label>
+            <input id="lojaFisicaNome" type="text" required placeholder="Ex: Filial Talatona Belas" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="lojaFisicaTel" class="font-label text-label-md text-light-on-surface">Telefone</label>
+            <input id="lojaFisicaTel" type="tel" placeholder="923 400 100" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="lojaFisicaWpp" class="font-label text-label-md text-light-on-surface">WhatsApp</label>
+            <input id="lojaFisicaWpp" type="tel" placeholder="923 400 100" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+            <label for="lojaFisicaHorario" class="font-label text-label-md text-light-on-surface">Horário de Funcionamento</label>
+            <input id="lojaFisicaHorario" type="text" value="Seg-Sáb 08:00 - 18:00" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="font-label text-label-md text-light-on-surface">Localização Exacta no Mapa *</label>
+            <button type="button" id="btnLojaEmpresaMinhaLoc" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:border-light-primary font-label text-label-sm text-light-primary transition-colors">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">my_location</span>
+              <span>Usar minha localização</span>
+            </button>
+          </div>
+          <div id="lojaEmpresaMap" class="w-full h-44 rounded border border-light-outline-variant bg-light-surface-container z-0"></div>
+          <input type="hidden" id="lojaLat">
+          <input type="hidden" id="lojaLng">
+          <span id="lojaMapStatus" class="font-body text-body-sm text-light-on-surface-variant">Clique no mapa para definir a localização da loja física.</span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+          <div class="flex flex-col gap-1">
+            <label for="lojaFisicaProvincia" class="font-label text-label-sm text-light-on-surface">Província *</label>
+            <input id="lojaFisicaProvincia" type="text" required value="Luanda" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="lojaFisicaMunicipio" class="font-label text-label-sm text-light-on-surface">Município *</label>
+            <input id="lojaFisicaMunicipio" type="text" required value="Luanda" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="lojaFisicaBairro" class="font-label text-label-sm text-light-on-surface">Bairro</label>
+            <input id="lojaFisicaBairro" type="text" placeholder="Ex: Talatona" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="lojaFisicaEndereco" class="font-label text-label-sm text-light-on-surface">Endereço</label>
+            <input id="lojaFisicaEndereco" type="text" placeholder="Rua / Referência" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md">
+          </div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 font-label text-label-md text-light-on-surface">
+          <input type="checkbox" id="lojaFisicaAtiva" checked class="rounded border-light-outline-variant text-light-primary focus:ring-light-primary">
+          <span>Loja aberta e visível para clientes</span>
+        </label>
+      </form>
+      <div class="px-gutter-lg py-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+        <button type="button" data-close-modal="modalLojaEmpresa" class="px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">Cancelar</button>
+        <button type="button" id="btnSalvarLojaEmpresa" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta">Guardar Loja</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: FUNCIONÁRIO ==================== -->
+  <div id="modalFuncionarioEmpresa" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modalFuncionarioTitle">
+    <div class="w-full max-w-[460px] rounded-md border border-light-outline-variant bg-light-surface shadow-lg flex flex-col">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <h3 id="modalFuncionarioTitle" class="font-headline text-title-lg text-light-on-surface">Adicionar Funcionário</h3>
+        <button type="button" data-close-modal="modalFuncionarioEmpresa" aria-label="Fechar" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="formAddFuncionario" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="funcNome" class="font-label text-label-md text-light-on-surface">Nome Completo *</label>
+          <input id="funcNome" type="text" required placeholder="Ex: Mateus Domingos" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="funcCargo" class="font-label text-label-md text-light-on-surface">Cargo / Função *</label>
+          <input id="funcCargo" type="text" required placeholder="Ex: Técnico de Redes & Suporte" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="funcEspecialidade" class="font-label text-label-md text-light-on-surface">Especialidade</label>
+          <input id="funcEspecialidade" type="text" placeholder="Ex: Instalações empresariais" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md">
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm">
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="funcTelefone" class="font-label text-label-md text-light-on-surface">Telefone</label>
+            <input id="funcTelefone" type="tel" placeholder="923 000 000" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md">
+          </div>
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="funcEmail" class="font-label text-label-md text-light-on-surface">Email</label>
+            <input id="funcEmail" type="email" placeholder="equipa@empresa.ao" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md">
+          </div>
+        </div>
+      </form>
+      <div class="px-gutter-lg py-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+        <button type="button" data-close-modal="modalFuncionarioEmpresa" class="px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">Cancelar</button>
+        <button type="button" id="btnSubmeterFuncionario" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: ASSOCIAR UTILIZADOR RBAC ==================== -->
+  <div id="modalMembroEmpresa" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="modalMembroTitle">
+    <div class="w-full max-w-[460px] rounded-md border border-light-outline-variant bg-light-surface shadow-lg flex flex-col">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <h3 id="modalMembroTitle" class="font-headline text-title-lg text-light-on-surface">Associar Utilizador à Empresa</h3>
+        <button type="button" data-close-modal="modalMembroEmpresa" aria-label="Fechar" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <form id="formAddMembro" class="p-gutter-lg flex flex-col gap-gutter-md">
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="membroEmail" class="font-label text-label-md text-light-on-surface">Email da Conta ByClick *</label>
+          <input id="membroEmail" type="email" required placeholder="colaborador@byclick.ao" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md">
+        </div>
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="membroPapel" class="font-label text-label-md text-light-on-surface">Nível de Permissão *</label>
+          <select id="membroPapel" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md">
+            <option value="gestor_comercial">Gestor Comercial (Catálogo, Lojas e Pedidos)</option>
+            <option value="gestor_loja">Gestor de Loja (Stock e Pedidos da Filial)</option>
+            <option value="funcionario">Funcionário (Leitura)</option>
+            <option value="administrador">Administrador (Controlo Total)</option>
+          </select>
+        </div>
+        <div id="membroLojasScopeBox" class="hidden flex-col gap-1.5 rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+          <span class="font-label text-label-sm text-light-on-surface">Lojas Permitidas</span>
+          <div id="membroLojasCheckboxes" class="flex flex-col gap-1"></div>
+        </div>
+      </form>
+      <div class="px-gutter-lg py-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+        <button type="button" data-close-modal="modalMembroEmpresa" class="px-gutter-md py-gutter-sm min-h-10 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">Cancelar</button>
+        <button type="button" id="btnSubmeterMembro" class="px-gutter-lg py-gutter-sm min-h-10 rounded-full bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta">Associar</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../../vendor/leaflet/leaflet.js"></script>
-  <script src="../../js/api.js"></script>
+  <script src="../../js/api.js?v=20261212b"></script>
   <script src="../../js/toast.js"></script>
-  <script src="../../js/painel_empresa.js"></script>
+  <script src="../../js/painel_empresa.js?v=20261212b"></script>
 </body>
 </html>

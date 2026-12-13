@@ -64,3 +64,16 @@ test('resolveAccountPanelUrl direciona cada tipo de conta para o respetivo paine
     'paineis/painel_comprador/painel_comprador.html'
   );
 });
+
+test('Anunciante unificado com perfil individual e empresa entra na Minha Conta sem perder acesso à empresa', () => {
+  const dualUser = {
+    tipo_utilizador: 'vendedor',
+    papel_conta: 'anunciante',
+    perfil_individual: { id: 1, tipo_vendedor: 'individual' },
+    empresas: [{ id: 5, nome_loja: 'Minha Empresa Lda' }],
+  };
+  assert.equal(isEmpresaAccount(dualUser), false);
+  assert.equal(resolvePostLoginRedirect(dualUser), '../paineis/painel_vendedor/painel_vendedor.html');
+  assert.equal(resolveAccountPanelUrl(dualUser), '../paineis/painel_vendedor/painel_vendedor.html');
+});
+

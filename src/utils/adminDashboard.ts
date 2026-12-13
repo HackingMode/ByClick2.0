@@ -2,6 +2,7 @@ import type {
   Avaliacao,
   Endereco,
   Imovel,
+  LojaEmpresa,
   Notificacao,
   PerfilVendedor,
   Produto,
@@ -22,6 +23,7 @@ export interface AdminSummaryInput {
   imoveis: Imovel[];
   avaliacoes: Avaliacao[];
   notificacoes: Notificacao[];
+  lojasEmpresa?: LojaEmpresa[];
   periodo?: AdminChartPeriod;
   now?: Date;
 }
@@ -80,6 +82,7 @@ export interface AdminUserDirectoryItem {
   foto_perfil_url: string | null;
   tipo_utilizador: string;
   conta_categoria: 'cliente' | 'vendedor' | 'empresa' | 'admin';
+  empresas_count?: number;
   ativo: boolean;
   email_verificado: boolean;
   telefone_verificado: boolean;
@@ -207,7 +210,10 @@ export function buildTimeSeriesForPeriod(
   const nowMs = now.getTime();
   const perfilByUserId = new Map<number, PerfilVendedor>();
   for (const p of perfisVendedor) {
-    perfilByUserId.set(p.utilizador_id, p);
+    const existing = perfilByUserId.get(p.utilizador_id);
+    if (!existing || p.tipo_vendedor === 'empresa') {
+      perfilByUserId.set(p.utilizador_id, p);
+    }
   }
 
   // Definir pontos temporais reais (dias recentes ou meses recentes)
@@ -313,7 +319,8 @@ export function buildTimeSeriesForPeriod(
 
 export function buildStoreProvinceStatsAndPoints(
   perfisVendedor: PerfilVendedor[],
-  enderecos: Endereco[]
+  enderecos: Endereco[],
+  lojasEmpresa: LojaEmpresa[] = []
 ): {
   provinciasAtividade: AdminProvinciaStat[];
   mapPoints: AdminStoreMapPoint[];
@@ -325,6 +332,14 @@ export function buildStoreProvinceStatsAndPoints(
     }
   }
 
+  const branchesByEmpresaId = new Map<number, LojaEmpresa[]>();
+  for (const l of lojasEmpresa) {
+    if (!l.ativo) continue;
+    const list = branchesByEmpresaId.get(l.empresa_id) || [];
+    list.push(l);
+    branchesByEmpresaId.set(l.empresa_id, list);
+  }
+
   const provMap = new Map<
     string,
     { total: number; lojasIndividuais: number; empresas: number; lat: number; lon: number }
@@ -332,12 +347,53 @@ export function buildStoreProvinceStatsAndPoints(
   const mapPoints: AdminStoreMapPoint[] = [];
 
   for (const p of perfisVendedor) {
+    const branches = p.tipo_vendedor === 'empresa' ? branchesByEmpresaId.get(p.id) || [] : [];
+
+    if (branches.length > 0) {
+      for (const b of branches) {
+        const resolved = resolveAngolaCoordsForAddress(
+          b.provincia ?? p.provincia,
+          b.municipio ?? p.municipio,
+          b.latitude ?? p.latitude,
+          b.longitude ?? p.longitude
+        );
+
+        const existing = provMap.get(resolved.provincia) ?? {
+          total: 0,
+          lojasIndividuais: 0,
+          empresas: 0,
+          lat: resolved.lat,
+          lon: resolved.lon,
+        };
+        existing.total += 1;
+        existing.empresas += 1;
+        provMap.set(resolved.provincia, existing);
+
+        mapPoints.push({
+          perfilId: p.id,
+          utilizadorId: p.utilizador_id,
+          nome_loja: `${p.nome_loja} — ${b.nome}`,
+          tipo_vendedor: 'empresa',
+          tipo_loja: p.tipo_loja,
+          verificado: p.verificado,
+          ativo: p.ativo && b.ativo,
+          provincia: resolved.provincia,
+          municipio: resolved.municipio,
+          bairro: b.bairro ?? null,
+          endereco_completo: b.endereco_completo ?? null,
+          lat: resolved.lat,
+          lon: resolved.lon,
+        });
+      }
+      continue;
+    }
+
     const end = endByUserId.get(p.utilizador_id);
     const resolved = resolveAngolaCoordsForAddress(
-      end?.provincia,
-      end?.municipio,
-      end?.latitude,
-      end?.longitude
+      p.provincia ?? end?.provincia,
+      p.municipio ?? end?.municipio,
+      p.latitude ?? end?.latitude,
+      p.longitude ?? end?.longitude
     );
 
     const existing = provMap.get(resolved.provincia) ?? {
@@ -364,21 +420,21 @@ export function buildStoreProvinceStatsAndPoints(
       ativo: p.ativo,
       provincia: resolved.provincia,
       municipio: resolved.municipio,
-      bairro: end?.bairro ?? null,
-      endereco_completo: end?.endereco_completo ?? null,
+      bairro: p.bairro ?? end?.bairro ?? null,
+      endereco_completo: p.endereco_completo ?? end?.endereco_completo ?? null,
       lat: resolved.lat,
       lon: resolved.lon,
     });
   }
 
-  const totalStores = Math.max(1, perfisVendedor.length);
+  const totalPoints = Math.max(1, mapPoints.length);
   const provinciasAtividade: AdminProvinciaStat[] = Array.from(provMap.entries())
     .map(([nome, info]) => ({
       nome,
       total: info.total,
       lojasIndividuais: info.lojasIndividuais,
       empresas: info.empresas,
-      percent: Math.round((info.total / totalStores) * 100),
+      percent: Math.round((info.total / totalPoints) * 100),
       lat: info.lat,
       lon: info.lon,
     }))
@@ -491,7 +547,10 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
   const periodo: AdminChartPeriod = input.periodo ?? '30d';
   const perfilByUserId = new Map<number, PerfilVendedor>();
   for (const p of input.perfisVendedor) {
-    perfilByUserId.set(p.utilizador_id, p);
+    const existing = perfilByUserId.get(p.utilizador_id);
+    if (!existing || p.tipo_vendedor === 'empresa') {
+      perfilByUserId.set(p.utilizador_id, p);
+    }
   }
 
   let clientes = 0;
@@ -525,7 +584,8 @@ export function computeAdminDashboardSummary(input: AdminSummaryInput) {
 
   const { provinciasAtividade, mapPoints } = buildStoreProvinceStatsAndPoints(
     input.perfisVendedor,
-    input.enderecos
+    input.enderecos,
+    input.lojasEmpresa || []
   );
 
   return {
@@ -560,7 +620,16 @@ export function buildUserDirectory(
   enderecos: Endereco[]
 ): AdminUserDirectoryItem[] {
   const perfilByUserId = new Map<number, PerfilVendedor>();
-  for (const p of perfisVendedor) perfilByUserId.set(p.utilizador_id, p);
+  const empresasCountByUserId = new Map<number, number>();
+  for (const p of perfisVendedor) {
+    if (p.tipo_vendedor === 'empresa') {
+      empresasCountByUserId.set(p.utilizador_id, (empresasCountByUserId.get(p.utilizador_id) || 0) + 1);
+    }
+    const existing = perfilByUserId.get(p.utilizador_id);
+    if (!existing || p.tipo_vendedor === 'empresa') {
+      perfilByUserId.set(p.utilizador_id, p);
+    }
+  }
 
   const endByUserId = new Map<number, Endereco>();
   for (const e of enderecos) {
@@ -580,6 +649,7 @@ export function buildUserDirectory(
         foto_perfil_url: u.foto_perfil_url ?? null,
         tipo_utilizador: u.tipo_utilizador,
         conta_categoria: resolveAccountCategory(u, p),
+        empresas_count: empresasCountByUserId.get(u.id) || 0,
         ativo: u.ativo,
         email_verificado: u.email_verificado,
         telefone_verificado: u.telefone_verificado,

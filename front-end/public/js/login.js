@@ -165,16 +165,17 @@ document.addEventListener('DOMContentLoaded', function() {
           if (typeof resolverDestinoPosLogin === 'function') {
             redirecionamento = resolverDestinoPosLogin(usuarioPerfil, requestedRedirect);
           } else if (
-            usuarioPerfil.tipo_utilizador === 'empresa' ||
-            usuarioPerfil.tipo_vendedor === 'empresa' ||
-            usuarioPerfil.perfil_vendedor?.tipo_vendedor === 'empresa'
+            !usuarioPerfil.perfil_individual?.id &&
+            (usuarioPerfil.tipo_utilizador === 'empresa' ||
+              usuarioPerfil.tipo_vendedor === 'empresa' ||
+              usuarioPerfil.perfil_vendedor?.tipo_vendedor === 'empresa')
           ) {
             redirecionamento = '../paineis/painel_empresa/painel_empresa.html';
           } else if (requestedRedirect === '../checkout/') {
             redirecionamento = '../checkout/';
           } else if (usuarioPerfil.tipo_utilizador === 'admin') {
             redirecionamento = '../paineis/painel_admin/painel_admin.html';
-          } else if (usuarioPerfil.tipo_utilizador === 'vendedor') {
+          } else if (usuarioPerfil.tipo_utilizador === 'vendedor' || usuarioPerfil.tipo_utilizador === 'anunciante') {
             redirecionamento = '../paineis/painel_vendedor/painel_vendedor.html';
           }
         } else if (requestedRedirect === '../checkout/') {

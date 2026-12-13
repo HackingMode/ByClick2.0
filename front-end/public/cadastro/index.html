@@ -39,91 +39,72 @@
       </a>
     </header>
 
-    <!-- Centered Entity Selection Hub -->
+    <!-- Centered 2-Entity Selection Hub -->
     <main class="flex-1 flex items-center justify-center py-6 sm:py-gutter-xl">
-      <div class="w-full max-w-[960px] flex flex-col gap-6 sm:gap-gutter-xl">
+      <div class="w-full max-w-[820px] flex flex-col gap-6 sm:gap-gutter-xl">
 
         <div class="flex flex-col gap-gutter-xs text-center">
           <h1 class="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface text-balance">
             Como você quer usar a By<span class="text-brand-terracotta">Click</span>?
           </h1>
           <p class="font-body text-body-md sm:text-body-lg text-light-on-surface-variant text-pretty max-w-prose mx-auto">
-            Escolha o tipo de cadastro ideal para o seu objetivo e siga para a próxima etapa.
+            Escolha se deseja explorar e comprar na plataforma ou anunciar produtos, serviços e imóveis — com a opção de criar a sua empresa dentro da conta.
           </p>
         </div>
 
-        <!-- 3 Clickable Entity Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-gutter-lg items-stretch">
+        <!-- 2 Clickable Entity Cards -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-5 sm:gap-gutter-lg items-stretch">
 
-          <!-- Comprador -->
-          <a href="cadastro_comprador/" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary shadow-sm">
+          <!-- Cliente -->
+          <a href="cadastro_comprador/" data-entity-card="cliente" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary shadow-sm">
             <div>
               <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
-                <img src="../images/hero.png" alt="Comprador explorando produtos, serviços e imóveis na ByClick" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <img src="../images/hero.png" alt="Cliente explorando produtos, serviços e imóveis na ByClick" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
                 <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">
                   <span class="material-symbols-outlined text-body-md" aria-hidden="true">shopping_bag</span>
-                  Comprador
+                  Cliente
                 </span>
               </div>
               <div class="p-5 sm:p-gutter-lg flex flex-col gap-gutter-xs">
-                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Comprador</h2>
+                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Cliente</h2>
                 <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                  Para quem deseja comprar produtos, contratar serviços locais e comprar ou alugar imóveis perto de si.
+                  Encontre produtos pelo menor preço e distância, contrate serviços locais e compre ou alugue imóveis perto de si.
                 </p>
               </div>
             </div>
             <div class="mx-5 sm:mx-gutter-lg pb-5 sm:pb-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between text-light-primary">
-              <span class="font-label text-label-lg">Cadastrar como Comprador</span>
+              <span class="font-label text-label-lg whitespace-nowrap">Cadastrar como Cliente</span>
               <span class="material-symbols-outlined text-title-lg group-hover:translate-x-0.5 transition-transform" aria-hidden="true">arrow_forward</span>
             </div>
           </a>
 
-          <!-- Vendedor -->
-          <a href="cadastro_vendedor/" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary shadow-sm">
+          <!-- Anunciante / Gestor Comercial -->
+          <a href="cadastro_vendedor/" data-entity-card="anunciante" class="group rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary shadow-sm">
             <div>
               <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
-                <img src="../images/marketplace-africa.jpg" alt="Vendedor particular oferecendo produtos, serviços ou residência" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
+                <img src="../images/marketplace-africa.jpg" alt="Anunciante publicando ofertas individuais ou gerindo uma empresa com múltiplas lojas" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
                 <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">
-                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">person_pin</span>
-                  Vendedor
+                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">storefront</span>
+                  Anunciante / Gestor Comercial
                 </span>
               </div>
               <div class="p-5 sm:p-gutter-lg flex flex-col gap-gutter-xs">
-                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Vendedor</h2>
+                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Anunciante</h2>
                 <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                  Para particulares sem empresa que querem alugar produtos, prestar serviços por competência ou vender/alugar sua residência.
+                  Comece anunciando como particular e, quando quiser escalar, crie uma empresa no painel para gerir lojas físicas, equipa e catálogos.
                 </p>
               </div>
             </div>
             <div class="mx-5 sm:mx-gutter-lg pb-5 sm:pb-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between text-light-primary">
-              <span class="font-label text-label-lg">Cadastrar como Vendedor</span>
+              <span class="font-label text-label-lg whitespace-nowrap">Cadastrar como Anunciante</span>
               <span class="material-symbols-outlined text-title-lg group-hover:translate-x-0.5 transition-transform" aria-hidden="true">arrow_forward</span>
             </div>
           </a>
 
-          <!-- Empresa -->
-          <a href="cadastro_empresa/" class="group sm:col-span-2 lg:col-span-1 rounded-md border border-light-outline-variant bg-light-surface overflow-hidden flex flex-col justify-between transition-all duration-surface-enter hover:border-light-primary hover:-translate-y-0.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-light-primary shadow-sm">
-            <div>
-              <div class="relative aspect-[4/3] bg-light-surface-container overflow-hidden">
-                <img src="../images/landing/equipe.jpg" alt="Empresa com grande catálogo de produtos, equipe de serviços e imóveis" class="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-surface-enter">
-                <span class="absolute top-3 left-3 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">apartment</span>
-                  Empresa
-                </span>
-              </div>
-              <div class="p-5 sm:p-gutter-lg flex flex-col gap-gutter-xs">
-                <h2 class="font-headline text-title-lg text-light-on-surface group-hover:text-light-primary transition-colors">Empresa</h2>
-                <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-                  Para organizações legalizadas com amplo catálogo de produtos, equipes de serviços e portfólio imobiliário para venda ou aluguel.
-                </p>
-              </div>
-            </div>
-            <div class="mx-5 sm:mx-gutter-lg pb-5 sm:pb-gutter-lg pt-gutter-md border-t border-light-outline-variant flex items-center justify-between text-light-primary">
-              <span class="font-label text-label-lg">Cadastrar Empresa</span>
-              <span class="material-symbols-outlined text-title-lg group-hover:translate-x-0.5 transition-transform" aria-hidden="true">arrow_forward</span>
-            </div>
-          </a>
+        </div>
 
+        <div class="rounded-md border border-light-outline-variant bg-light-surface px-4 py-3 text-center font-body text-body-sm text-light-on-surface-variant">
+          Quer registar uma organização ou cadeia de lojas? Crie a sua conta de <strong class="font-label text-light-on-surface">Anunciante</strong> e ative a sua <strong class="font-label text-light-on-surface">Empresa</strong> diretamente no painel com o mesmo acesso.
         </div>
 
         <p class="text-center font-body text-body-md text-light-on-surface-variant">

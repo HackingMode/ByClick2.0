@@ -39,6 +39,13 @@ export interface PagamentoInfoRow {
   comprovativo_url?: string | null;
 }
 
+export interface ProdutoLojaStockRow {
+  loja_id: number;
+  disponivel: boolean;
+  stock: number;
+  preco_loja?: number | null;
+}
+
 export const provincias = pgTable('provincias', {
   id: serial('id').primaryKey(),
   nome: text('nome').notNull().unique(),
@@ -97,6 +104,15 @@ export const perfisVendedor = pgTable('perfis_vendedor', {
   tipo_vendedor: text('tipo_vendedor').notNull().default('individual'),
   tipo_loja: text('tipo_loja').notNull().default('ambos'),
   whatsapp: text('whatsapp'),
+  telefone_comercial: text('telefone_comercial'),
+  email_comercial: text('email_comercial'),
+  nif: text('nif'),
+  provincia: text('provincia'),
+  municipio: text('municipio'),
+  bairro: text('bairro'),
+  endereco_completo: text('endereco_completo'),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
   numero_bi: text('numero_bi'),
   foto_rosto_url: text('foto_rosto_url'),
   certidao_comercial_url: text('certidao_comercial_url'),
@@ -106,6 +122,55 @@ export const perfisVendedor = pgTable('perfis_vendedor', {
   avaliacao_media: doublePrecision('avaliacao_media').notNull().default(0),
   total_vendas: integer('total_vendas').notNull().default(0),
   iban: text('iban'),
+  criado_em: text('criado_em').notNull(),
+});
+
+export const lojasEmpresa = pgTable('lojas_empresa', {
+  id: serial('id').primaryKey(),
+  empresa_id: integer('empresa_id')
+    .references(() => perfisVendedor.id, { onDelete: 'cascade' })
+    .notNull(),
+  nome: text('nome').notNull(),
+  provincia: text('provincia'),
+  municipio: text('municipio'),
+  bairro: text('bairro'),
+  endereco_completo: text('endereco_completo'),
+  latitude: doublePrecision('latitude'),
+  longitude: doublePrecision('longitude'),
+  telefone: text('telefone'),
+  whatsapp: text('whatsapp'),
+  horario_funcionamento: text('horario_funcionamento'),
+  imagem_url: text('imagem_url'),
+  ativo: boolean('ativo').notNull().default(true),
+  principal: boolean('principal').notNull().default(false),
+  criado_em: text('criado_em').notNull(),
+});
+
+export const funcionariosEmpresa = pgTable('funcionarios_empresa', {
+  id: serial('id').primaryKey(),
+  empresa_id: integer('empresa_id')
+    .references(() => perfisVendedor.id, { onDelete: 'cascade' })
+    .notNull(),
+  nome: text('nome').notNull(),
+  cargo: text('cargo').notNull(),
+  especialidade: text('especialidade'),
+  telefone: text('telefone'),
+  email: text('email'),
+  ativo: boolean('ativo').notNull().default(true),
+  criado_em: text('criado_em').notNull(),
+});
+
+export const empresaMembros = pgTable('empresa_membros', {
+  id: serial('id').primaryKey(),
+  empresa_id: integer('empresa_id')
+    .references(() => perfisVendedor.id, { onDelete: 'cascade' })
+    .notNull(),
+  utilizador_id: integer('utilizador_id')
+    .references(() => utilizadores.id, { onDelete: 'cascade' })
+    .notNull(),
+  papel: text('papel').notNull().default('funcionario'),
+  lojas_ids: jsonb('lojas_ids').$type<number[]>().notNull().default([]),
+  ativo: boolean('ativo').notNull().default(true),
   criado_em: text('criado_em').notNull(),
 });
 
@@ -140,6 +205,7 @@ export const produtos = pgTable('produtos', {
   total_avaliacoes: integer('total_avaliacoes').notNull().default(0),
   criado_em: text('criado_em').notNull(),
   imagens: jsonb('imagens').$type<ImagemRow[]>().notNull().default([]),
+  lojas_stock: jsonb('lojas_stock').$type<ProdutoLojaStockRow[] | null>(),
 });
 
 export const servicos = pgTable('servicos', {
@@ -164,6 +230,7 @@ export const servicos = pgTable('servicos', {
   total_avaliacoes: integer('total_avaliacoes').notNull().default(0),
   criado_em: text('criado_em').notNull(),
   imagens: jsonb('imagens').$type<ImagemRow[]>().notNull().default([]),
+  funcionarios_ids: jsonb('funcionarios_ids').$type<number[] | null>(),
 });
 
 export const imoveis = pgTable('imoveis', {
@@ -194,6 +261,8 @@ export const imoveis = pgTable('imoveis', {
   criado_em: text('criado_em').notNull(),
   atualizado_em: text('atualizado_em').notNull(),
   imagens: jsonb('imagens').$type<ImagemRow[]>().notNull().default([]),
+  proprietario_tipo: text('proprietario_tipo').notNull().default('proprio'),
+  autorizacao_terceiro_info: text('autorizacao_terceiro_info'),
 });
 
 export const pedidos = pgTable('pedidos', {

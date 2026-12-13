@@ -176,8 +176,8 @@ function atualizarPerfilUsuario(usuario) {
   if (!usuario) return;
   buyerState.usuario = usuario;
 
-  const nome = usuario.nome_completo || usuario.nome_utilizador || 'Comprador';
-  const primeiroNome = nome.split(' ')[0] || 'Comprador';
+  const nome = usuario.nome_completo || usuario.nome_utilizador || 'Cliente';
+  const primeiroNome = nome.split(' ')[0] || 'Cliente';
   const defaultAvatar = avatarByClick(nome);
   const avatarSrc = usuario.foto_perfil_url ? resolveMediaUrl(usuario.foto_perfil_url, defaultAvatar) : defaultAvatar;
 
@@ -724,7 +724,7 @@ function setupModalPerfil() {
         document.getElementById('editMunicipio').value = user.endereco?.municipio || '';
         document.getElementById('editBairro').value = user.endereco?.bairro || '';
         const preview = document.getElementById('previewFotoEdit');
-        const defaultAvatar = avatarByClick(user.nome_completo || 'Comprador');
+        const defaultAvatar = avatarByClick(user.nome_completo || 'Cliente');
         preview.src = user.foto_perfil_url ? resolveMediaUrl(user.foto_perfil_url, defaultAvatar) : defaultAvatar;
         if (fileInput) fileInput.value = '';
         modal.classList.remove('hidden');

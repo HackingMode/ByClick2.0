@@ -3,11 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ByClick — Cadastro de Empresa</title>
+  <title>ByClick — Criar Empresa no Painel de Anunciante</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../../css/byclick-fonts.css">
   <link rel="stylesheet" href="../../css/byclick-tailwind.css">
-  <link rel="stylesheet" href="../../vendor/leaflet/leaflet.css">
   <style>
     .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
@@ -24,15 +23,6 @@
     @media (max-width: 640px) {
       .byclick-logo { height: 28px; }
     }
-    .step { display: none; }
-    .step.active { display: flex; flex-direction: column; }
-    .input-error { border-color: #BA1A1A !important; }
-    .error-message { color: #BA1A1A; font-size: 12px; line-height: 16px; margin-top: 2px; }
-    .actividade-card input:checked ~ div .actividade-dot {
-      border-color: #A13303;
-      background-color: #A13303;
-      box-shadow: inset 0 0 0 2px #FFFFFF;
-    }
   </style>
 </head>
 <body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
@@ -42,504 +32,88 @@
     <header class="max-w-[1280px] w-full mx-auto flex items-center justify-between gap-4">
       <a href="../" class="inline-flex items-center gap-gutter-xs font-label text-label-md text-light-on-surface-variant hover:text-light-primary transition-colors duration-state-change">
         <span class="material-symbols-outlined text-title-lg" aria-hidden="true">arrow_back</span>
-        <span>Escolher outro perfil</span>
+        <span>Voltar ao cadastro</span>
       </a>
       <a href="../../" class="flex items-center shrink-0" aria-label="ByClick Início">
         <span class="byclick-logo"><img src="/images/byclick-logo.svg" alt="ByClick"></span>
       </a>
     </header>
 
-    <!-- Unified 4-Step Company Registration Flow -->
+    <!-- 2-Entity Transition Guidance Card -->
     <main class="flex-1 flex items-center justify-center py-6 sm:py-gutter-xl">
-      <div class="form-box active w-full">
-        <div class="steps-indicator sr-only" aria-hidden="true">
-          <div class="dot active"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
-          <div class="dot"></div>
-        </div>
-
-        <!-- ==================== PASSO 1: IDENTIFICAÇÃO E CONTACTOS DA EMPRESA ==================== -->
-        <div class="step active w-full max-w-[760px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="estep1">
-          <!-- Step Indicator -->
-          <div class="flex flex-col gap-gutter-sm">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-                Empresa • Passo 1 de 4
-              </span>
-              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">25%</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
-              <div class="w-1/4 h-full bg-light-primary rounded-full"></div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-gutter-xs">
+      <section class="w-full max-w-[640px] rounded-md border border-light-outline-variant bg-light-surface p-6 sm:p-gutter-xl flex flex-col gap-gutter-lg shadow-sm">
+        <div class="flex items-center gap-gutter-sm">
+          <span class="w-11 h-11 rounded-md bg-light-primary-container text-light-primary flex items-center justify-center shrink-0">
+            <span class="material-symbols-outlined text-title-lg" aria-hidden="true">apartment</span>
+          </span>
+          <div class="flex flex-col">
+            <span class="font-label text-label-sm text-light-primary">Novo Fluxo Unificado</span>
             <h1 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
-              Identificação e contactos da empresa
+              Empresas nascem dentro da sua conta de Anunciante
             </h1>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Informe os dados legais e canais de atendimento da sua organização na ByClick.
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-gutter-lg">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <!-- Nome da empresa -->
-              <div class="input-group flex flex-col gap-gutter-xs md:col-span-2">
-                <label for="companyName" class="font-label text-label-md text-light-on-surface">Nome da empresa</label>
-                <input id="companyName" name="companyName" type="text" required placeholder="Ex: AngoCasa Imobiliária &amp; Serviços Lda." class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-              </div>
-
-              <!-- NIF Empresarial -->
-              <div class="input-group flex flex-col gap-gutter-xs">
-                <label for="companyNif" class="font-label text-label-md text-light-on-surface">NIF Empresarial</label>
-                <div class="relative flex items-center">
-                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">domain_verification</span>
-                  <input id="companyNif" name="companyNif" type="text" required placeholder="Ex: 5417293018" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                </div>
-              </div>
-
-              <!-- Ano de fundação -->
-              <div class="input-group flex flex-col gap-gutter-xs">
-                <label for="companyCreationDate" class="font-label text-label-md text-light-on-surface">Ano de fundação</label>
-                <div class="relative flex items-center">
-                  <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">calendar_month</span>
-                  <input id="companyCreationDate" name="companyCreationDate" type="number" min="1900" max="2026" required placeholder="Ex: 2018" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                </div>
-              </div>
-            </div>
-
-            <!-- Canais de contacto -->
-            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col gap-gutter-md">
-              <span class="font-headline text-title-md text-light-on-surface">Canais de contacto</span>
-              <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-                <!-- E-mail empresarial -->
-                <div class="input-group flex flex-col gap-gutter-xs">
-                  <label for="companyEmail" class="font-label text-label-md text-light-on-surface">E-mail empresarial</label>
-                  <div class="relative flex items-center">
-                    <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">mail</span>
-                    <input id="companyEmail" name="companyEmail" type="email" required placeholder="contacto@empresa.ao" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                  </div>
-                </div>
-
-                <!-- Telefone principal -->
-                <div class="input-group flex flex-col gap-gutter-xs">
-                  <label for="companyPhone" class="font-label text-label-md text-light-on-surface">Telefone principal</label>
-                  <div class="relative flex items-center">
-                    <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">call</span>
-                    <input id="companyPhone" name="companyPhone" type="tel" inputmode="numeric" required placeholder="Ex: 923 400 100" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                  </div>
-                </div>
-
-                <!-- Telefone alternativo -->
-                <div class="input-group flex flex-col gap-gutter-xs">
-                  <label for="companyAltPhone" class="font-label text-label-md text-light-on-surface">Telefone alternativo</label>
-                  <div class="relative flex items-center">
-                    <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">phone_in_talk</span>
-                    <input id="companyAltPhone" name="companyAltPhone" type="tel" inputmode="numeric" placeholder="Ex: 912 350 200 (opcional)" class="optional w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                  </div>
-                </div>
-
-                <!-- WhatsApp empresarial -->
-                <div class="input-group flex flex-col gap-gutter-xs">
-                  <label for="companyWhatsapp" class="font-label text-label-md text-light-on-surface">WhatsApp empresarial</label>
-                  <div class="relative flex items-center">
-                    <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">chat</span>
-                    <input id="companyWhatsapp" name="companyWhatsapp" type="tel" inputmode="numeric" required placeholder="Ex: 928 144 032" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="pt-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-md">
-              <button type="button" onclick="nextStep('estep1','estep2')" class="btn next-btn w-full sm:w-auto inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
-                <span>Seguinte</span>
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-              </button>
-            </div>
           </div>
         </div>
 
-        <!-- ==================== PASSO 2: ÁREA DE ACTIVIDADE E LOGÓTIPO ==================== -->
-        <div class="step w-full max-w-[760px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="estep2">
-          <!-- Step Indicator -->
-          <div class="flex flex-col gap-gutter-sm">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-                Empresa • Passo 2 de 4
-              </span>
-              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">50%</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
-              <div class="w-2/4 h-full bg-light-primary rounded-full"></div>
-            </div>
+        <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
+          Na ByClick, existem apenas dois perfis de acesso: <strong class="font-label text-light-on-surface">Cliente</strong> e <strong class="font-label text-light-on-surface">Anunciante</strong>. Após criar a sua conta de Anunciante, poderá registar uma ou mais empresas, adicionar lojas físicas com localização no mapa, gerir stock por loja e atribuir permissões à sua equipa sem criar uma nova conta.
+        </p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low p-gutter-md">
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-label-sm text-light-primary">01</span>
+            <span class="font-label text-label-md text-light-on-surface">Conta Anunciante</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Um único acesso pessoal e comercial.</span>
           </div>
-
-          <div class="flex flex-col gap-gutter-xs">
-            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
-              Área de actividade e logótipo
-            </h2>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Selecione o setor principal da empresa, descreva sua atuação e carregue o logótipo oficial.
-            </p>
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-label-sm text-light-primary">02</span>
+            <span class="font-label text-label-md text-light-on-surface">Criar Empresa</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Botão direto no Painel do Anunciante.</span>
           </div>
-
-          <div class="flex flex-col gap-gutter-lg">
-            <!-- Área de actividade -->
-            <div class="input-group flex flex-col gap-gutter-sm">
-              <span class="font-label text-label-md text-light-on-surface">Área de actividade</span>
-              <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-                <label class="actividade-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
-                  <input type="radio" name="companyActivity" value="comercio" checked class="sr-only">
-                  <div class="flex items-center justify-between">
-                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">storefront</span>
-                    <span class="actividade-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
-                  </div>
-                  <span class="font-headline text-title-md text-light-on-surface">Comércio</span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">Venda de produtos em escala, lojas e supermercados.</span>
-                </label>
-
-                <label class="actividade-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
-                  <input type="radio" name="companyActivity" value="servicos" class="sr-only">
-                  <div class="flex items-center justify-between">
-                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">engineering</span>
-                    <span class="actividade-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
-                  </div>
-                  <span class="font-headline text-title-md text-light-on-surface">Prestadora de serviços</span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">Equipas para call center, impressão, outdoors e mais.</span>
-                </label>
-
-                <label class="actividade-card relative flex flex-col gap-gutter-xs p-gutter-md rounded-md border border-light-outline-variant bg-light-surface cursor-pointer hover:border-light-primary transition-colors has-[:checked]:border-light-primary has-[:checked]:bg-light-primary-container">
-                  <input type="radio" name="companyActivity" value="imobiliaria" class="sr-only">
-                  <div class="flex items-center justify-between">
-                    <span class="material-symbols-outlined text-title-lg text-light-primary" aria-hidden="true">apartment</span>
-                    <span class="actividade-dot w-3 h-3 rounded-full border border-light-outline bg-light-surface transition-colors"></span>
-                  </div>
-                  <span class="font-headline text-title-md text-light-on-surface">Imobiliária</span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">Portfólio de residências e empreendimentos para venda ou aluguel.</span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Descrição da empresa -->
-            <div class="input-group flex flex-col gap-gutter-xs">
-              <label for="companyDescription" class="font-label text-label-md text-light-on-surface">Descrição da empresa</label>
-              <textarea id="companyDescription" name="companyDescription" rows="3" required placeholder="Apresente a história, principais produtos ou serviços e diferenciais da sua empresa..." class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
-            </div>
-
-            <!-- Logótipo -->
-            <div class="input-group flex flex-col gap-gutter-xs">
-              <span class="font-label text-label-md text-light-on-surface">Logótipo</span>
-              <label for="companyLogoInput" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg cursor-pointer hover:border-light-primary hover:bg-light-primary-container/50 transition-colors duration-state-change text-center sm:text-left">
-                <div class="w-20 h-20 shrink-0 rounded-md border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden p-gutter-xs">
-                  <span id="companyLogoIcon" class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">add_business</span>
-                  <img id="companyLogoPreview" src="" alt="Pré-visualização do logótipo da empresa" class="hidden w-full h-full object-contain">
-                </div>
-                <div class="flex flex-col items-center sm:items-start gap-gutter-xs">
-                  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">upload</span>
-                    <span>Carregar logótipo</span>
-                  </span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">
-                    PNG transparente, SVG ou JPG até 5 MB. Exibido na vitrine e nos anúncios da empresa.
-                  </span>
-                </div>
-                <input id="companyLogoInput" type="file" accept="image/*" class="sr-only">
-              </label>
-            </div>
-
-            <!-- Actions -->
-            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-gutter-md">
-              <button type="button" onclick="prevStep('estep2','estep1')" class="btn back-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
-                <span>Voltar atrás</span>
-              </button>
-
-              <button type="button" onclick="nextStep('estep2','estep3')" class="btn next-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
-                <span>Seguinte</span>
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-              </button>
-            </div>
+          <div class="flex flex-col gap-1">
+            <span class="font-mono text-label-sm text-light-primary">03</span>
+            <span class="font-label text-label-md text-light-on-surface">Múltiplas Lojas</span>
+            <span class="font-body text-body-sm text-light-on-surface-variant">Stock, rotas e equipa por filial.</span>
           </div>
         </div>
 
-        <!-- ==================== PASSO 3: LOCALIZAÇÃO E CERTIDÃO COMERCIAL ==================== -->
-        <div class="step w-full max-w-[760px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="estep3">
-          <!-- Step Indicator -->
-          <div class="flex flex-col gap-gutter-sm">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-                Empresa • Passo 3 de 4
-              </span>
-              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">75%</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
-              <div class="w-3/4 h-full bg-light-primary rounded-full"></div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-gutter-xs">
-            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
-              Localização e certidão comercial
-            </h2>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Indique a morada da sede, marque a localização no mapa e anexe a Certidão do Registo Comercial em PDF.
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-gutter-lg">
-            <!-- Localização no mapa -->
-            <div class="flex flex-col gap-gutter-xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-label text-label-md text-light-on-surface">Localização da empresa no mapa</span>
-                <span id="map-coords" class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">-8.8400, 13.2894</span>
-              </div>
-              <div class="relative rounded-md border border-light-outline-variant overflow-hidden h-56 bg-light-surface-container">
-                <div id="empresaMap" class="w-full h-full z-[1]" aria-label="Mapa para selecionar a localização exata da empresa"></div>
-                <div class="absolute bottom-3 right-3 z-[400] flex flex-wrap items-center justify-end gap-2">
-                  <button type="button" id="gps-map-btn" onclick="obterMinhaLocalizacaoEmpresa()" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface shadow-sm hover:border-light-primary hover:text-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">my_location</span>
-                    <span>Minha localização</span>
-                  </button>
-                  <button type="button" id="confirm-map-btn" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface shadow-sm hover:border-light-primary hover:text-light-primary transition-colors">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">pin_drop</span>
-                    <span>Confirmar ponto no mapa</span>
-                  </button>
-                </div>
-                <input type="hidden" id="companyLatitude" value="">
-                <input type="hidden" id="companyLongitude" value="">
-              </div>
-              <p id="empresaMapStatus" class="font-body text-body-sm text-light-on-surface-variant">
-                Clique no mapa, arraste o marcador ou use a sua localização para preencher automaticamente província, município, distrito/bairro e rua.
-              </p>
-            </div>
-
-            <!-- Endereço -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
-              <div class="input-group flex flex-col gap-gutter-xs">
-                <label for="companyProvince" class="font-label text-label-md text-light-on-surface">Província</label>
-                <select id="companyProvince" name="companyProvince" required class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                  <option value="">A carregar províncias...</option>
-                </select>
-              </div>
-
-              <div class="input-group flex flex-col gap-gutter-xs">
-                <label for="companyMunicipality" class="font-label text-label-md text-light-on-surface">Município</label>
-                <select id="companyMunicipality" name="companyMunicipality" disabled required class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary disabled:bg-light-surface-container disabled:text-light-on-surface-variant">
-                  <option value="">Selecione uma província primeiro</option>
-                </select>
-              </div>
-
-              <div class="input-group flex flex-col gap-gutter-xs">
-                <label for="companyDistrict" class="font-label text-label-md text-light-on-surface">Distrito / Bairro</label>
-                <input id="companyDistrict" name="companyDistrict" type="text" required placeholder="Ex: Talatona" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-              </div>
-
-              <div class="grid grid-cols-3 gap-gutter-sm">
-                <div class="input-group col-span-2 flex flex-col gap-gutter-xs">
-                  <label for="companyStreet" class="font-label text-label-md text-light-on-surface">Rua / Avenida</label>
-                  <input id="companyStreet" name="companyStreet" type="text" required placeholder="Ex: Via S8" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                </div>
-
-                <div class="input-group col-span-1 flex flex-col gap-gutter-xs">
-                  <label for="companyBuildingNumber" class="font-label text-label-md text-light-on-surface">Nº do edifício</label>
-                  <input id="companyBuildingNumber" name="companyBuildingNumber" type="text" required placeholder="Ex: 14B" class="w-full rounded border border-light-outline-variant bg-light-surface px-gutter-md py-gutter-sm font-mono text-mono-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                </div>
-              </div>
-            </div>
-
-            <!-- Certidão do Registo Comercial (PDF) -->
-            <div class="input-group flex flex-col gap-gutter-xs">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-label text-label-md text-light-on-surface">Certidão do Registo Comercial (PDF)</span>
-                <span class="inline-flex items-center gap-1 shrink-0 font-label text-label-sm text-light-tertiary">
-                  <span class="material-symbols-outlined text-body-md" aria-hidden="true">verified</span>
-                  <span>Obrigatório</span>
-                </span>
-              </div>
-              <label for="companyCertidaoInput" id="certidaoDropzone" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md cursor-pointer hover:border-light-primary hover:bg-light-primary-container/50 transition-colors duration-state-change">
-                <div class="flex items-center gap-gutter-md min-w-0">
-                  <div class="w-11 h-11 shrink-0 rounded bg-light-surface border border-light-outline-variant flex items-center justify-center text-light-primary">
-                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">picture_as_pdf</span>
-                  </div>
-                  <div class="flex flex-col min-w-0">
-                    <span id="certidao-filename" class="font-label text-label-md text-light-on-surface truncate">Anexar Certidão do Registo Comercial</span>
-                    <span class="font-body text-body-sm text-light-on-surface-variant">Formato PDF obrigatório até 10 MB</span>
-                  </div>
-                </div>
-                <span class="shrink-0 self-start sm:self-auto inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">
-                  <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">upload_file</span>
-                  <span>Escolher PDF</span>
-                </span>
-                <input id="companyCertidaoInput" type="file" accept=".pdf,application/pdf" class="sr-only">
-                <input type="hidden" id="companyCertidaoData" name="companyCertidaoData">
-              </label>
-            </div>
-
-            <!-- Actions -->
-            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-gutter-md">
-              <button type="button" onclick="prevStep('estep3','estep2')" class="btn back-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
-                <span>Voltar atrás</span>
-              </button>
-
-              <button type="button" onclick="nextStep('estep3','estep4')" class="btn next-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change">
-                <span>Seguinte</span>
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-              </button>
-            </div>
-          </div>
+        <div class="pt-gutter-sm border-t border-light-outline-variant flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <a id="btnEmpresaPrimaryAction" href="../cadastro_vendedor/" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors whitespace-nowrap">
+            <span>Criar Conta de Anunciante</span>
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+          </a>
+          <a id="btnEmpresaSecondaryAction" href="../../login/" class="inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap">
+            <span>Já tenho conta</span>
+          </a>
         </div>
-
-        <!-- ==================== PASSO 4: PALAVRA-PASSE E TERMOS ==================== -->
-        <div class="step w-full max-w-[520px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="estep4">
-          <!-- Step Indicator -->
-          <div class="flex flex-col gap-gutter-sm">
-            <div class="flex items-center justify-between">
-              <span class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs rounded-full bg-warning-container text-on-warning-container font-label text-label-sm">
-                Empresa • Passo 4 de 4
-              </span>
-              <span class="font-mono text-label-sm text-light-on-surface-variant tabular-nums">100%</span>
-            </div>
-            <div class="w-full h-1.5 rounded-full bg-light-surface-container overflow-hidden">
-              <div class="w-full h-full bg-light-primary rounded-full"></div>
-            </div>
-          </div>
-
-          <div class="flex flex-col gap-gutter-xs">
-            <h2 class="font-headline text-headline-lg-mobile md:text-headline-md text-light-on-surface">
-              Palavra-passe e termos
-            </h2>
-            <p class="font-body text-body-md text-light-on-surface-variant text-pretty">
-              Defina a palavra-passe de acesso da empresa e confirme os termos para concluir o cadastro.
-            </p>
-          </div>
-
-          <div class="flex flex-col gap-gutter-md">
-            <!-- Palavra-passe -->
-            <div class="input-group flex flex-col gap-gutter-xs">
-              <label for="companyPassword" class="font-label text-label-md text-light-on-surface">Palavra-passe</label>
-              <div class="relative flex items-center">
-                <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">lock</span>
-                <input id="companyPassword" name="companyPassword" type="password" required placeholder="Mínimo 8 caracteres" autocomplete="new-password" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                <button type="button" data-target="companyPassword" aria-label="Mostrar palavra-passe" class="toggle-eye absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:text-light-on-surface">
-                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Confirmar palavra-passe -->
-            <div class="input-group flex flex-col gap-gutter-xs">
-              <label for="companyConfirmPassword" class="font-label text-label-md text-light-on-surface">Confirmar palavra-passe</label>
-              <div class="relative flex items-center">
-                <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-on-surface-variant text-title-lg pointer-events-none">lock_reset</span>
-                <input id="companyConfirmPassword" name="companyConfirmPassword" type="password" required placeholder="Repita a palavra-passe" autocomplete="new-password" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-11 py-gutter-sm font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:border-light-primary focus:ring-1 focus:ring-light-primary">
-                <button type="button" data-target="companyConfirmPassword" aria-label="Mostrar confirmação da palavra-passe" class="toggle-eye absolute right-2 inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:text-light-on-surface">
-                  <span class="material-symbols-outlined text-title-lg" aria-hidden="true">visibility</span>
-                </button>
-              </div>
-            </div>
-
-            <!-- Termos e Política de Privacidade -->
-            <div class="pt-gutter-sm flex flex-col gap-gutter-sm">
-              <div class="input-group flex flex-col gap-1">
-                <label class="flex items-start gap-gutter-sm cursor-pointer">
-                  <input id="companyTermosPlataforma" type="checkbox" required class="mt-0.5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
-                  <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-                    Li e aceito os <strong class="font-label text-light-on-surface">termos e condições</strong> da plataforma ByClick para empresas parceiras.
-                  </span>
-                </label>
-              </div>
-
-              <div class="input-group flex flex-col gap-1">
-                <label class="flex items-start gap-gutter-sm cursor-pointer">
-                  <input id="companyPoliticaPrivacidade" type="checkbox" required class="mt-0.5 rounded-sm border-light-outline text-light-primary focus:ring-light-primary">
-                  <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-                    Aceito a <strong class="font-label text-light-on-surface">política de privacidade</strong> e autorizo o tratamento dos dados institucionais.
-                  </span>
-                </label>
-              </div>
-            </div>
-
-            <!-- Actions -->
-            <div class="pt-gutter-md border-t border-light-outline-variant flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-between gap-3 sm:gap-gutter-md">
-              <button type="button" onclick="prevStep('estep4','estep3')" class="btn back-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-lg hover:bg-light-surface-container-low transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
-                <span>Voltar atrás</span>
-              </button>
-
-              <button type="button" id="companySubmitBtn" class="btn submit-btn inline-flex items-center justify-center gap-gutter-xs px-gutter-xl py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change disabled:opacity-60 disabled:cursor-not-allowed">
-                <span>Enviar</span>
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">check_circle</span>
-              </button>
-            </div>
-          </div>
-        </div>
-      </div>
+      </section>
     </main>
 
-    <!-- Subtle Auth Footer -->
     <footer class="max-w-[1280px] w-full mx-auto text-center pt-4">
       <p class="font-body text-body-sm text-light-on-surface-variant">© 2026 ByClick — O mercado mais próximo de si.</p>
     </footer>
   </div>
 
-  <!-- Scripts essenciais para validacao e submissao -->
-  <script src="../../js/toast.js"></script>
-  <script src="../../vendor/leaflet/leaflet.js"></script>
-  <script src="../../js/api.js"></script>
-  <script src="../../js/cadastros.js"></script>
+  <script src="../../js/api.js?v=20261212b"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
-      // Alternar visibilidade das palavras-passe (Passo 4)
-      document.querySelectorAll('.toggle-eye').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const input = document.getElementById(btn.dataset.target);
-          const icon = btn.querySelector('.material-symbols-outlined');
-          if (!input || !icon) return;
-          const isPassword = input.type === 'password';
-          input.type = isPassword ? 'text' : 'password';
-          icon.textContent = isPassword ? 'visibility_off' : 'visibility';
-          btn.setAttribute('aria-label', isPassword ? 'Ocultar palavra-passe' : 'Mostrar palavra-passe');
-        });
-      });
-
-      // Confirmar ponto atual no mapa (Passo 3)
-      const confirmMapBtn = document.getElementById('confirm-map-btn');
-      if (confirmMapBtn) {
-        confirmMapBtn.addEventListener('click', function () {
-          const latInput = document.getElementById('companyLatitude');
-          const lngInput = document.getElementById('companyLongitude');
-          const coordsEl = document.getElementById('map-coords');
-          let lat = parseFloat(latInput?.value || '');
-          let lng = parseFloat(lngInput?.value || '');
-
-          if ((Number.isNaN(lat) || Number.isNaN(lng)) && typeof empresaMap !== 'undefined' && empresaMap?.marker) {
-            const pos = empresaMap.marker.getLatLng();
-            lat = pos.lat;
-            lng = pos.lng;
+      const primaryBtn = document.getElementById('btnEmpresaPrimaryAction');
+      const secondaryBtn = document.getElementById('btnEmpresaSecondaryAction');
+      if (typeof estaAutenticado === 'function' && estaAutenticado()) {
+        try {
+          const user = JSON.parse(localStorage.getItem('usuario') || '{}');
+          if (typeof isContaAnunciante === 'function' && isContaAnunciante(user)) {
+            if (primaryBtn) {
+              primaryBtn.href = '../../paineis/painel_vendedor/painel_vendedor.html?criar_empresa=1';
+              primaryBtn.querySelector('span').textContent = 'Criar Empresa no Meu Painel';
+            }
+            if (secondaryBtn) {
+              secondaryBtn.href = '../../paineis/painel_vendedor/painel_vendedor.html';
+              secondaryBtn.querySelector('span').textContent = 'Voltar ao Painel';
+            }
           }
-          if (Number.isNaN(lat) || Number.isNaN(lng)) {
-            lat = -8.839988;
-            lng = 13.289437;
-          }
-
-          if (latInput) latInput.value = String(lat);
-          if (lngInput) lngInput.value = String(lng);
-          if (coordsEl) {
-            coordsEl.textContent = `Localização confirmada (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
-            coordsEl.classList.remove('text-light-on-surface-variant');
-            coordsEl.classList.add('text-success');
-          }
-          if (typeof preencherEnderecoEmpresaPorCoordenadas === 'function') {
-            preencherEnderecoEmpresaPorCoordenadas(lat, lng);
-          }
-          if (typeof mostrarToast === 'function') {
-            mostrarToast('Localização da empresa confirmada no mapa.', 'success');
-          }
-        });
+        } catch (_) {
+          // fallback para criação de anunciante
+        }
       }
     });
   </script>

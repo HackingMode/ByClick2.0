@@ -172,6 +172,10 @@ async function postComToleranciaSchema(endpoint, payload) {
   }
 }
 
+async function registarCliente(dados) {
+  return registarComprador(dados);
+}
+
 async function registarComprador(dados) {
   try {
     const payload = {
@@ -193,7 +197,7 @@ async function registarComprador(dados) {
       payload.foto_perfil = dados.foto_perfil;
     }
 
-    const response = await postComToleranciaSchema('/auth/registar-comprador', payload);
+    const response = await postComToleranciaSchema('/auth/registar-cliente', payload);
 
     return {
       success: true,
@@ -204,6 +208,10 @@ async function registarComprador(dados) {
   } catch (error) {
     return respostaErro(error);
   }
+}
+
+async function registarAnunciante(dados) {
+  return registarVendedor(dados);
 }
 
 async function registarVendedor(dados) {
@@ -260,7 +268,7 @@ async function registarVendedor(dados) {
       payload.aceitou_termos = Boolean(dados.aceitou_termos);
     }
 
-    const response = await postComToleranciaSchema('/auth/registar-vendedor', payload);
+    const response = await postComToleranciaSchema('/auth/registar-anunciante', payload);
 
     return {
       success: true,
@@ -452,9 +460,10 @@ async function obterDadosVendedor() {
   }
 }
 
-async function obterDadosEmpresa() {
+async function obterDadosEmpresa(empresaId = null) {
   try {
-    const response = await apiCall('GET', '/empresa/minha-empresa');
+    const qs = empresaId ? `?empresa_id=${encodeURIComponent(empresaId)}` : '';
+    const response = await apiCall('GET', `/empresa/minha-empresa${qs}`);
     return {
       success: true,
       data: response
@@ -464,6 +473,33 @@ async function obterDadosEmpresa() {
       success: false,
       error: error.message
     };
+  }
+}
+
+async function obterMinhasEmpresas() {
+  try {
+    const response = await apiCall('GET', '/empresas/minhas');
+    return {
+      success: true,
+      data: Array.isArray(response) ? response : []
+    };
+  } catch (error) {
+    return {
+      success: false,
+      error: error.message
+    };
+  }
+}
+
+async function criarEmpresa(dados) {
+  try {
+    const response = await apiCall('POST', '/empresas', dados);
+    return {
+      success: true,
+      data: response
+    };
+  } catch (error) {
+    return respostaErro(error);
   }
 }
 
@@ -507,11 +543,14 @@ async function obterPedidos(filtros = {}) {
   }
 }
 
-async function obterEstatisticas(tipo = 'vendedor') {
+async function obterEstatisticas(tipo = 'vendedor', empresaId = null) {
   try {
-    const endpoint = tipo === 'empresa'
+    let endpoint = tipo === 'empresa'
       ? '/empresa/minhas-estatisticas/dashboard'
       : '/vendedor/minhas-estatisticas/dashboard';
+    if (tipo === 'empresa' && empresaId) {
+      endpoint += `?empresa_id=${encodeURIComponent(empresaId)}`;
+    }
 
     const response = await apiCall('GET', endpoint);
     return {
@@ -526,11 +565,14 @@ async function obterEstatisticas(tipo = 'vendedor') {
   }
 }
 
-async function obterMeusPedidos(tipo = 'vendedor', limit = 10) {
+async function obterMeusPedidos(tipo = 'vendedor', limit = 10, empresaId = null) {
   try {
-    const endpoint = tipo === 'empresa'
+    let endpoint = tipo === 'empresa'
       ? `/empresa/meus-pedidos/recentes?limit=${limit}`
       : `/vendedor/meus-pedidos/recentes?limit=${limit}`;
+    if (tipo === 'empresa' && empresaId) {
+      endpoint += `&empresa_id=${encodeURIComponent(empresaId)}`;
+    }
 
     const response = await apiCall('GET', endpoint);
     return {
@@ -543,6 +585,69 @@ async function obterMeusPedidos(tipo = 'vendedor', limit = 10) {
       error: error.message
     };
   }
+}
+
+async function obterMeusProdutosEmpresa(empresaId = null) {
+  const qs = empresaId ? `?empresa_id=${encodeURIComponent(empresaId)}` : '';
+  return apiCall('GET', `/empresa/meus-produtos${qs}`);
+}
+
+async function obterMeusServicosEmpresa(empresaId = null) {
+  const qs = empresaId ? `?empresa_id=${encodeURIComponent(empresaId)}` : '';
+  return apiCall('GET', `/empresa/meus-servicos${qs}`);
+}
+
+async function obterMeusImoveisVendedor() {
+  return apiCall('GET', '/vendedor/meus-imoveis');
+}
+
+async function obterMeusImoveisEmpresa(empresaId = null) {
+  const qs = empresaId ? `?empresa_id=${encodeURIComponent(empresaId)}` : '';
+  return apiCall('GET', `/empresa/meus-imoveis${qs}`);
+}
+
+async function listarLojasEmpresa(empresaId) {
+  return apiCall('GET', `/empresas/${encodeURIComponent(empresaId)}/lojas`);
+}
+
+async function criarLojaEmpresa(empresaId, dados) {
+  return apiCall('POST', `/empresas/${encodeURIComponent(empresaId)}/lojas`, dados);
+}
+
+async function atualizarLojaEmpresa(empresaId, lojaId, dados) {
+  return apiCall('PUT', `/empresas/${encodeURIComponent(empresaId)}/lojas/${encodeURIComponent(lojaId)}`, dados);
+}
+
+async function removerLojaEmpresa(empresaId, lojaId) {
+  return apiCall('DELETE', `/empresas/${encodeURIComponent(empresaId)}/lojas/${encodeURIComponent(lojaId)}`);
+}
+
+async function listarFuncionariosEmpresa(empresaId) {
+  return apiCall('GET', `/empresas/${encodeURIComponent(empresaId)}/funcionarios`);
+}
+
+async function criarFuncionarioEmpresa(empresaId, dados) {
+  return apiCall('POST', `/empresas/${encodeURIComponent(empresaId)}/funcionarios`, dados);
+}
+
+async function removerFuncionarioEmpresa(empresaId, funcId) {
+  return apiCall('DELETE', `/empresas/${encodeURIComponent(empresaId)}/funcionarios/${encodeURIComponent(funcId)}`);
+}
+
+async function listarMembrosEmpresa(empresaId) {
+  return apiCall('GET', `/empresas/${encodeURIComponent(empresaId)}/membros`);
+}
+
+async function adicionarMembroEmpresa(empresaId, dados) {
+  return apiCall('POST', `/empresas/${encodeURIComponent(empresaId)}/membros`, dados);
+}
+
+async function atualizarMembroEmpresa(empresaId, membroId, dados) {
+  return apiCall('PATCH', `/empresas/${encodeURIComponent(empresaId)}/membros/${encodeURIComponent(membroId)}`, dados);
+}
+
+async function removerMembroEmpresa(empresaId, membroId) {
+  return apiCall('DELETE', `/empresas/${encodeURIComponent(empresaId)}/membros/${encodeURIComponent(membroId)}`);
 }
 
 function logout() {
@@ -551,7 +656,6 @@ function logout() {
   localStorage.removeItem('token_type');
   localStorage.removeItem('login_timestamp');
   localStorage.removeItem('usuario');
-  // Smart redirect: find login path relative to current page
   const path = window.location.pathname;
   if (path.includes('/paineis/')) {
     window.location.href = '../../login/';
@@ -572,10 +676,25 @@ function obterToken() {
 
 function isContaEmpresa(userData) {
   if (!userData || typeof userData !== 'object') return false;
+  if (userData.perfil_individual && userData.perfil_individual.id) {
+    return false;
+  }
   return (
     userData.tipo_utilizador === 'empresa' ||
     userData.tipo_vendedor === 'empresa' ||
-    userData.perfil_vendedor?.tipo_vendedor === 'empresa'
+    userData.perfil_vendedor?.tipo_vendedor === 'empresa' ||
+    (Array.isArray(userData.empresas) && userData.empresas.length > 0 && !userData.perfil_individual)
+  );
+}
+
+function isContaAnunciante(userData) {
+  if (!userData || typeof userData !== 'object') return false;
+  return (
+    userData.tipo_utilizador === 'vendedor' ||
+    userData.tipo_utilizador === 'anunciante' ||
+    userData.papel_conta === 'anunciante' ||
+    Boolean(userData.perfil_individual) ||
+    (Array.isArray(userData.empresas) && userData.empresas.length > 0)
   );
 }
 
@@ -583,10 +702,10 @@ function resolverUrlPainelUsuario(userData, prefixoPaineis = '../paineis/') {
   if (isContaEmpresa(userData)) {
     return `${prefixoPaineis}painel_empresa/painel_empresa.html`;
   }
-  if (userData?.tipo_utilizador === 'admin') {
+  if (userData?.tipo_utilizador === 'admin' || userData?.papel_conta === 'admin') {
     return `${prefixoPaineis}painel_admin/painel_admin.html`;
   }
-  if (userData?.tipo_utilizador === 'vendedor') {
+  if (isContaAnunciante(userData)) {
     return `${prefixoPaineis}painel_vendedor/painel_vendedor.html`;
   }
   return `${prefixoPaineis}painel_comprador/painel_comprador.html`;
@@ -599,10 +718,10 @@ function resolverDestinoPosLogin(userData, requestedRedirect = null) {
   if (isContaEmpresa(userData)) {
     return '../paineis/painel_empresa/painel_empresa.html';
   }
-  if (userData?.tipo_utilizador === 'admin') {
+  if (userData?.tipo_utilizador === 'admin' || userData?.papel_conta === 'admin') {
     return '../paineis/painel_admin/painel_admin.html';
   }
-  if (userData?.tipo_utilizador === 'vendedor') {
+  if (isContaAnunciante(userData)) {
     return '../paineis/painel_vendedor/painel_vendedor.html';
   }
   return '../vitrine/';
@@ -935,7 +1054,7 @@ async function obterImovel(id) {
 
 async function criarImovel(dados) {
   try {
-    return await apiCall('POST', '/imoveis/', dados, true);
+    return await apiCall('POST', '/imoveis/', dados);
   } catch (error) {
     return respostaErro(error);
   }
@@ -943,7 +1062,7 @@ async function criarImovel(dados) {
 
 async function enviarPropostaImovel(imovelId, dados) {
   try {
-    return await apiCall('POST', `/imoveis/${imovelId}/propostas`, dados, true);
+    return await apiCall('POST', `/imoveis/${imovelId}/propostas`, dados);
   } catch (error) {
     return respostaErro(error);
   }
@@ -951,7 +1070,7 @@ async function enviarPropostaImovel(imovelId, dados) {
 
 async function listarPropostasImovel(imovelId) {
   try {
-    return await apiCall('GET', `/imoveis/${imovelId}/propostas`, null, true);
+    return await apiCall('GET', `/imoveis/${imovelId}/propostas`);
   } catch (error) {
     return respostaErro(error);
   }

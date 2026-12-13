@@ -7,6 +7,7 @@
 const state = {
   usuario: null,
   loja: null,
+  empresas: [],
   area: 'produtos',
   stats: null,
   produtos: [],
@@ -24,6 +25,9 @@ const state = {
   servLocais: [],
   imovelMapObj: null,
   imovelReverseSeq: 0,
+  empresaCreateMapObj: null,
+  empresaCreateReverseSeq: 0,
+  autoOpenedCriarEmpresa: false,
   chartDays: 9,
   autoRefreshTimer: null,
 };
@@ -202,6 +206,7 @@ function switchView(viewName) {
 
   const titles = {
     painel: 'Painel Inicial',
+    empresa: 'Minha Empresa',
     anuncios: getAreaConfig(state.area).navAnuncios,
     solicitacoes: getAreaConfig(state.area).navSolicitacoes,
     agenda: 'Agenda de Serviços',
@@ -210,7 +215,7 @@ function switchView(viewName) {
     verificacao: 'Verificação e Destaque',
   };
   const titleEl = document.getElementById('topbarSectionTitle');
-  if (titleEl) titleEl.textContent = titles[viewName] || 'Painel do Vendedor';
+  if (titleEl) titleEl.textContent = titles[viewName] || 'Painel do Anunciante';
 
   closeMobileSidebar();
 }
@@ -229,13 +234,15 @@ function closeMobileSidebar() {
 async function carregarDadosPainel() {
   if (!verificarAutenticacao()) return;
 
-  const [userRes, lojaRes, statsRes, pedidosRes, prodsRes, servsRes, notifsRes, promoRes] = await Promise.allSettled([
+  const [userRes, lojaRes, empresasRes, statsRes, pedidosRes, prodsRes, servsRes, imoveisVendRes, notifsRes, promoRes] = await Promise.allSettled([
     obterMeuPerfil(),
     obterDadosVendedor(),
+    typeof obterMinhasEmpresas === 'function' ? obterMinhasEmpresas() : Promise.resolve({ success: false, data: [] }),
     obterEstatisticas('vendedor'),
     obterMeusPedidos('vendedor', 25),
     apiCall('GET', '/vendedor/meus-produtos'),
     apiCall('GET', '/vendedor/meus-servicos'),
+    typeof obterMeusImoveisVendedor === 'function' ? obterMeusImoveisVendedor() : Promise.resolve([]),
     apiCall('GET', '/notificacoes/'),
     apiCall('GET', '/vendedor/promocao/status'),
   ]);
@@ -243,15 +250,18 @@ async function carregarDadosPainel() {
   if (userRes.status === 'fulfilled' && userRes.value.success && userRes.value.data) {
     state.usuario = userRes.value.data;
     localStorage.setItem('usuario', JSON.stringify(state.usuario));
-    if (state.usuario.tipo_utilizador === 'comprador') {
+    if (state.usuario.tipo_utilizador === 'comprador' || state.usuario.tipo_utilizador === 'cliente') {
       window.location.href = '../painel_comprador/painel_comprador.html';
       return;
     }
-    if (
-      state.usuario.tipo_utilizador === 'empresa' ||
-      state.usuario.tipo_vendedor === 'empresa' ||
-      state.usuario.perfil_vendedor?.tipo_vendedor === 'empresa'
-    ) {
+    const pureCompany =
+      typeof isContaEmpresa === 'function'
+        ? isContaEmpresa(state.usuario)
+        : !state.usuario.perfil_individual?.id &&
+          (state.usuario.tipo_utilizador === 'empresa' ||
+            state.usuario.tipo_vendedor === 'empresa' ||
+            state.usuario.perfil_vendedor?.tipo_vendedor === 'empresa');
+    if (pureCompany) {
       window.location.href = '../painel_empresa/painel_empresa.html';
       return;
     }
@@ -260,28 +270,44 @@ async function carregarDadosPainel() {
   if (lojaRes.status === 'fulfilled' && lojaRes.value.success && lojaRes.value.data) {
     state.loja = lojaRes.value.data;
     state.area = normalizarArea(state.loja.tipo_loja);
+  } else if (state.usuario?.perfil_individual) {
+    state.loja = state.usuario.perfil_individual;
+    state.area = normalizarArea(state.loja.tipo_loja);
   } else if (state.usuario?.perfil_vendedor) {
     state.loja = state.usuario.perfil_vendedor;
     state.area = normalizarArea(state.loja.tipo_loja);
+  }
+
+  if (empresasRes.status === 'fulfilled' && empresasRes.value?.success && Array.isArray(empresasRes.value.data)) {
+    state.empresas = empresasRes.value.data;
+  } else if (Array.isArray(state.usuario?.empresas)) {
+    state.empresas = state.usuario.empresas;
+  } else {
+    state.empresas = [];
   }
 
   state.stats = statsRes.status === 'fulfilled' && statsRes.value.success ? statsRes.value.data : null;
   state.pedidos = pedidosRes.status === 'fulfilled' && pedidosRes.value.success ? (pedidosRes.value.data || []) : [];
   state.produtos = prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value) ? prodsRes.value : [];
   state.servicos = servsRes.status === 'fulfilled' && Array.isArray(servsRes.value) ? servsRes.value : [];
+  state.imoveis = imoveisVendRes.status === 'fulfilled' && Array.isArray(imoveisVendRes.value) ? imoveisVendRes.value : [];
   state.notificacoes = notifsRes.status === 'fulfilled' && Array.isArray(notifsRes.value) ? notifsRes.value : [];
 
-  // Carregar imóveis e avaliações do vendedor quando já conhecemos o ID da loja
+  // Carregar imóveis (fallback caso o endpoint dedicado não tenha devolvido) e avaliações pessoais
   if (state.loja?.id) {
-    const [imoveisRes, avalsRes] = await Promise.allSettled([
-      apiCall('GET', `/imoveis?vendedor_id=${state.loja.id}`),
-      apiCall('GET', `/avaliacoes?vendedor_id=${state.loja.id}`),
-    ]);
+    const reqs = [apiCall('GET', `/avaliacoes?vendedor_id=${state.loja.id}`)];
+    const needImovelFallback = imoveisVendRes.status !== 'fulfilled' || !Array.isArray(imoveisVendRes.value);
+    if (needImovelFallback) {
+      reqs.push(apiCall('GET', `/imoveis?vendedor_id=${state.loja.id}`));
+    }
 
-    state.imoveis = imoveisRes.status === 'fulfilled' && Array.isArray(imoveisRes.value) ? imoveisRes.value : [];
+    const [avalsRes, imoveisFallbackRes] = await Promise.allSettled(reqs);
     state.avaliacoes = avalsRes.status === 'fulfilled' && Array.isArray(avalsRes.value) ? avalsRes.value : [];
+    if (needImovelFallback && imoveisFallbackRes?.status === 'fulfilled' && Array.isArray(imoveisFallbackRes.value)) {
+      state.imoveis = imoveisFallbackRes.value;
+    }
 
-    // Carregar propostas dos imóveis do vendedor
+    // Carregar propostas dos imóveis do anunciante
     if (state.imoveis.length > 0) {
       const propResults = await Promise.allSettled(
         state.imoveis.slice(0, 10).map(im =>
@@ -302,6 +328,7 @@ async function carregarDadosPainel() {
   const promoData = promoRes.status === 'fulfilled' ? promoRes.value : null;
 
   aplicarIdentidadeEArea();
+  renderMinhaEmpresa();
   renderKPIs();
   renderQuickActions();
   renderPerformanceChart();
@@ -314,6 +341,13 @@ async function carregarDadosPainel() {
   renderMensagens();
   renderVerificacao(promoData);
   atualizarDataCabecalho();
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('criar_empresa') === '1' && !state.autoOpenedCriarEmpresa) {
+    state.autoOpenedCriarEmpresa = true;
+    switchView('empresa');
+    abrirModalCriarEmpresa();
+  }
 }
 
 // ===== APPLY PROFILE & AREA OF ACTIVITY =====
@@ -322,14 +356,14 @@ function aplicarIdentidadeEArea() {
   const loja = state.loja || {};
   const cfg = getAreaConfig(state.area);
 
-  const nomeCompleto = u.nome_completo || u.nome_utilizador || 'Vendedor';
+  const nomeCompleto = u.nome_completo || u.nome_utilizador || 'Anunciante';
   const nomeUtilizador = u.nome_utilizador || nomeCompleto;
 
   document.querySelectorAll('[data-user-name]').forEach(el => {
     el.textContent = nomeUtilizador;
   });
   document.querySelectorAll('[data-user-type]').forEach(el => {
-    el.textContent = `Vendedor • ${cfg.label}`;
+    el.textContent = `Anunciante • ${cfg.label}`;
   });
   document.querySelectorAll('[data-greeting]').forEach(el => {
     el.textContent = `Olá, ${nomeCompleto}!`;
@@ -352,10 +386,10 @@ function aplicarIdentidadeEArea() {
 
   // Labels adaptados à área de atuação
   const topArea = document.getElementById('topbarAreaLabel');
-  if (topArea) topArea.textContent = `Vendedor Individual · ${cfg.label}`;
+  if (topArea) topArea.textContent = `Anunciante · ${cfg.label}`;
 
   const areaBadge = document.getElementById('areaBadgeHero');
-  if (areaBadge) areaBadge.textContent = `Área: ${cfg.label}`;
+  if (areaBadge) areaBadge.textContent = `Minha Conta · ${cfg.label}`;
 
   const areaSub = document.getElementById('areaSubtitleHero');
   if (areaSub) areaSub.textContent = cfg.subtitle;
@@ -394,14 +428,14 @@ function aplicarIdentidadeEArea() {
   if (legacyLink) legacyLink.href = cfg.legacyHref;
   if (legacyText) legacyText.textContent = cfg.legacyText;
 
-  // Dados da loja e localização
+  // Dados da loja pessoal e localização
   const storeNameEl = document.querySelector('[data-store-name]');
-  if (storeNameEl) storeNameEl.textContent = loja.nome_loja || nome;
+  if (storeNameEl) storeNameEl.textContent = loja.nome_loja || nomeCompleto;
   const storeAreaEl = document.querySelector('[data-store-area]');
   if (storeAreaEl) storeAreaEl.textContent = `Atuação em ${cfg.label}`;
 
   const handleEl = document.querySelector('[data-user-handle]');
-  if (handleEl) handleEl.textContent = `@${u.nome_utilizador || 'vendedor'}`;
+  if (handleEl) handleEl.textContent = `@${u.nome_utilizador || 'anunciante'}`;
 
   const end = u.endereco;
   const localStr = end ? [end.municipio, end.provincia].filter(Boolean).join(', ') : 'Angola';
@@ -443,6 +477,122 @@ function atualizarDataCabecalho() {
   const end = state.usuario?.endereco;
   const local = end?.municipio || end?.provincia || 'Angola';
   el.textContent = `${data} • ${local}`;
+}
+
+// ===== MINHA EMPRESA (MODO EMPRESARIAL NO MESMO ACESSO) =====
+const ROLE_LABELS = {
+  administrador: 'Administrador',
+  gestor_comercial: 'Gestor Comercial',
+  gestor_loja: 'Gestor de Loja',
+  funcionario: 'Funcionário',
+};
+
+function renderMinhaEmpresa() {
+  const empresas = Array.isArray(state.empresas) ? state.empresas : [];
+  document.querySelectorAll('[data-empresas-count]').forEach(el => {
+    el.textContent = String(empresas.length);
+  });
+
+  const heroLabel = document.getElementById('heroEmpresaCtaLabel');
+  if (heroLabel) {
+    heroLabel.textContent = empresas.length > 0 ? 'Entrar na Empresa' : 'Criar Empresa';
+  }
+
+  const dashTitle = document.getElementById('dashEmpresaTitle');
+  const dashDesc = document.getElementById('dashEmpresaDesc');
+  const dashActions = document.getElementById('dashEmpresaActions');
+
+  if (dashTitle && dashDesc && dashActions) {
+    dashActions.replaceChildren();
+    if (empresas.length === 0) {
+      dashTitle.textContent = 'Modo Empresa & Lojas Físicas';
+      dashDesc.textContent = 'Crie uma empresa para adicionar filiais no mapa, gerir stock por loja e delegar equipa sem criar outra conta.';
+      const btnCriar = document.createElement('button');
+      btnCriar.type = 'button';
+      btnCriar.id = 'btnDashCriarEmpresa';
+      btnCriar.className = 'inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap shrink-0';
+      btnCriar.innerHTML = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">add_business</span><span>+ Criar empresa</span>';
+      btnCriar.addEventListener('click', abrirModalCriarEmpresa);
+      dashActions.appendChild(btnCriar);
+    } else {
+      const primary = empresas[0];
+      const lojasCount = Array.isArray(primary.lojas) ? primary.lojas.length : Number(primary.lojas_count || 1);
+      dashTitle.textContent = empresas.length === 1 ? primary.nome_loja : `${empresas.length} empresas associadas`;
+      dashDesc.textContent = `${lojasCount} ${lojasCount === 1 ? 'loja física' : 'lojas físicas'} • Papel: ${ROLE_LABELS[primary.meu_papel] || 'Gestor'} • Os anúncios pessoais continuam separados.`;
+
+      const linkEntrar = document.createElement('a');
+      linkEntrar.href = `../painel_empresa/painel_empresa.html?empresa_id=${encodeURIComponent(primary.id)}`;
+      linkEntrar.className = 'inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap shrink-0';
+      linkEntrar.innerHTML = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">login</span><span>Entrar no Painel da Empresa</span>';
+      dashActions.appendChild(linkEntrar);
+
+      const btnNova = document.createElement('button');
+      btnNova.type = 'button';
+      btnNova.className = 'inline-flex items-center gap-1 px-gutter-md py-gutter-xs min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md hover:border-light-primary transition-colors whitespace-nowrap shrink-0';
+      btnNova.textContent = '+ Nova Empresa';
+      btnNova.addEventListener('click', abrirModalCriarEmpresa);
+      dashActions.appendChild(btnNova);
+    }
+  }
+
+  const grid = document.getElementById('minhasEmpresasGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+
+  if (empresas.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'col-span-full rounded border border-dashed border-light-outline-variant p-8 text-center flex flex-col items-center gap-gutter-sm bg-light-surface-container-low';
+    empty.innerHTML = `
+      <span class="material-symbols-outlined text-headline-md text-light-primary" aria-hidden="true">apartment</span>
+      <h2 class="font-headline text-title-lg text-light-on-surface">Ainda não gere nenhuma empresa</h2>
+      <p class="font-body text-body-md text-light-on-surface-variant max-w-md">Pode continuar a publicar produtos, serviços e imóveis pessoais aqui ou criar a sua empresa para adicionar múltiplas lojas físicas no mapa.</p>
+    `;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'inline-flex items-center gap-1.5 px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap';
+    btn.innerHTML = '<span class="material-symbols-outlined text-title-md" aria-hidden="true">add_business</span><span>+ Criar empresa</span>';
+    btn.addEventListener('click', abrirModalCriarEmpresa);
+    empty.appendChild(btn);
+    grid.appendChild(empty);
+    return;
+  }
+
+  empresas.forEach(emp => {
+    const lojasList = Array.isArray(emp.lojas) ? emp.lojas : [];
+    const lojasCount = lojasList.length || Number(emp.lojas_count || 1);
+    const localStr = [emp.municipio, emp.provincia].filter(Boolean).join(', ') || 'Angola';
+    const roleLabel = ROLE_LABELS[emp.meu_papel] || 'Gestor';
+    const verificado = Boolean(emp.verificado);
+
+    const card = document.createElement('article');
+    card.className = 'rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col justify-between gap-gutter-md';
+    card.innerHTML = `
+      <div class="flex flex-col gap-gutter-xs">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <h3 class="font-headline text-title-lg text-light-on-surface truncate">${esc(emp.nome_loja)}</h3>
+            <p class="font-body text-body-sm text-light-on-surface-variant truncate">${esc(localStr)} • ${esc(emp.tipo_loja || 'ambos')}</p>
+          </div>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full ${verificado ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm shrink-0">
+            ${verificado ? 'Verificada' : 'Pendente'}
+          </span>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 pt-1">
+          <span class="px-2 py-0.5 rounded bg-light-tertiary-container text-light-on-tertiary-container font-label text-label-sm">${esc(roleLabel)}</span>
+          <span class="px-2 py-0.5 rounded bg-light-surface border border-light-outline-variant font-mono text-label-sm text-light-on-surface tabular-nums">${lojasCount} ${lojasCount === 1 ? 'loja física' : 'lojas físicas'}</span>
+          ${emp.nif ? `<span class="font-mono text-body-sm text-light-on-surface-variant">NIF ${esc(emp.nif)}</span>` : ''}
+        </div>
+      </div>
+      <div class="flex items-center justify-between gap-2 pt-gutter-sm border-t border-light-outline-variant">
+        <span class="font-body text-body-sm text-light-on-surface-variant truncate">${lojasList[0]?.nome ? `Sede: ${esc(lojasList[0].nome)}` : 'Gestão multi-loja'}</span>
+        <a href="../painel_empresa/painel_empresa.html?empresa_id=${encodeURIComponent(emp.id)}" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors whitespace-nowrap shrink-0">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">login</span>
+          <span>Entrar no Painel da Empresa</span>
+        </a>
+      </div>
+    `;
+    grid.appendChild(card);
+  });
 }
 
 // ===== KPIs =====
@@ -1635,14 +1785,197 @@ async function submeterEdicaoLoja() {
       iban: document.getElementById('editLojaIban').value.trim() || null,
     };
     await apiCall('PUT', '/vendedor/meus-dados', payload);
-    showToast('Dados da loja atualizados!', 'success');
+    showToast('Dados atualizados!', 'success');
     fecharModal('modalEditarLoja');
     await carregarDadosPainel();
   } catch (err) {
-    showToast(err.message || 'Erro ao atualizar dados da loja.', 'error');
+    showToast(err.message || 'Erro ao atualizar dados.', 'error');
   } finally {
     btn.disabled = false;
     btn.textContent = 'Salvar Alterações';
+  }
+}
+
+// ===== MODAL CRIAR EMPRESA + MAPA SEDE =====
+async function atualizarLocalizacaoCriarEmpresa(lat, lng) {
+  const latInput = document.getElementById('empLat');
+  const lngInput = document.getElementById('empLng');
+  const statusEl = document.getElementById('empMapStatus');
+  const provEl = document.getElementById('empProvincia');
+  const munEl = document.getElementById('empMunicipio');
+  const bairroEl = document.getElementById('empBairro');
+  const endEl = document.getElementById('empEndereco');
+
+  if (latInput) latInput.value = String(lat);
+  if (lngInput) lngInput.value = String(lng);
+  if (statusEl) {
+    statusEl.textContent = `Coordenadas: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)} • A identificar morada...`;
+  }
+
+  const seq = ++state.empresaCreateReverseSeq;
+  try {
+    const geo = await apiCall('GET', `/localidades/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+    if (seq !== state.empresaCreateReverseSeq) return;
+    if (provEl && geo.provincia) provEl.value = geo.provincia;
+    if (munEl && geo.municipio) munEl.value = geo.municipio;
+    if (bairroEl && geo.bairro) bairroEl.value = geo.bairro;
+    if (endEl && geo.endereco_completo) endEl.value = geo.endereco_completo;
+    if (statusEl) {
+      statusEl.textContent = `Sede (${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}): ${[geo.bairro, geo.municipio, geo.provincia].filter(Boolean).join(', ')}`;
+    }
+  } catch {
+    if (seq !== state.empresaCreateReverseSeq) return;
+    if (statusEl) {
+      statusEl.textContent = `Local da sede: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+    }
+  }
+}
+
+function initEmpresaCreateMap() {
+  const mapEl = document.getElementById('empresaCreateMap');
+  if (!mapEl || typeof L === 'undefined') return null;
+  if (state.empresaCreateMapObj) return state.empresaCreateMapObj;
+
+  const end = state.usuario?.endereco;
+  const defaultLat = Number(end?.latitude) || -8.8383;
+  const defaultLng = Number(end?.longitude) || 13.2344;
+
+  const map = L.map('empresaCreateMap').setView([defaultLat, defaultLng], 13);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    maxZoom: 19,
+    attribution: '© OpenStreetMap',
+  }).addTo(map);
+
+  const marker = L.marker([defaultLat, defaultLng], { draggable: true }).addTo(map);
+  document.getElementById('empLat').value = String(defaultLat);
+  document.getElementById('empLng').value = String(defaultLng);
+
+  marker.on('dragend', () => {
+    const pos = marker.getLatLng();
+    atualizarLocalizacaoCriarEmpresa(pos.lat, pos.lng);
+  });
+
+  map.on('click', e => {
+    marker.setLatLng([e.latlng.lat, e.latlng.lng]);
+    atualizarLocalizacaoCriarEmpresa(e.latlng.lat, e.latlng.lng);
+  });
+
+  state.empresaCreateMapObj = { map, marker };
+  return state.empresaCreateMapObj;
+}
+
+function obterMinhaLocalizacaoCriarEmpresa() {
+  const mapObj = initEmpresaCreateMap();
+  if (!navigator.geolocation) {
+    showToast('Geolocalização não suportada. Clique no mapa para marcar a loja sede.', 'warning');
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    pos => {
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      if (mapObj) {
+        mapObj.map.setView([lat, lng], 16);
+        mapObj.marker.setLatLng([lat, lng]);
+      }
+      atualizarLocalizacaoCriarEmpresa(lat, lng);
+      showToast('Localização da sede obtida!', 'success', 2000);
+    },
+    () => {
+      showToast('Não foi possível obter a localização. Clique diretamente no mapa.', 'warning');
+    }
+  );
+}
+
+function abrirModalCriarEmpresa() {
+  const u = state.usuario || {};
+  const telEl = document.getElementById('empTelefone');
+  const wppEl = document.getElementById('empWhatsapp');
+  const emailEl = document.getElementById('empEmail');
+  const provEl = document.getElementById('empProvincia');
+  const munEl = document.getElementById('empMunicipio');
+
+  if (telEl && !telEl.value && u.numero_telefone) telEl.value = u.numero_telefone;
+  if (wppEl && !wppEl.value && (state.loja?.whatsapp || u.numero_telefone)) {
+    wppEl.value = state.loja?.whatsapp || u.numero_telefone;
+  }
+  if (emailEl && !emailEl.value && u.email) emailEl.value = u.email;
+  if (provEl && u.endereco?.provincia) provEl.value = u.endereco.provincia;
+  if (munEl && u.endereco?.municipio) munEl.value = u.endereco.municipio;
+
+  abrirModal('modalCriarEmpresa');
+  setTimeout(() => {
+    const mapObj = initEmpresaCreateMap();
+    if (mapObj?.map) {
+      mapObj.map.invalidateSize();
+    }
+  }, 90);
+}
+
+async function submeterCriarEmpresa() {
+  const form = document.getElementById('formCriarEmpresa');
+  if (!form || !form.reportValidity()) return;
+
+  const btn = document.getElementById('btnSubmeterCriarEmpresa');
+  const telRaw = document.getElementById('empTelefone')?.value.trim() || '';
+  const wppRaw = document.getElementById('empWhatsapp')?.value.trim() || '';
+
+  let telefoneComercial = telRaw;
+  let whatsappComercial = null;
+  try {
+    if (typeof normalizarTelefone === 'function' && telRaw) {
+      telefoneComercial = normalizarTelefone(telRaw);
+    }
+    if (wppRaw) {
+      whatsappComercial = typeof normalizarTelefone === 'function' ? normalizarTelefone(wppRaw) : wppRaw;
+    }
+  } catch (err) {
+    showToast(err.message || 'Número de telefone angolano inválido.', 'error');
+    return;
+  }
+
+  const latVal = Number(document.getElementById('empLat')?.value);
+  const lngVal = Number(document.getElementById('empLng')?.value);
+
+  const payload = {
+    nome_empresa: document.getElementById('empNome')?.value.trim(),
+    nif: document.getElementById('empNif')?.value.trim() || null,
+    tipo_loja: document.getElementById('empTipoLoja')?.value || 'ambos',
+    telefone_comercial: telefoneComercial,
+    whatsapp: whatsappComercial,
+    email_comercial: document.getElementById('empEmail')?.value.trim() || null,
+    descricao_loja: document.getElementById('empDescricao')?.value.trim() || null,
+    nome_loja_sede: document.getElementById('empLojaSede')?.value.trim(),
+    horario_funcionamento: document.getElementById('empHorario')?.value.trim() || null,
+    provincia: document.getElementById('empProvincia')?.value.trim(),
+    municipio: document.getElementById('empMunicipio')?.value.trim(),
+    bairro: document.getElementById('empBairro')?.value.trim() || null,
+    endereco_completo: document.getElementById('empEndereco')?.value.trim() || null,
+    latitude: Number.isFinite(latVal) && latVal !== 0 ? latVal : null,
+    longitude: Number.isFinite(lngVal) && lngVal !== 0 ? lngVal : null,
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'A criar empresa...';
+  try {
+    const res = await criarEmpresa(payload);
+    if (!res.success) {
+      throw new Error(res.error || 'Erro ao criar empresa.');
+    }
+    if (res.data?.user) {
+      state.usuario = res.data.user;
+      localStorage.setItem('usuario', JSON.stringify(res.data.user));
+    }
+    form.reset();
+    fecharModal('modalCriarEmpresa');
+    showToast('Empresa criada! Pode agora entrar no painel empresarial.', 'success');
+    await carregarDadosPainel();
+    switchView('empresa');
+  } catch (err) {
+    showToast(err.message || 'Erro ao criar empresa.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Criar Empresa';
   }
 }
 
@@ -1667,6 +2000,18 @@ document.addEventListener('DOMContentLoaded', () => {
   document.getElementById('btnTopNotif')?.addEventListener('click', () => switchView('mensagens'));
   document.getElementById('btnSidebarCriarAnuncio')?.addEventListener('click', () => abrirModalNovoAnuncio());
   document.getElementById('btnHeroNovoAnuncio')?.addEventListener('click', () => abrirModalNovoAnuncio());
+  document.getElementById('btnHeroCriarEmpresa')?.addEventListener('click', () => {
+    if (state.empresas.length > 0) {
+      switchView('empresa');
+    } else {
+      abrirModalCriarEmpresa();
+    }
+  });
+  document.getElementById('btnDashCriarEmpresa')?.addEventListener('click', abrirModalCriarEmpresa);
+  document.getElementById('btnViewCriarEmpresa')?.addEventListener('click', abrirModalCriarEmpresa);
+  document.getElementById('btnEmpresaCriarMinhaLoc')?.addEventListener('click', obterMinhaLocalizacaoCriarEmpresa);
+  document.getElementById('btnSubmeterCriarEmpresa')?.addEventListener('click', submeterCriarEmpresa);
+
   document.getElementById('btnViewAnunciosNovo')?.addEventListener('click', () => abrirModalNovoAnuncio());
   document.getElementById('btnAgendaNovoServico')?.addEventListener('click', () => abrirModalNovoAnuncio('servico'));
 

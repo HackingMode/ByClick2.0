@@ -6,7 +6,12 @@
 
 const state = {
   usuario: null,
+  empresas: [],
+  activeEmpresaId: null,
   empresa: null,
+  lojas: [],
+  funcionarios: [],
+  membros: [],
   stats: null,
   produtos: [],
   servicos: [],
@@ -20,11 +25,41 @@ const state = {
   servCoberturaModo: 'raio',
   servLocais: [],
   companyMapObj: null,
+  companyMapMarkers: [],
+  lojaEmpresaMapObj: null,
+  lojaReverseSeq: 0,
   imovelMapObj: null,
   imovelReverseSeq: 0,
   chartPeriod: 30,
   autoRefreshInterval: null,
 };
+
+const COMPANY_ROLE_LABELS = {
+  administrador: 'Administrador',
+  gestor_comercial: 'Gestor Comercial',
+  gestor_loja: 'Gestor de Loja',
+  funcionario: 'Funcionário',
+};
+
+function getActiveCompanyRole() {
+  return state.empresa?.meu_papel || 'administrador';
+}
+
+function canCompanyAction(action, lojaId = null) {
+  const role = getActiveCompanyRole();
+  if (role === 'administrador') return true;
+  if (role === 'gestor_comercial') return action !== 'manage_members';
+  if (role === 'gestor_loja') {
+    if (action === 'view_company') return true;
+    if (action === 'manage_store_stock' || action === 'manage_orders') {
+      const allowed = Array.isArray(state.empresa?.lojas_permitidas) ? state.empresa.lojas_permitidas.map(Number) : [];
+      if (lojaId == null) return allowed.length > 0;
+      return allowed.includes(Number(lojaId));
+    }
+    return false;
+  }
+  return action === 'view_company';
+}
 
 function esc(str) {
   return String(str ?? '')
@@ -120,31 +155,84 @@ async function carregarDadosPainel() {
   if (!verificarAutenticacao()) return;
 
   try {
-    const [userRes, empresaRes, statsRes, pedidosRes, prodsRes, servsRes, notifsRes] = await Promise.allSettled([
+    const urlParams = new URLSearchParams(window.location.search);
+    const paramEmpresaId = urlParams.get('empresa_id') ? Number(urlParams.get('empresa_id')) : null;
+
+    const [userRes, empresasRes] = await Promise.allSettled([
       obterMeuPerfil(),
-      obterDadosEmpresa(),
-      obterEstatisticas('empresa'),
-      obterMeusPedidos('empresa', 20),
-      apiCall('GET', '/vendedor/meus-produtos'),
-      apiCall('GET', '/vendedor/meus-servicos'),
-      apiCall('GET', '/notificacoes/'),
+      typeof obterMinhasEmpresas === 'function' ? obterMinhasEmpresas() : Promise.resolve({ success: false, data: [] }),
     ]);
 
     if (userRes.status === 'fulfilled' && userRes.value.success && userRes.value.data) {
       state.usuario = userRes.value.data;
       localStorage.setItem('usuario', JSON.stringify(state.usuario));
-      if (state.usuario.tipo_utilizador === 'comprador') {
+      if (state.usuario.tipo_utilizador === 'comprador' || state.usuario.tipo_utilizador === 'cliente') {
         window.location.href = '../painel_comprador/painel_comprador.html';
         return;
       }
-      if (state.usuario.tipo_vendedor && state.usuario.tipo_vendedor !== 'empresa') {
-        window.location.href = '../painel_vendedor/painel_vendedor.html';
+      const hasCommercialAccess =
+        (typeof isContaAnunciante === 'function' && isContaAnunciante(state.usuario)) ||
+        (typeof isContaEmpresa === 'function' && isContaEmpresa(state.usuario));
+      if (!hasCommercialAccess) {
+        window.location.href = '../painel_comprador/painel_comprador.html';
         return;
       }
     }
 
+    const minhasEmpresas =
+      empresasRes.status === 'fulfilled' && empresasRes.value?.success && Array.isArray(empresasRes.value.data)
+        ? empresasRes.value.data
+        : Array.isArray(state.usuario?.empresas)
+          ? state.usuario.empresas
+          : [];
+    state.empresas = minhasEmpresas;
+
+    const hasPersonalAccount = Boolean(state.usuario?.perfil_individual?.id);
+    const linkPessoal = document.getElementById('linkMinhaContaAnunciante');
+    const hdrPessoal = document.getElementById('btnHeaderMinhaConta');
+    if (linkPessoal) {
+      linkPessoal.classList.toggle('hidden', !hasPersonalAccount);
+      linkPessoal.classList.toggle('flex', hasPersonalAccount);
+    }
+    if (hdrPessoal) {
+      hdrPessoal.classList.toggle('hidden', !hasPersonalAccount);
+      hdrPessoal.classList.toggle('inline-flex', hasPersonalAccount);
+    }
+
+    if (paramEmpresaId && minhasEmpresas.some((e) => Number(e.id) === paramEmpresaId)) {
+      state.activeEmpresaId = paramEmpresaId;
+    } else if (!state.activeEmpresaId || !minhasEmpresas.some((e) => Number(e.id) === Number(state.activeEmpresaId))) {
+      state.activeEmpresaId = minhasEmpresas[0]?.id || paramEmpresaId || null;
+    }
+
+    if (!state.activeEmpresaId && hasPersonalAccount && minhasEmpresas.length === 0) {
+      window.location.href = '../painel_vendedor/painel_vendedor.html?criar_empresa=1';
+      return;
+    }
+
+    renderCompanySwitcher();
+
+    const empId = state.activeEmpresaId;
+    const [empresaRes, statsRes, pedidosRes, prodsRes, servsRes, imoveisRes, lojasRes, funcsRes, membrosRes, notifsRes] =
+      await Promise.allSettled([
+        obterDadosEmpresa(empId),
+        obterEstatisticas('empresa', empId),
+        obterMeusPedidos('empresa', 20, empId),
+        typeof obterMeusProdutosEmpresa === 'function' ? obterMeusProdutosEmpresa(empId) : apiCall('GET', '/empresa/meus-produtos'),
+        typeof obterMeusServicosEmpresa === 'function' ? obterMeusServicosEmpresa(empId) : apiCall('GET', '/empresa/meus-servicos'),
+        typeof obterMeusImoveisEmpresa === 'function' ? obterMeusImoveisEmpresa(empId) : apiCall('GET', '/empresa/meus-imoveis'),
+        empId && typeof listarLojasEmpresa === 'function' ? listarLojasEmpresa(empId) : Promise.resolve([]),
+        empId && typeof listarFuncionariosEmpresa === 'function' ? listarFuncionariosEmpresa(empId) : Promise.resolve([]),
+        empId && typeof listarMembrosEmpresa === 'function' ? listarMembrosEmpresa(empId) : Promise.resolve([]),
+        apiCall('GET', '/notificacoes/'),
+      ]);
+
     if (empresaRes.status === 'fulfilled' && empresaRes.value.success && empresaRes.value.data) {
       state.empresa = empresaRes.value.data;
+      state.activeEmpresaId = state.empresa.id;
+    } else if (minhasEmpresas.length > 0) {
+      state.empresa = minhasEmpresas.find((e) => Number(e.id) === Number(empId)) || minhasEmpresas[0];
+      state.activeEmpresaId = state.empresa.id;
     } else if (state.usuario?.perfil_vendedor) {
       state.empresa = state.usuario.perfil_vendedor;
     }
@@ -153,19 +241,27 @@ async function carregarDadosPainel() {
     state.pedidos = pedidosRes.status === 'fulfilled' && pedidosRes.value.success ? (pedidosRes.value.data || []) : [];
     state.produtos = prodsRes.status === 'fulfilled' && Array.isArray(prodsRes.value) ? prodsRes.value : [];
     state.servicos = servsRes.status === 'fulfilled' && Array.isArray(servsRes.value) ? servsRes.value : [];
+    state.imoveis = imoveisRes.status === 'fulfilled' && Array.isArray(imoveisRes.value) ? imoveisRes.value : [];
+    state.lojas = lojasRes.status === 'fulfilled' && Array.isArray(lojasRes.value)
+      ? lojasRes.value
+      : Array.isArray(state.empresa?.lojas)
+        ? state.empresa.lojas
+        : [];
+    state.funcionarios = funcsRes.status === 'fulfilled' && Array.isArray(funcsRes.value)
+      ? funcsRes.value
+      : Array.isArray(state.empresa?.funcionarios)
+        ? state.empresa.funcionarios
+        : [];
+    state.membros = membrosRes.status === 'fulfilled' && Array.isArray(membrosRes.value)
+      ? membrosRes.value
+      : Array.isArray(state.empresa?.membros)
+        ? state.empresa.membros
+        : [];
     state.notificacoes = notifsRes.status === 'fulfilled' && Array.isArray(notifsRes.value) ? notifsRes.value : [];
-
-    if (state.empresa?.id) {
-      try {
-        const imovList = await apiCall('GET', `/imoveis?vendedor_id=${state.empresa.id}`);
-        state.imoveis = Array.isArray(imovList) ? imovList : [];
-      } catch {
-        state.imoveis = [];
-      }
-    }
 
     atualizarPerfilUsuario(state.usuario || {});
     atualizarDadosEmpresa(state.empresa || {});
+    aplicarPermissoesEmpresa();
     atualizarEstatisticas(state.stats || {});
     renderDashStoresAndOffers();
     renderCompanyMap();
@@ -173,10 +269,53 @@ async function carregarDadosPainel() {
     renderLojasOverview();
     renderEmpresaServicos();
     renderEmpresaProdutos();
+    renderEquipa();
     atualizarTabelaPedidos(state.pedidos);
     renderMensagens();
   } catch (erro) {
     console.error('Erro ao carregar dados do painel:', erro);
+  }
+}
+
+function renderCompanySwitcher() {
+  const switcher = document.getElementById('companySwitcher');
+  if (!switcher) return;
+  const list = Array.isArray(state.empresas) ? state.empresas : [];
+  if (list.length === 0) {
+    switcher.classList.add('hidden');
+    return;
+  }
+  switcher.replaceChildren();
+  list.forEach((emp) => {
+    const opt = document.createElement('option');
+    opt.value = String(emp.id);
+    opt.textContent = emp.nome_loja || `Empresa #${emp.id}`;
+    if (Number(emp.id) === Number(state.activeEmpresaId)) opt.selected = true;
+    switcher.appendChild(opt);
+  });
+  switcher.classList.toggle('hidden', list.length < 1);
+}
+
+function aplicarPermissoesEmpresa() {
+  const canStores = canCompanyAction('manage_stores');
+  const canProfile = canCompanyAction('manage_company_profile');
+  const canCatalog = canCompanyAction('manage_catalog');
+  const canEmployees = canCompanyAction('manage_employees');
+  const canMembers = canCompanyAction('manage_members');
+
+  document.getElementById('btnAddLojaEmpresa')?.classList.toggle('hidden', !canStores);
+  document.getElementById('btnEditarLojaModal')?.classList.toggle('hidden', !canProfile);
+  document.getElementById('btnPerfilEditarLoja')?.classList.toggle('hidden', !canProfile);
+  document.getElementById('btnDashNovoAnuncio')?.classList.toggle('hidden', !canCatalog);
+  document.getElementById('btnLojasNovoAnuncio')?.classList.toggle('hidden', !canCatalog);
+  document.getElementById('btnAddServicoView')?.classList.toggle('hidden', !canCatalog);
+  document.getElementById('btnAddProdutoView')?.classList.toggle('hidden', !canCatalog);
+  document.getElementById('btnAddFuncionario')?.classList.toggle('hidden', !canEmployees);
+  document.getElementById('btnAddMembro')?.classList.toggle('hidden', !canMembers);
+
+  const badge = document.getElementById('headerCompanyRoleBadge');
+  if (badge) {
+    badge.textContent = COMPANY_ROLE_LABELS[getActiveCompanyRole()] || 'Empresa';
   }
 }
 
@@ -339,33 +478,45 @@ function atualizarEstatisticas(stats) {
   document.querySelectorAll('[data-notif-count]').forEach((el) => {
     el.textContent = String(naoLidas);
   });
+  document.querySelectorAll('[data-lojas-count]').forEach((el) => {
+    el.textContent = String(state.lojas.length);
+  });
+  document.querySelectorAll('[data-funcionarios-count]').forEach((el) => {
+    el.textContent = String(state.funcionarios.length);
+  });
 }
 
 // ===== MIDDLE LEFT: AS SUAS LOJAS & OFERTAS =====
 function getNormalizedOfferings() {
   const list = [];
   state.produtos.forEach((p) => {
+    const activeBranches = Array.isArray(p.lojas_stock)
+      ? p.lojas_stock.filter((x) => x.disponivel && Number(x.stock) > 0).length
+      : 0;
     list.push({
       id: p.id,
       tipo: 'produto',
       tipoLabel: 'Produto',
       titulo: p.nome,
-      sub: `${formatKz(p.preco)} • Stock: ${p.stock ?? 0}`,
+      sub: `${formatKz(p.preco)} • Stock: ${p.stock ?? 0}${activeBranches > 0 ? ` • ${activeBranches} ${activeBranches === 1 ? 'loja' : 'lojas'}` : ''}`,
       imagem: resolveMediaUrl(p.imagens?.[0]?.url || p.imagem_principal) || '../../images/marketplace-africa.jpg',
       href: `../../produto/?id=${p.id}`,
       criado_em: p.criado_em || '',
+      raw: p,
     });
   });
   state.servicos.forEach((s) => {
+    const funcsCount = Array.isArray(s.funcionarios_ids) ? s.funcionarios_ids.length : 0;
     list.push({
       id: s.id,
       tipo: 'servico',
       tipoLabel: 'Serviço',
       titulo: s.nome,
-      sub: `${formatKz(s.preco_base)}${s.duracao_estimada ? ` • ${s.duracao_estimada}` : ''}`,
+      sub: `${formatKz(s.preco_base)}${s.duracao_estimada ? ` • ${s.duracao_estimada}` : ''}${funcsCount > 0 ? ` • ${funcsCount} ${funcsCount === 1 ? 'técnico' : 'técnicos'}` : ''}`,
       imagem: resolveMediaUrl(s.imagens?.[0]?.url || s.imagem_principal) || '../../images/marketplace-africa.jpg',
       href: `../../servico/?id=${s.id}`,
       criado_em: s.criado_em || '',
+      raw: s,
     });
   });
   state.imoveis.forEach((im) => {
@@ -374,10 +525,11 @@ function getNormalizedOfferings() {
       tipo: 'imovel',
       tipoLabel: 'Imóvel',
       titulo: im.titulo,
-      sub: `${formatKz(im.preco)} • ${im.municipio || im.provincia || 'Angola'}`,
+      sub: `${formatKz(im.preco)} • ${im.municipio || im.provincia || 'Angola'}${im.proprietario_tipo === 'terceiro' ? ' • Terceiro' : ''}`,
       imagem: resolveMediaUrl(im.imagens?.[0]?.url) || '../../images/luanda-baia.jpg',
       href: `../../imovel/?id=${im.id}`,
       criado_em: im.criado_em || '',
+      raw: im,
     });
   });
   return list.sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
@@ -389,8 +541,10 @@ function renderDashStoresAndOffers() {
 
   const empresa = state.empresa || {};
   const nomeEmpresa = empresa.nome_loja || state.usuario?.nome_completo || 'Minha Empresa';
-  const end = state.usuario?.endereco;
-  const localStr = end ? [end.municipio, end.provincia].filter(Boolean).join(', ') : 'Angola';
+  const primaryBranch = state.lojas[0] || null;
+  const localStr = primaryBranch
+    ? [primaryBranch.bairro, primaryBranch.municipio, primaryBranch.provincia].filter(Boolean).join(', ')
+    : empresa.municipio || state.usuario?.endereco?.municipio || 'Angola';
   const storeImg = resolveMediaUrl(empresa.logo_loja_url || state.usuario?.foto_perfil_url) || '../../images/marketplace-africa.jpg';
 
   const q = state.searchQuery.trim().toLowerCase();
@@ -401,7 +555,7 @@ function renderDashStoresAndOffers() {
 
   container.replaceChildren();
 
-  // Linha principal da Empresa / Loja
+  // Linha principal da Empresa / Lojas Físicas
   const mainStoreRow = document.createElement('div');
   mainStoreRow.className = 'flex items-center justify-between gap-gutter-sm p-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low';
   mainStoreRow.innerHTML = `
@@ -409,7 +563,10 @@ function renderDashStoresAndOffers() {
       <img src="${esc(storeImg)}" alt="${esc(nomeEmpresa)}" class="w-16 h-12 rounded object-cover shrink-0 border border-light-outline-variant">
       <div class="flex flex-col min-w-0">
         <span class="font-label text-label-lg text-light-on-surface truncate">${esc(nomeEmpresa)}</span>
-        <span class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full ${empresa.ativo !== false ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm">${empresa.ativo !== false ? 'Activa' : 'Inactiva'}</span>
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <span class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full ${empresa.ativo !== false ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm">${empresa.ativo !== false ? 'Activa' : 'Inactiva'}</span>
+          <span class="px-2 py-0.5 rounded-full bg-light-tertiary-container text-light-on-tertiary-container font-mono text-label-sm tabular-nums">${state.lojas.length} ${state.lojas.length === 1 ? 'loja física' : 'lojas físicas'}</span>
+        </div>
         <span class="inline-flex items-center gap-1 font-body text-body-sm text-light-on-surface-variant truncate">
           <span class="material-symbols-outlined text-body-sm text-light-primary" aria-hidden="true">location_on</span>
           ${esc(localStr)}
@@ -419,9 +576,9 @@ function renderDashStoresAndOffers() {
   `;
   const manageBtn = document.createElement('button');
   manageBtn.type = 'button';
-  manageBtn.className = 'inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-primary hover:border-light-primary shrink-0';
-  manageBtn.innerHTML = '<span>Gerir</span><span class="material-symbols-outlined text-body-md" aria-hidden="true">edit</span>';
-  manageBtn.addEventListener('click', () => abrirModal('modalEditarLoja'));
+  manageBtn.className = 'inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-primary hover:border-light-primary shrink-0 whitespace-nowrap';
+  manageBtn.innerHTML = '<span>Lojas</span><span class="material-symbols-outlined text-body-md" aria-hidden="true">storefront</span>';
+  manageBtn.addEventListener('click', () => switchView('lojas'));
   mainStoreRow.appendChild(manageBtn);
   container.appendChild(mainStoreRow);
 
@@ -449,7 +606,7 @@ function renderDashStoresAndOffers() {
           <span class="font-mono text-body-sm text-light-on-surface-variant tabular-nums truncate">${esc(item.sub)}</span>
         </div>
       </div>
-      <a href="${esc(item.href)}" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-primary hover:border-light-primary shrink-0">
+      <a href="${esc(item.href)}" class="inline-flex items-center gap-1 px-gutter-md py-gutter-xs rounded-full border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-primary hover:border-light-primary shrink-0 whitespace-nowrap">
         <span>Ver</span>
         <span class="material-symbols-outlined text-body-md" aria-hidden="true">arrow_forward</span>
       </a>
@@ -458,33 +615,70 @@ function renderDashStoresAndOffers() {
   });
 }
 
-// ===== MIDDLE RIGHT: INTERACTIVE COMPANY LEAFLET MAP =====
+// ===== MIDDLE RIGHT: INTERACTIVE COMPANY MULTI-BRANCH LEAFLET MAP =====
 function renderCompanyMap() {
   const mapEl = document.getElementById('companyMap');
   if (!mapEl || typeof L === 'undefined') return;
 
   const end = state.usuario?.endereco;
-  const lat = Number(end?.latitude) || -8.8147;
-  const lon = Number(end?.longitude) || 13.2302;
-  const nome = state.empresa?.nome_loja || 'Empresa ByClick';
+  const fallbackLat = Number(state.empresa?.latitude ?? end?.latitude) || -8.8147;
+  const fallbackLon = Number(state.empresa?.longitude ?? end?.longitude) || 13.2302;
+  const nomeEmpresa = state.empresa?.nome_loja || 'Empresa ByClick';
+
+  const branchPoints = (Array.isArray(state.lojas) ? state.lojas : [])
+    .filter((l) => l.latitude != null && l.longitude != null && Number.isFinite(Number(l.latitude)) && Number.isFinite(Number(l.longitude)))
+    .map((l) => ({
+      lat: Number(l.latitude),
+      lon: Number(l.longitude),
+      title: l.nome,
+      subtitle: [l.bairro, l.municipio, l.provincia].filter(Boolean).join(', ') || l.endereco_completo || 'Angola',
+      principal: Boolean(l.principal),
+    }));
+
+  const points = branchPoints.length > 0
+    ? branchPoints
+    : [{
+        lat: fallbackLat,
+        lon: fallbackLon,
+        title: nomeEmpresa,
+        subtitle: [state.empresa?.municipio || end?.municipio, state.empresa?.provincia || end?.provincia].filter(Boolean).join(', ') || 'Angola',
+        principal: true,
+      }];
 
   if (!state.companyMapObj) {
-    const map = L.map('companyMap', { zoomControl: false, attributionControl: false }).setView([lat, lon], 13);
+    const map = L.map('companyMap', { zoomControl: false, attributionControl: false }).setView([points[0].lat, points[0].lon], 13);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    state.companyMapObj = { map, lat: points[0].lat, lon: points[0].lon, bounds: null };
+  }
+
+  const map = state.companyMapObj.map;
+  if (Array.isArray(state.companyMapMarkers)) {
+    state.companyMapMarkers.forEach((m) => m.remove());
+  }
+  state.companyMapMarkers = [];
+
+  points.forEach((pt, idx) => {
+    const bg = pt.principal || idx === 0 ? '#A13303' : '#005D90';
     const pinIcon = L.divIcon({
       className: '',
-      html: '<div style="width:34px;height:34px;border-radius:9999px;background:#A13303;color:#FFFFFF;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.25);"><span class="material-symbols-outlined" style="font-size:18px;font-variation-settings:\'FILL\' 1;">location_on</span></div>',
-      iconSize: [34, 34],
-      iconAnchor: [17, 17],
+      html: `<div style="width:32px;height:32px;border-radius:9999px;background:${bg};color:#FFFFFF;display:flex;align-items:center;justify-content:center;border:2px solid #FFFFFF;box-shadow:0 4px 12px rgba(0,0,0,0.25);"><span class="material-symbols-outlined" style="font-size:17px;font-variation-settings:'FILL' 1;">storefront</span></div>`,
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
     });
-    const marker = L.marker([lat, lon], { icon: pinIcon }).addTo(map);
-    marker.bindPopup(`<strong>${esc(nome)}</strong>`);
-    state.companyMapObj = { map, marker, lat, lon };
+    const marker = L.marker([pt.lat, pt.lon], { icon: pinIcon }).addTo(map);
+    marker.bindPopup(`<strong>${esc(pt.title)}</strong><br><span style="font-size:12px;">${esc(pt.subtitle)}</span>`);
+    state.companyMapMarkers.push(marker);
+  });
+
+  state.companyMapObj.lat = points[0].lat;
+  state.companyMapObj.lon = points[0].lon;
+  if (points.length > 1) {
+    const bounds = L.latLngBounds(points.map((p) => [p.lat, p.lon]));
+    state.companyMapObj.bounds = bounds;
+    map.fitBounds(bounds, { padding: [36, 36], maxZoom: 14 });
   } else {
-    state.companyMapObj.lat = lat;
-    state.companyMapObj.lon = lon;
-    state.companyMapObj.map.setView([lat, lon], 13);
-    state.companyMapObj.marker.setLatLng([lat, lon]);
+    state.companyMapObj.bounds = null;
+    map.setView([points[0].lat, points[0].lon], 13);
   }
 }
 
@@ -553,41 +747,192 @@ function renderPerformanceSvg() {
 // ===== SUB-VIEWS RENDERERS =====
 function renderLojasOverview() {
   const container = document.getElementById('lojasOverviewContainer');
-  if (!container) return;
+  if (container) {
+    const empresa = state.empresa || {};
+    const localStr = [empresa.municipio || state.usuario?.endereco?.municipio, empresa.provincia || state.usuario?.endereco?.provincia]
+      .filter(Boolean)
+      .join(', ') || 'Angola';
+    const imgSrc = resolveMediaUrl(empresa.logo_loja_url || state.usuario?.foto_perfil_url) || '../../images/marketplace-africa.jpg';
 
-  const empresa = state.empresa || {};
-  const end = state.usuario?.endereco;
-  const localStr = end ? [end.bairro, end.municipio, end.provincia].filter(Boolean).join(', ') : 'Angola';
-  const imgSrc = resolveMediaUrl(empresa.logo_loja_url || state.usuario?.foto_perfil_url) || '../../images/marketplace-africa.jpg';
-
-  container.innerHTML = `
-    <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex items-start gap-gutter-md">
-      <img src="${esc(imgSrc)}" alt="${esc(empresa.nome_loja || 'Empresa')}" class="w-20 h-20 rounded-md object-cover border border-light-outline-variant shrink-0">
-      <div class="flex flex-col gap-1 min-w-0">
-        <span class="font-headline text-title-md text-light-on-surface truncate">${esc(empresa.nome_loja || 'Empresa ByClick')}</span>
-        <span class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full ${empresa.verificado ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm">${empresa.verificado ? 'Verificada' : 'Verificação Pendente'}</span>
-        <span class="font-body text-body-sm text-light-on-surface-variant">${esc(localStr)}</span>
-        <p class="font-body text-body-sm text-light-on-surface-variant mt-1">${esc(empresa.descricao_loja || 'Sem descrição registada.')}</p>
-      </div>
-    </div>
-    <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col justify-between gap-gutter-sm">
-      <div class="font-headline text-title-md text-light-on-surface">Resumo do Catálogo</div>
-      <div class="grid grid-cols-3 gap-gutter-sm text-center">
-        <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
-          <div class="font-mono text-title-lg text-light-on-surface">${state.produtos.length}</div>
-          <div class="font-body text-body-sm text-light-on-surface-variant">Produtos</div>
-        </div>
-        <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
-          <div class="font-mono text-title-lg text-light-on-surface">${state.servicos.length}</div>
-          <div class="font-body text-body-sm text-light-on-surface-variant">Serviços</div>
-        </div>
-        <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
-          <div class="font-mono text-title-lg text-light-on-surface">${state.imoveis.length}</div>
-          <div class="font-body text-body-sm text-light-on-surface-variant">Imóveis</div>
+    container.innerHTML = `
+      <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex items-start gap-gutter-md">
+        <img src="${esc(imgSrc)}" alt="${esc(empresa.nome_loja || 'Empresa')}" class="w-20 h-20 rounded-md object-cover border border-light-outline-variant shrink-0">
+        <div class="flex flex-col gap-1 min-w-0">
+          <span class="font-headline text-title-md text-light-on-surface truncate">${esc(empresa.nome_loja || 'Empresa ByClick')}</span>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="inline-flex items-center gap-1 w-fit px-2 py-0.5 rounded-full ${empresa.verificado ? 'bg-success-container text-on-success-container' : 'bg-warning-container text-on-warning-container'} font-label text-label-sm">${empresa.verificado ? 'Verificada' : 'Verificação Pendente'}</span>
+            ${empresa.nif ? `<span class="font-mono text-label-sm text-light-on-surface-variant">NIF ${esc(empresa.nif)}</span>` : ''}
+          </div>
+          <span class="font-body text-body-sm text-light-on-surface-variant">${esc(localStr)}</span>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-1">${esc(empresa.descricao_loja || 'Sem descrição registada.')}</p>
         </div>
       </div>
-    </div>
-  `;
+      <div class="rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col justify-between gap-gutter-sm">
+        <div class="font-headline text-title-md text-light-on-surface">Resumo da Organização</div>
+        <div class="grid grid-cols-4 gap-gutter-xs text-center">
+          <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
+            <div class="font-mono text-title-lg text-light-on-surface">${state.lojas.length}</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Lojas</div>
+          </div>
+          <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
+            <div class="font-mono text-title-lg text-light-on-surface">${state.produtos.length}</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Produtos</div>
+          </div>
+          <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
+            <div class="font-mono text-title-lg text-light-on-surface">${state.servicos.length}</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Serviços</div>
+          </div>
+          <div class="p-2 rounded bg-light-surface border border-light-outline-variant">
+            <div class="font-mono text-title-lg text-light-on-surface">${state.imoveis.length}</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant">Imóveis</div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const grid = document.getElementById('empresaLojasGrid');
+  if (!grid) return;
+  grid.replaceChildren();
+
+  if (state.lojas.length === 0) {
+    grid.innerHTML = '<div class="col-span-full p-6 rounded border border-dashed border-light-outline-variant text-center font-body text-body-md text-light-on-surface-variant">Nenhuma loja física registada. Adicione a primeira filial para aparecer nas rotas dos clientes.</div>';
+    return;
+  }
+
+  const canManage = canCompanyAction('manage_stores');
+  state.lojas.forEach((loja) => {
+    const local = [loja.endereco_completo, loja.bairro, loja.municipio, loja.provincia].filter(Boolean).join(', ') || 'Angola';
+    const card = document.createElement('div');
+    card.className = 'rounded-md border border-light-outline-variant bg-light-surface-container-low p-gutter-md flex flex-col justify-between gap-gutter-sm';
+    card.innerHTML = `
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <h3 class="font-headline text-title-md text-light-on-surface truncate">${esc(loja.nome)}</h3>
+            ${loja.principal ? '<span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Sede</span>' : ''}
+            <span class="px-2 py-0.5 rounded-full ${loja.ativo ? 'bg-success-container text-on-success-container' : 'bg-light-error-container text-light-on-error-container'} font-label text-label-sm">${loja.ativo ? 'Aberta' : 'Inativa'}</span>
+          </div>
+          <p class="font-body text-body-sm text-light-on-surface-variant mt-1">${esc(local)}</p>
+          <p class="font-mono text-body-sm text-light-on-surface-variant mt-1">${esc(loja.horario_funcionamento || 'Horário não definido')}${loja.telefone ? ` • ${esc(loja.telefone)}` : ''}</p>
+        </div>
+      </div>
+    `;
+
+    if (canManage) {
+      const actions = document.createElement('div');
+      actions.className = 'flex items-center justify-end gap-2 pt-2 border-t border-light-outline-variant';
+
+      const editBtn = document.createElement('button');
+      editBtn.type = 'button';
+      editBtn.className = 'px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface hover:border-light-primary whitespace-nowrap';
+      editBtn.textContent = 'Editar Loja';
+      editBtn.addEventListener('click', () => abrirModalLojaEmpresa(loja));
+      actions.appendChild(editBtn);
+
+      if (!loja.principal || state.lojas.length > 1) {
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-error hover:bg-light-error-container whitespace-nowrap';
+        delBtn.textContent = 'Remover';
+        delBtn.addEventListener('click', () => removerLojaFisica(loja));
+        actions.appendChild(delBtn);
+      }
+
+      card.appendChild(actions);
+    }
+    grid.appendChild(card);
+  });
+}
+
+function renderEquipa() {
+  const funcBox = document.getElementById('funcionariosListContainer');
+  if (funcBox) {
+    funcBox.replaceChildren();
+    if (state.funcionarios.length === 0) {
+      funcBox.innerHTML = '<p class="font-body text-body-sm text-light-on-surface-variant py-4 text-center border border-dashed border-light-outline-variant rounded">Nenhum funcionário registado. Adicione colaboradores para alocá-los aos serviços.</p>';
+    } else {
+      const canEmp = canCompanyAction('manage_employees');
+      state.funcionarios.forEach((f) => {
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded border border-light-outline-variant bg-light-surface-container-low flex items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="min-w-0">
+            <div class="font-label text-label-md text-light-on-surface truncate">${esc(f.nome)}</div>
+            <div class="font-body text-body-sm text-light-on-surface-variant truncate">${esc(f.cargo)}${f.especialidade ? ` • ${esc(f.especialidade)}` : ''}</div>
+            ${f.telefone || f.email ? `<div class="font-mono text-body-sm text-light-on-surface-variant truncate">${esc([f.telefone, f.email].filter(Boolean).join(' • '))}</div>` : ''}
+          </div>
+        `;
+        if (canEmp) {
+          const btnDel = document.createElement('button');
+          btnDel.type = 'button';
+          btnDel.className = 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-error font-label text-label-sm hover:bg-light-error-container shrink-0';
+          btnDel.textContent = 'Remover';
+          btnDel.addEventListener('click', () => removerFuncionario(f));
+          row.appendChild(btnDel);
+        }
+        funcBox.appendChild(row);
+      });
+    }
+  }
+
+  const memBox = document.getElementById('membrosListContainer');
+  if (memBox) {
+    memBox.replaceChildren();
+    if (state.membros.length === 0) {
+      memBox.innerHTML = '<p class="font-body text-body-sm text-light-on-surface-variant py-4 text-center border border-dashed border-light-outline-variant rounded">Apenas o proprietário tem acesso registado.</p>';
+    } else {
+      const canMem = canCompanyAction('manage_members');
+      state.membros.forEach((m) => {
+        const lojasNomes = Array.isArray(m.lojas_ids) && m.lojas_ids.length > 0
+          ? m.lojas_ids
+              .map((lid) => state.lojas.find((l) => Number(l.id) === Number(lid))?.nome || `Loja #${lid}`)
+              .join(', ')
+          : '';
+        const row = document.createElement('div');
+        row.className = 'p-3 rounded border border-light-outline-variant bg-light-surface-container-low flex flex-wrap items-center justify-between gap-2';
+        row.innerHTML = `
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <span class="font-label text-label-md text-light-on-surface truncate">${esc(m.nome_completo || m.email || 'Utilizador')}</span>
+              ${m.eh_proprietario ? '<span class="px-2 py-0.5 rounded-full bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Proprietário</span>' : ''}
+            </div>
+            <div class="font-body text-body-sm text-light-on-surface-variant truncate">${esc(m.email || '')}</div>
+            ${lojasNomes ? `<div class="font-body text-body-sm text-light-tertiary truncate">Lojas: ${esc(lojasNomes)}</div>` : ''}
+          </div>
+        `;
+        const right = document.createElement('div');
+        right.className = 'flex items-center gap-2 shrink-0';
+        if (canMem && !m.eh_proprietario) {
+          const sel = document.createElement('select');
+          sel.className = 'rounded border border-light-outline-variant bg-light-surface px-2 py-1 font-label text-label-sm text-light-on-surface';
+          Object.entries(COMPANY_ROLE_LABELS).forEach(([val, lbl]) => {
+            const opt = document.createElement('option');
+            opt.value = val;
+            opt.textContent = lbl;
+            if (m.papel === val) opt.selected = true;
+            sel.appendChild(opt);
+          });
+          sel.addEventListener('change', () => alterarPapelMembro(m, sel.value));
+          right.appendChild(sel);
+
+          const btnRem = document.createElement('button');
+          btnRem.type = 'button';
+          btnRem.className = 'px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface text-light-error font-label text-label-sm hover:bg-light-error-container';
+          btnRem.textContent = 'Remover';
+          btnRem.addEventListener('click', () => removerMembro(m));
+          right.appendChild(btnRem);
+        } else {
+          const badge = document.createElement('span');
+          badge.className = 'px-2.5 py-1 rounded-full bg-light-surface border border-light-outline-variant font-label text-label-sm text-light-on-surface';
+          badge.textContent = COMPANY_ROLE_LABELS[m.papel] || m.papel;
+          right.appendChild(badge);
+        }
+        row.appendChild(right);
+        memBox.appendChild(row);
+      });
+    }
+  }
 }
 
 function buildListingCard(item) {
@@ -606,31 +951,46 @@ function buildListingCard(item) {
     </div>
   `;
   const actions = document.createElement('div');
-  actions.className = 'flex items-center gap-2 shrink-0';
+  actions.className = 'flex items-center gap-2 shrink-0 flex-wrap justify-end';
 
   const verLink = document.createElement('a');
   verLink.href = item.href;
-  verLink.className = 'px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary';
+  verLink.className = 'px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary whitespace-nowrap';
   verLink.textContent = 'Ver';
+  actions.appendChild(verLink);
 
-  const delBtn = document.createElement('button');
-  delBtn.type = 'button';
-  delBtn.className = 'px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-error font-label text-label-sm hover:bg-light-error-container';
-  delBtn.textContent = 'Remover';
-  delBtn.addEventListener('click', () => {
-    const endpoint = item.tipo === 'produto' ? `/produtos/${item.id}` : item.tipo === 'servico' ? `/servicos/${item.id}` : `/imoveis/${item.id}`;
-    showConfirmModal('Remover Anúncio', `Deseja remover "${item.titulo}"?`, async () => {
-      try {
-        await apiCall('DELETE', endpoint);
-        showToast('Anúncio removido com sucesso!', 'success');
-        await carregarDadosPainel();
-      } catch (err) {
-        showToast(err.message || 'Erro ao remover anúncio.', 'error');
-      }
-    }, 'Remover');
-  });
+  const canFullCatalog = canCompanyAction('manage_catalog');
+  const canBranchStockOnly = item.tipo === 'produto' && canCompanyAction('manage_store_stock');
 
-  actions.append(verLink, delBtn);
+  if (item.tipo === 'produto' && (canFullCatalog || canBranchStockOnly)) {
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'px-3 py-1.5 rounded-full border border-light-primary text-light-primary bg-light-surface font-label text-label-sm hover:bg-light-primary-container whitespace-nowrap';
+    editBtn.textContent = canFullCatalog ? 'Editar / Stock' : 'Stock Lojas';
+    editBtn.addEventListener('click', () => abrirEditarProduto(item.raw));
+    actions.appendChild(editBtn);
+  }
+
+  if (canFullCatalog) {
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface text-light-error font-label text-label-sm hover:bg-light-error-container whitespace-nowrap';
+    delBtn.textContent = 'Remover';
+    delBtn.addEventListener('click', () => {
+      const endpoint = item.tipo === 'produto' ? `/produtos/${item.id}` : item.tipo === 'servico' ? `/servicos/${item.id}` : `/imoveis/${item.id}`;
+      showConfirmModal('Remover Anúncio', `Deseja remover "${item.titulo}"?`, async () => {
+        try {
+          await apiCall('DELETE', endpoint);
+          showToast('Anúncio removido com sucesso!', 'success');
+          await carregarDadosPainel();
+        } catch (err) {
+          showToast(err.message || 'Erro ao remover anúncio.', 'error');
+        }
+      }, 'Remover');
+    });
+    actions.appendChild(delBtn);
+  }
+
   card.appendChild(actions);
   return card;
 }
@@ -979,6 +1339,105 @@ function fecharModal(id) {
   el.classList.remove('flex');
 }
 
+function renderProdLojasStockMatrix(existingLojasStock = null, restrictToAllowed = false) {
+  const box = document.getElementById('prodLojasStockBox');
+  const list = document.getElementById('prodLojasStockList');
+  if (!box || !list) return;
+
+  const activeBranches = (Array.isArray(state.lojas) ? state.lojas : []).filter((l) => l.ativo);
+  if (activeBranches.length === 0) {
+    box.classList.add('hidden');
+    list.replaceChildren();
+    return;
+  }
+
+  box.classList.remove('hidden');
+  box.classList.add('flex');
+  list.replaceChildren();
+
+  const existingMap = new Map();
+  if (Array.isArray(existingLojasStock)) {
+    existingLojasStock.forEach((entry) => existingMap.set(Number(entry.loja_id), entry));
+  }
+
+  const allowedIds = Array.isArray(state.empresa?.lojas_permitidas)
+    ? state.empresa.lojas_permitidas.map(Number)
+    : [];
+
+  const recalcTotal = () => {
+    const totalInput = document.getElementById('prodStock');
+    if (!totalInput || restrictToAllowed) return;
+    let sum = 0;
+    list.querySelectorAll('[data-branch-row]').forEach((row) => {
+      const chk = row.querySelector('[data-branch-avail]');
+      const qty = row.querySelector('[data-branch-qty]');
+      if (chk?.checked) sum += Math.max(0, Number(qty?.value || 0));
+    });
+    totalInput.value = String(sum);
+  };
+
+  activeBranches.forEach((loja, idx) => {
+    const entry = existingMap.get(Number(loja.id));
+    const isAllowed = !restrictToAllowed || allowedIds.includes(Number(loja.id));
+    const avail = entry ? entry.disponivel !== false : idx === 0 || existingLojasStock === null;
+    const stockVal = entry ? Number(entry.stock || 0) : (idx === 0 ? Number(document.getElementById('prodStock')?.value || 10) : 0);
+    const priceVal = entry?.preco_loja != null ? String(entry.preco_loja) : '';
+
+    const row = document.createElement('div');
+    row.dataset.branchRow = String(loja.id);
+    row.className = `grid grid-cols-1 sm:grid-cols-12 gap-2 items-center p-2 rounded border border-light-outline-variant bg-light-surface ${!isAllowed ? 'opacity-60' : ''}`;
+    row.innerHTML = `
+      <label class="sm:col-span-5 inline-flex items-center gap-2 font-label text-label-sm text-light-on-surface cursor-pointer min-w-0">
+        <input type="checkbox" data-branch-avail class="rounded border-light-outline-variant text-light-primary" ${avail ? 'checked' : ''} ${!isAllowed ? 'disabled' : ''}>
+        <span class="truncate">${esc(loja.nome)}</span>
+      </label>
+      <div class="sm:col-span-3 flex items-center gap-1">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Stock</span>
+        <input type="number" min="0" data-branch-qty value="${stockVal}" ${!isAllowed ? 'disabled' : ''} class="w-full rounded border border-light-outline-variant px-2 py-1 font-mono text-mono-md">
+      </div>
+      <div class="sm:col-span-4 flex items-center gap-1">
+        <span class="font-body text-body-sm text-light-on-surface-variant">Kz</span>
+        <input type="number" min="0" step="0.01" data-branch-price value="${esc(priceVal)}" placeholder="Preço padrão" ${!isAllowed ? 'disabled' : ''} class="w-full rounded border border-light-outline-variant px-2 py-1 font-mono text-mono-md">
+      </div>
+    `;
+    row.querySelector('[data-branch-avail]')?.addEventListener('change', recalcTotal);
+    row.querySelector('[data-branch-qty]')?.addEventListener('input', recalcTotal);
+    list.appendChild(row);
+  });
+  recalcTotal();
+}
+
+function renderServFuncionariosCheckboxes(selectedIds = []) {
+  const box = document.getElementById('servFuncionariosBox');
+  const list = document.getElementById('servFuncionariosList');
+  if (!box || !list) return;
+  if (state.funcionarios.length === 0) {
+    box.classList.add('hidden');
+    list.replaceChildren();
+    return;
+  }
+  box.classList.remove('hidden');
+  box.classList.add('flex');
+  list.replaceChildren();
+  const selSet = new Set((selectedIds || []).map(Number));
+  state.funcionarios.forEach((f) => {
+    const lbl = document.createElement('label');
+    lbl.className = 'inline-flex items-center gap-2 p-2 rounded border border-light-outline-variant bg-light-surface font-body text-body-sm text-light-on-surface cursor-pointer';
+    lbl.innerHTML = `
+      <input type="checkbox" name="funcionarios_ids" value="${f.id}" ${selSet.has(Number(f.id)) ? 'checked' : ''} class="rounded border-light-outline-variant text-light-primary">
+      <span class="truncate">${esc(f.nome)} <span class="text-light-on-surface-variant">(${esc(f.cargo)})</span></span>
+    `;
+    list.appendChild(lbl);
+  });
+}
+
+function setProdutoFormLocked(locked) {
+  ['prodNome', 'prodDescricao', 'prodPreco', 'prodStock', 'catProdutoSelect', 'imgProduto'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = locked;
+  });
+}
+
 function selecionarTipoModal(tipo) {
   state.modalTipo = tipo;
   document.querySelectorAll('.modal-tipo-tab').forEach((btn) => {
@@ -993,6 +1452,9 @@ function selecionarTipoModal(tipo) {
     f.classList.toggle('hidden', k !== tipo);
     f.classList.toggle('flex', k === tipo);
   });
+  if (tipo === 'servico') {
+    renderServFuncionariosCheckboxes();
+  }
   if (tipo === 'imovel') {
     setTimeout(() => {
       initImovelMap();
@@ -1002,8 +1464,48 @@ function selecionarTipoModal(tipo) {
 }
 
 function abrirModalNovoAnuncio(tipo = 'produto') {
+  const editEl = document.getElementById('prodEditId');
+  if (editEl) editEl.value = '';
+  document.getElementById('formAddProduto')?.reset();
+  setProdutoFormLocked(false);
+  const titleEl = document.getElementById('modalNovoAnuncioTitle');
+  const submitBtn = document.getElementById('btnSubmeterNovoAnuncio');
+  if (titleEl) titleEl.textContent = 'Criar Novo Anúncio';
+  if (submitBtn) submitBtn.textContent = 'Publicar Anúncio';
+  document.querySelectorAll('.modal-tipo-tab').forEach((b) => { b.disabled = false; });
+
   abrirModal('modalNovoAnuncio');
   selecionarTipoModal(tipo);
+  if (tipo === 'produto') {
+    renderProdLojasStockMatrix(null, false);
+  }
+}
+
+function abrirEditarProduto(produto) {
+  if (!produto) return;
+  const canFullCatalog = canCompanyAction('manage_catalog');
+  const stockOnlyMode = !canFullCatalog && canCompanyAction('manage_store_stock');
+
+  document.getElementById('prodEditId').value = String(produto.id);
+  document.getElementById('prodNome').value = produto.nome || '';
+  document.getElementById('prodDescricao').value = produto.descricao || '';
+  document.getElementById('prodPreco').value = String(produto.preco || '');
+  document.getElementById('prodStock').value = String(produto.stock ?? 0);
+  const catSel = document.getElementById('catProdutoSelect');
+  if (catSel) catSel.value = produto.categoria_id ? String(produto.categoria_id) : '';
+
+  setProdutoFormLocked(stockOnlyMode);
+  const titleEl = document.getElementById('modalNovoAnuncioTitle');
+  const submitBtn = document.getElementById('btnSubmeterNovoAnuncio');
+  if (titleEl) titleEl.textContent = stockOnlyMode ? `Stock por Loja · ${produto.nome}` : `Editar Produto · ${produto.nome}`;
+  if (submitBtn) submitBtn.textContent = 'Guardar Alterações';
+  document.querySelectorAll('.modal-tipo-tab').forEach((b) => {
+    b.disabled = b.dataset.modalTipo !== 'produto';
+  });
+
+  abrirModal('modalNovoAnuncio');
+  selecionarTipoModal('produto');
+  renderProdLojasStockMatrix(produto.lojas_stock || null, stockOnlyMode);
 }
 
 async function fileInputToBase64(inputId) {
@@ -1040,34 +1542,81 @@ function bindImagePreview(inputId, imgId, iconId) {
   });
 }
 
+function collectProdLojasStockPayload(onlyAllowed = false) {
+  const list = document.getElementById('prodLojasStockList');
+  if (!list) return null;
+  const rows = list.querySelectorAll('[data-branch-row]');
+  if (!rows.length) return null;
+  const allowedIds = Array.isArray(state.empresa?.lojas_permitidas)
+    ? state.empresa.lojas_permitidas.map(Number)
+    : [];
+  const result = [];
+  rows.forEach((row) => {
+    const lojaId = Number(row.dataset.branchRow);
+    if (onlyAllowed && !allowedIds.includes(lojaId)) return;
+    const disponivel = Boolean(row.querySelector('[data-branch-avail]')?.checked);
+    const stock = Math.max(0, Math.round(Number(row.querySelector('[data-branch-qty]')?.value || 0)));
+    const priceRaw = row.querySelector('[data-branch-price]')?.value?.trim();
+    const preco_loja = priceRaw ? Number(priceRaw) : null;
+    result.push({
+      loja_id: lojaId,
+      disponivel,
+      stock: disponivel ? stock : 0,
+      preco_loja: preco_loja && Number.isFinite(preco_loja) && preco_loja > 0 ? preco_loja : null,
+    });
+  });
+  return result;
+}
+
 async function submeterAnuncioAtual() {
   const btn = document.getElementById('btnSubmeterNovoAnuncio');
   const tipo = state.modalTipo;
 
   if (tipo === 'produto') {
     const form = document.getElementById('formAddProduto');
-    if (!form.reportValidity()) return;
+    const editId = document.getElementById('prodEditId')?.value?.trim();
+    const stockOnlyMode = Boolean(editId) && !canCompanyAction('manage_catalog') && canCompanyAction('manage_store_stock');
+    if (!stockOnlyMode && !form.reportValidity()) return;
+
     btn.disabled = true;
-    btn.textContent = 'A publicar...';
+    btn.textContent = editId ? 'A guardar...' : 'A publicar...';
     try {
-      const fd = new FormData(form);
-      const payload = {
-        nome: String(fd.get('nome') || '').trim(),
-        descricao: String(fd.get('descricao') || '').trim(),
-        preco: Number(fd.get('preco')),
-        stock: Number(fd.get('estoque') || 1),
-      };
-      const catId = fd.get('categoria_id');
-      if (catId) payload.categoria_id = Number(catId);
-      const img = await fileInputToBase64('imgProduto');
-      if (img) payload.imagem = img;
-      await apiCall('POST', '/produtos/', payload);
-      showToast('Produto publicado com sucesso!', 'success');
+      const lojasStock = collectProdLojasStockPayload(stockOnlyMode);
+      if (stockOnlyMode) {
+        await apiCall('PUT', `/produtos/${editId}`, { lojas_stock: lojasStock || [] });
+        showToast('Stock das suas lojas atualizado!', 'success');
+      } else {
+        const fd = new FormData(form);
+        const payload = {
+          empresa_id: state.activeEmpresaId,
+          nome: String(fd.get('nome') || '').trim(),
+          descricao: String(fd.get('descricao') || '').trim(),
+          preco: Number(fd.get('preco')),
+          stock: Number(fd.get('estoque') || 0),
+        };
+        if (lojasStock && lojasStock.length > 0) {
+          payload.lojas_stock = lojasStock;
+        }
+        const catId = fd.get('categoria_id');
+        if (catId) payload.categoria_id = Number(catId);
+        const img = await fileInputToBase64('imgProduto');
+        if (img) payload.imagem = img;
+
+        if (editId) {
+          await apiCall('PUT', `/produtos/${editId}`, payload);
+          showToast('Produto atualizado com sucesso!', 'success');
+        } else {
+          await apiCall('POST', '/produtos/', payload);
+          showToast('Produto publicado com sucesso!', 'success');
+        }
+      }
+      document.getElementById('prodEditId').value = '';
       form.reset();
+      setProdutoFormLocked(false);
       fecharModal('modalNovoAnuncio');
       await carregarDadosPainel();
     } catch (err) {
-      showToast(err.message || 'Erro ao publicar produto.', 'error');
+      showToast(err.message || 'Erro ao guardar produto.', 'error');
     } finally {
       btn.disabled = false;
       btn.textContent = 'Publicar Anúncio';
@@ -1098,11 +1647,16 @@ async function submeterAnuncioAtual() {
       locaisPrestacao = lista;
     }
 
+    const funcionariosIds = Array.from(form.querySelectorAll('input[name="funcionarios_ids"]:checked'))
+      .map((el) => Number(el.value))
+      .filter((n) => Number.isFinite(n) && n > 0);
+
     btn.disabled = true;
     btn.textContent = 'A publicar...';
     try {
       const fd = new FormData(form);
       const payload = {
+        empresa_id: state.activeEmpresaId,
         nome: String(fd.get('nome') || '').trim(),
         descricao: String(fd.get('descricao') || '').trim(),
         preco_base: Number(fd.get('preco_base')),
@@ -1110,6 +1664,7 @@ async function submeterAnuncioAtual() {
         locais_prestacao: locaisPrestacao,
         disponivel_presencial: true,
         disponivel_online: false,
+        funcionarios_ids: funcionariosIds,
       };
       const catId = fd.get('categoria_id');
       if (catId) payload.categoria_id = Number(catId);
@@ -1144,7 +1699,9 @@ async function submeterAnuncioAtual() {
     btn.textContent = 'A publicar...';
     try {
       const fd = new FormData(form);
+      const propTipo = String(fd.get('proprietario_tipo') || 'proprio');
       const payload = {
+        empresa_id: state.activeEmpresaId,
         titulo: String(fd.get('titulo') || '').trim(),
         finalidade: fd.get('finalidade'),
         tipo_imovel: fd.get('tipo_imovel'),
@@ -1157,12 +1714,15 @@ async function submeterAnuncioAtual() {
         endereco_completo: String(fd.get('endereco_completo') || '').trim(),
         latitude: Number(latVal),
         longitude: Number(lngVal),
+        proprietario_tipo: propTipo,
+        autorizacao_terceiro_info: propTipo === 'terceiro' ? String(fd.get('autorizacao_terceiro_info') || '').trim() || null : null,
       };
       const img = await fileInputToBase64('imgImovel');
       if (img) payload.imagem = img;
       await apiCall('POST', '/imoveis', payload);
       showToast('Imóvel publicado com sucesso!', 'success');
       form.reset();
+      document.getElementById('imovelAutorizacaoWrap')?.classList.add('hidden');
       fecharModal('modalNovoAnuncio');
       await carregarDadosPainel();
     } catch (err) {
@@ -1181,7 +1741,8 @@ async function submeterEdicaoLoja() {
   btn.disabled = true;
   btn.textContent = 'A guardar...';
   try {
-    await apiCall('PUT', '/vendedor/meus-dados', {
+    await apiCall('PUT', '/empresa/meu-perfil', {
+      empresa_id: state.activeEmpresaId,
       nome_loja: document.getElementById('editLojaNome').value.trim(),
       descricao_loja: document.getElementById('editLojaDescricao').value.trim(),
       iban: document.getElementById('editLojaIban').value.trim() || null,
@@ -1195,6 +1756,239 @@ async function submeterEdicaoLoja() {
     btn.disabled = false;
     btn.textContent = 'Salvar Alterações';
   }
+}
+
+// ===== LOJAS FÍSICAS CRUD + MAPA =====
+async function atualizarLocalizacaoLojaEmpresa(lat, lng) {
+  document.getElementById('lojaLat').value = String(lat);
+  document.getElementById('lojaLng').value = String(lng);
+  const statusEl = document.getElementById('lojaMapStatus');
+  if (statusEl) statusEl.textContent = `Coordenadas: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)} • A identificar morada...`;
+
+  const seq = ++state.lojaReverseSeq;
+  try {
+    const geo = await apiCall('GET', `/localidades/reverse?lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}`);
+    if (seq !== state.lojaReverseSeq) return;
+    if (geo.provincia) document.getElementById('lojaFisicaProvincia').value = geo.provincia;
+    if (geo.municipio) document.getElementById('lojaFisicaMunicipio').value = geo.municipio;
+    if (geo.bairro) document.getElementById('lojaFisicaBairro').value = geo.bairro;
+    if (geo.endereco_completo) document.getElementById('lojaFisicaEndereco').value = geo.endereco_completo;
+    if (statusEl) statusEl.textContent = `Local selecionado: ${[geo.bairro, geo.municipio, geo.provincia].filter(Boolean).join(', ')}`;
+  } catch {
+    if (seq === state.lojaReverseSeq && statusEl) {
+      statusEl.textContent = `Coordenadas: ${Number(lat).toFixed(4)}, ${Number(lng).toFixed(4)}`;
+    }
+  }
+}
+
+function initLojaEmpresaMap(lat = null, lng = null) {
+  const mapEl = document.getElementById('lojaEmpresaMap');
+  if (!mapEl || typeof L === 'undefined') return null;
+  const end = state.usuario?.endereco;
+  const targetLat = Number(lat) || Number(state.empresa?.latitude ?? end?.latitude) || -8.8383;
+  const targetLng = Number(lng) || Number(state.empresa?.longitude ?? end?.longitude) || 13.2344;
+
+  if (!state.lojaEmpresaMapObj) {
+    const map = L.map('lojaEmpresaMap').setView([targetLat, targetLng], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+    const marker = L.marker([targetLat, targetLng], { draggable: true }).addTo(map);
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng();
+      atualizarLocalizacaoLojaEmpresa(pos.lat, pos.lng);
+    });
+    map.on('click', (e) => {
+      marker.setLatLng([e.latlng.lat, e.latlng.lng]);
+      atualizarLocalizacaoLojaEmpresa(e.latlng.lat, e.latlng.lng);
+    });
+    state.lojaEmpresaMapObj = { map, marker };
+  } else {
+    state.lojaEmpresaMapObj.map.setView([targetLat, targetLng], 14);
+    state.lojaEmpresaMapObj.marker.setLatLng([targetLat, targetLng]);
+  }
+  document.getElementById('lojaLat').value = String(targetLat);
+  document.getElementById('lojaLng').value = String(targetLng);
+  return state.lojaEmpresaMapObj;
+}
+
+function abrirModalLojaEmpresa(loja = null) {
+  const form = document.getElementById('formLojaFisica');
+  form?.reset();
+  document.getElementById('lojaEditId').value = loja ? String(loja.id) : '';
+  document.getElementById('modalLojaEmpresaTitle').textContent = loja ? `Editar ${loja.nome}` : 'Nova Loja Física';
+  document.getElementById('lojaFisicaNome').value = loja?.nome || '';
+  document.getElementById('lojaFisicaTel').value = loja?.telefone || state.empresa?.telefone_comercial || '';
+  document.getElementById('lojaFisicaWpp').value = loja?.whatsapp || state.empresa?.whatsapp || '';
+  document.getElementById('lojaFisicaHorario').value = loja?.horario_funcionamento || 'Seg-Sáb 08:00 - 18:00';
+  document.getElementById('lojaFisicaProvincia').value = loja?.provincia || state.empresa?.provincia || 'Luanda';
+  document.getElementById('lojaFisicaMunicipio').value = loja?.municipio || state.empresa?.municipio || 'Luanda';
+  document.getElementById('lojaFisicaBairro').value = loja?.bairro || '';
+  document.getElementById('lojaFisicaEndereco').value = loja?.endereco_completo || '';
+  document.getElementById('lojaFisicaAtiva').checked = loja ? loja.ativo !== false : true;
+
+  abrirModal('modalLojaEmpresa');
+  setTimeout(() => {
+    const obj = initLojaEmpresaMap(loja?.latitude, loja?.longitude);
+    obj?.map?.invalidateSize();
+  }, 90);
+}
+
+async function submeterLojaEmpresa() {
+  const form = document.getElementById('formLojaFisica');
+  if (!form || !form.reportValidity()) return;
+  const editId = document.getElementById('lojaEditId').value.trim();
+  const btn = document.getElementById('btnSalvarLojaEmpresa');
+
+  const payload = {
+    nome: document.getElementById('lojaFisicaNome').value.trim(),
+    telefone: document.getElementById('lojaFisicaTel').value.trim() || null,
+    whatsapp: document.getElementById('lojaFisicaWpp').value.trim() || null,
+    horario_funcionamento: document.getElementById('lojaFisicaHorario').value.trim() || null,
+    provincia: document.getElementById('lojaFisicaProvincia').value.trim(),
+    municipio: document.getElementById('lojaFisicaMunicipio').value.trim(),
+    bairro: document.getElementById('lojaFisicaBairro').value.trim() || null,
+    endereco_completo: document.getElementById('lojaFisicaEndereco').value.trim() || null,
+    latitude: Number(document.getElementById('lojaLat').value) || null,
+    longitude: Number(document.getElementById('lojaLng').value) || null,
+    ativo: Boolean(document.getElementById('lojaFisicaAtiva').checked),
+  };
+
+  btn.disabled = true;
+  btn.textContent = 'A guardar...';
+  try {
+    if (editId) {
+      await atualizarLojaEmpresa(state.activeEmpresaId, editId, payload);
+      showToast('Loja física atualizada!', 'success');
+    } else {
+      await criarLojaEmpresa(state.activeEmpresaId, payload);
+      showToast('Loja física adicionada ao mapa!', 'success');
+    }
+    fecharModal('modalLojaEmpresa');
+    await carregarDadosPainel();
+  } catch (err) {
+    showToast(err.message || 'Erro ao guardar loja física.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar Loja';
+  }
+}
+
+function removerLojaFisica(loja) {
+  showConfirmModal('Remover Loja Física', `Deseja remover a filial "${loja.nome}"?`, async () => {
+    try {
+      await removerLojaEmpresa(state.activeEmpresaId, loja.id);
+      showToast('Loja física removida.', 'success');
+      await carregarDadosPainel();
+    } catch (err) {
+      showToast(err.message || 'Erro ao remover loja física.', 'error');
+    }
+  }, 'Remover');
+}
+
+// ===== EQUIPA & RBAC HANDLERS =====
+async function submeterFuncionario() {
+  const form = document.getElementById('formAddFuncionario');
+  if (!form || !form.reportValidity()) return;
+  const btn = document.getElementById('btnSubmeterFuncionario');
+  btn.disabled = true;
+  btn.textContent = 'A guardar...';
+  try {
+    await criarFuncionarioEmpresa(state.activeEmpresaId, {
+      nome: document.getElementById('funcNome').value.trim(),
+      cargo: document.getElementById('funcCargo').value.trim(),
+      especialidade: document.getElementById('funcEspecialidade').value.trim() || null,
+      telefone: document.getElementById('funcTelefone').value.trim() || null,
+      email: document.getElementById('funcEmail').value.trim() || null,
+    });
+    form.reset();
+    fecharModal('modalFuncionarioEmpresa');
+    showToast('Funcionário adicionado!', 'success');
+    await carregarDadosPainel();
+  } catch (err) {
+    showToast(err.message || 'Erro ao adicionar funcionário.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Guardar';
+  }
+}
+
+function removerFuncionario(func) {
+  showConfirmModal('Remover Funcionário', `Remover "${func.nome}" da equipa?`, async () => {
+    try {
+      await removerFuncionarioEmpresa(state.activeEmpresaId, func.id);
+      showToast('Funcionário removido.', 'success');
+      await carregarDadosPainel();
+    } catch (err) {
+      showToast(err.message || 'Erro ao remover funcionário.', 'error');
+    }
+  }, 'Remover');
+}
+
+function abrirModalMembro() {
+  document.getElementById('formAddMembro')?.reset();
+  const scopeBox = document.getElementById('membroLojasScopeBox');
+  const checksBox = document.getElementById('membroLojasCheckboxes');
+  if (checksBox) {
+    checksBox.replaceChildren();
+    state.lojas.forEach((l) => {
+      const lbl = document.createElement('label');
+      lbl.className = 'inline-flex items-center gap-2 font-body text-body-sm text-light-on-surface';
+      lbl.innerHTML = `<input type="checkbox" name="membro_lojas_ids" value="${l.id}" class="rounded border-light-outline-variant text-light-primary"><span>${esc(l.nome)}</span>`;
+      checksBox.appendChild(lbl);
+    });
+  }
+  scopeBox?.classList.add('hidden');
+  abrirModal('modalMembroEmpresa');
+}
+
+async function submeterMembro() {
+  const form = document.getElementById('formAddMembro');
+  if (!form || !form.reportValidity()) return;
+  const papel = document.getElementById('membroPapel').value;
+  const lojasIds = papel === 'gestor_loja'
+    ? Array.from(form.querySelectorAll('input[name="membro_lojas_ids"]:checked')).map((el) => Number(el.value))
+    : [];
+  const btn = document.getElementById('btnSubmeterMembro');
+  btn.disabled = true;
+  btn.textContent = 'A associar...';
+  try {
+    await adicionarMembroEmpresa(state.activeEmpresaId, {
+      email: document.getElementById('membroEmail').value.trim(),
+      papel,
+      lojas_ids: lojasIds,
+    });
+    form.reset();
+    fecharModal('modalMembroEmpresa');
+    showToast('Utilizador associado à empresa!', 'success');
+    await carregarDadosPainel();
+  } catch (err) {
+    showToast(err.message || 'Erro ao associar utilizador.', 'error');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = 'Associar';
+  }
+}
+
+async function alterarPapelMembro(membro, papel) {
+  try {
+    await atualizarMembroEmpresa(state.activeEmpresaId, membro.id, { papel });
+    showToast('Permissão atualizada!', 'success');
+    await carregarDadosPainel();
+  } catch (err) {
+    showToast(err.message || 'Erro ao atualizar permissão.', 'error');
+    await carregarDadosPainel();
+  }
+}
+
+function removerMembro(membro) {
+  showConfirmModal('Remover Acesso', `Remover acesso de "${membro.nome_completo || membro.email}"?`, async () => {
+    try {
+      await removerMembroEmpresa(state.activeEmpresaId, membro.id);
+      showToast('Acesso removido.', 'success');
+      await carregarDadosPainel();
+    } catch (err) {
+      showToast(err.message || 'Erro ao remover acesso.', 'error');
+    }
+  }, 'Remover');
 }
 
 // ===== INIT =====
@@ -1238,11 +2032,24 @@ document.addEventListener('DOMContentLoaded', function () {
     renderEmpresaProdutos();
   });
 
+  // Company switcher
+  document.getElementById('companySwitcher')?.addEventListener('change', (e) => {
+    const newId = Number(e.target.value);
+    if (!newId) return;
+    state.activeEmpresaId = newId;
+    const url = new URL(window.location.href);
+    url.searchParams.set('empresa_id', String(newId));
+    window.history.replaceState({}, '', url.toString());
+    carregarDadosPainel();
+  });
+
   // Map controls
   document.getElementById('btnMapZoomIn')?.addEventListener('click', () => state.companyMapObj?.map?.zoomIn());
   document.getElementById('btnMapZoomOut')?.addEventListener('click', () => state.companyMapObj?.map?.zoomOut());
   document.getElementById('btnCenterMap')?.addEventListener('click', () => {
-    if (state.companyMapObj?.map) {
+    if (state.companyMapObj?.bounds) {
+      state.companyMapObj.map.fitBounds(state.companyMapObj.bounds, { padding: [36, 36], maxZoom: 14 });
+    } else if (state.companyMapObj?.map) {
       state.companyMapObj.map.setView([state.companyMapObj.lat, state.companyMapObj.lon], 15);
     }
   });
@@ -1260,6 +2067,49 @@ document.addEventListener('DOMContentLoaded', function () {
   document.getElementById('btnAddProdutoView')?.addEventListener('click', () => abrirModalNovoAnuncio('produto'));
   document.getElementById('btnQuickProdutos')?.addEventListener('click', () => switchView('produtos'));
   document.getElementById('btnQuickRelatorios')?.addEventListener('click', () => switchView('pedidos'));
+
+  // Lojas físicas & Equipa & RBAC
+  document.getElementById('btnAddLojaEmpresa')?.addEventListener('click', () => abrirModalLojaEmpresa(null));
+  document.getElementById('btnSalvarLojaEmpresa')?.addEventListener('click', submeterLojaEmpresa);
+  document.getElementById('btnLojaEmpresaMinhaLoc')?.addEventListener('click', () => {
+    const mapObj = initLojaEmpresaMap();
+    if (!navigator.geolocation) {
+      showToast('Geolocalização não suportada. Clique no mapa.', 'warning');
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const { latitude, longitude } = pos.coords;
+        if (mapObj) {
+          mapObj.map.setView([latitude, longitude], 16);
+          mapObj.marker.setLatLng([latitude, longitude]);
+        }
+        atualizarLocalizacaoLojaEmpresa(latitude, longitude);
+      },
+      () => showToast('Não foi possível obter a localização. Clique no mapa.', 'warning')
+    );
+  });
+
+  document.getElementById('btnAddFuncionario')?.addEventListener('click', () => abrirModal('modalFuncionarioEmpresa'));
+  document.getElementById('btnSubmeterFuncionario')?.addEventListener('click', submeterFuncionario);
+  document.getElementById('btnAddMembro')?.addEventListener('click', abrirModalMembro);
+  document.getElementById('btnSubmeterMembro')?.addEventListener('click', submeterMembro);
+  document.getElementById('membroPapel')?.addEventListener('change', (e) => {
+    const scopeBox = document.getElementById('membroLojasScopeBox');
+    if (scopeBox) {
+      const show = e.target.value === 'gestor_loja';
+      scopeBox.classList.toggle('hidden', !show);
+      scopeBox.classList.toggle('flex', show);
+    }
+  });
+  document.getElementById('imovelProprietarioTipo')?.addEventListener('change', (e) => {
+    const wrap = document.getElementById('imovelAutorizacaoWrap');
+    if (wrap) {
+      const show = e.target.value === 'terceiro';
+      wrap.classList.toggle('hidden', !show);
+      wrap.classList.toggle('flex', show);
+    }
+  });
 
   // Edit store modal
   document.getElementById('btnEditarLojaModal')?.addEventListener('click', () => abrirModal('modalEditarLoja'));
@@ -1403,7 +2253,8 @@ document.addEventListener('DOMContentLoaded', function () {
     formLoja.addEventListener('submit', async (e) => {
       e.preventDefault();
       try {
-        await apiCall('PUT', '/vendedor/meus-dados', {
+        await apiCall('PUT', '/empresa/meu-perfil', {
+          empresa_id: state.activeEmpresaId,
           nome_loja: document.getElementById('lojaNome').value,
           descricao_loja: document.getElementById('lojaDescricao').value,
         });

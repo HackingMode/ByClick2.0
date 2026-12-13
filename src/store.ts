@@ -11,6 +11,7 @@ export { ANGOLA_PROVINCIAS };
 export type TipoUtilizador = 'comprador' | 'vendedor' | 'admin';
 export type TipoVendedor = 'individual' | 'empresa';
 export type TipoLoja = 'produtos' | 'servicos' | 'imobiliaria' | 'ambos';
+export type EmpresaPapel = 'administrador' | 'gestor_comercial' | 'gestor_loja' | 'funcionario';
 export type StatusPedido =
   | 'pendente'
   | 'confirmado'
@@ -73,6 +74,15 @@ export interface PerfilVendedor {
   tipo_vendedor: TipoVendedor;
   tipo_loja: TipoLoja;
   whatsapp?: string | null;
+  telefone_comercial?: string | null;
+  email_comercial?: string | null;
+  nif?: string | null;
+  provincia?: string | null;
+  municipio?: string | null;
+  bairro?: string | null;
+  endereco_completo?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
   numero_bi?: string | null;
   foto_rosto_url?: string | null;
   certidao_comercial_url?: string | null;
@@ -82,6 +92,54 @@ export interface PerfilVendedor {
   avaliacao_media: number;
   total_vendas: number;
   iban?: string | null;
+  criado_em: string;
+}
+
+export interface LojaEmpresa {
+  id: number;
+  empresa_id: number;
+  nome: string;
+  provincia?: string | null;
+  municipio?: string | null;
+  bairro?: string | null;
+  endereco_completo?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  telefone?: string | null;
+  whatsapp?: string | null;
+  horario_funcionamento?: string | null;
+  imagem_url?: string | null;
+  ativo: boolean;
+  principal: boolean;
+  criado_em: string;
+}
+
+export interface ProdutoLojaStock {
+  loja_id: number;
+  disponivel: boolean;
+  stock: number;
+  preco_loja?: number | null;
+}
+
+export interface FuncionarioEmpresa {
+  id: number;
+  empresa_id: number;
+  nome: string;
+  cargo: string;
+  especialidade?: string | null;
+  telefone?: string | null;
+  email?: string | null;
+  ativo: boolean;
+  criado_em: string;
+}
+
+export interface EmpresaMembro {
+  id: number;
+  empresa_id: number;
+  utilizador_id: number;
+  papel: EmpresaPapel;
+  lojas_ids: number[];
+  ativo: boolean;
   criado_em: string;
 }
 
@@ -119,6 +177,7 @@ export interface Produto {
   total_avaliacoes: number;
   criado_em: string;
   imagens: ImagemItem[];
+  lojas_stock?: ProdutoLojaStock[] | null;
 }
 
 export interface LocalPrestacao {
@@ -144,6 +203,7 @@ export interface Servico {
   total_avaliacoes: number;
   criado_em: string;
   imagens: ImagemItem[];
+  funcionarios_ids?: number[] | null;
 }
 
 export interface ItemPedido {
@@ -277,6 +337,8 @@ export interface Imovel {
   criado_em: string;
   atualizado_em: string;
   imagens: ImagemItem[];
+  proprietario_tipo?: 'proprio' | 'terceiro';
+  autorizacao_terceiro_info?: string | null;
 }
 
 export interface PropostaImovel {
@@ -392,6 +454,9 @@ class Store {
   codigosPreRegisto: CodigoPreRegisto[] = [];
   imoveis: Imovel[] = [];
   propostasImovel: PropostaImovel[] = [];
+  lojasEmpresa: LojaEmpresa[] = [];
+  funcionariosEmpresa: FuncionarioEmpresa[] = [];
+  empresaMembros: EmpresaMembro[] = [];
 
   private nextIds = {
     utilizador: 1,
@@ -411,6 +476,9 @@ class Store {
     preCodigo: 1,
     imovel: 1,
     proposta: 1,
+    lojaEmpresa: 1,
+    funcionarioEmpresa: 1,
+    empresaMembro: 1,
   };
 
   constructor() {
@@ -439,6 +507,9 @@ class Store {
     codigosPreRegisto: CodigoPreRegisto[];
     imoveis: Imovel[];
     propostasImovel: PropostaImovel[];
+    lojasEmpresa?: LojaEmpresa[];
+    funcionariosEmpresa?: FuncionarioEmpresa[];
+    empresaMembros?: EmpresaMembro[];
   }): void {
     this.provincias = data.provincias;
     this.municipios = data.municipios;
@@ -457,6 +528,9 @@ class Store {
     this.codigosPreRegisto = data.codigosPreRegisto;
     this.imoveis = data.imoveis;
     this.propostasImovel = data.propostasImovel;
+    this.lojasEmpresa = data.lojasEmpresa || [];
+    this.funcionariosEmpresa = data.funcionariosEmpresa || [];
+    this.empresaMembros = data.empresaMembros || [];
 
     const maxId = (items: Array<{ id: number }>) =>
       items.reduce((acc, item) => (item.id > acc ? item.id : acc), 0) + 1;
@@ -491,6 +565,9 @@ class Store {
       preCodigo: maxId(data.codigosPreRegisto),
       imovel: maxId(data.imoveis),
       proposta: maxId(data.propostasImovel),
+      lojaEmpresa: maxId(this.lojasEmpresa),
+      funcionarioEmpresa: maxId(this.funcionariosEmpresa),
+      empresaMembro: maxId(this.empresaMembros),
     };
   }
 
@@ -683,6 +760,16 @@ class Store {
       descricao_loja: 'Tudo em informática, tecnologia e assistência técnica.',
       tipo_vendedor: 'empresa',
       tipo_loja: 'ambos',
+      whatsapp: '244930000003',
+      telefone_comercial: '244930000003',
+      email_comercial: 'empresa@teste.com',
+      nif: '5417098123',
+      provincia: 'Benguela',
+      municipio: 'Lobito',
+      bairro: 'Restinga',
+      endereco_completo: 'Av. da Restinga, Lobito, Benguela',
+      latitude: -12.35,
+      longitude: 13.5333,
       verificado: true,
       ativo: true,
       avaliacao_media: 4.8,
@@ -695,9 +782,19 @@ class Store {
       id: this.genId('vendedor'),
       utilizador_id: uEmpresaLuanda.id,
       nome_loja: 'Kwanza Tech & Casa Lda',
-      descricao_loja: 'Loja física na Maianga com electrónica, serviços técnicos e imóveis.',
+      descricao_loja: 'Loja física na Maianga e Talatona com electrónica, serviços técnicos e imóveis.',
       tipo_vendedor: 'empresa',
       tipo_loja: 'ambos',
+      whatsapp: '244923000005',
+      telefone_comercial: '244923000005',
+      email_comercial: 'loja.maianga@demo.byclick',
+      nif: '5417204491',
+      provincia: 'Luanda',
+      municipio: 'Maianga',
+      bairro: 'Maianga',
+      endereco_completo: 'Av. Revolução de Outubro, Maianga, Luanda',
+      latitude: -8.8383,
+      longitude: 13.2344,
       verificado: true,
       ativo: true,
       avaliacao_media: 4.9,
@@ -707,6 +804,126 @@ class Store {
     };
 
     this.perfisVendedor.push(lojaLuanda, lojaEmpresa, lojaEmpresaLuanda);
+
+    // 4b. Lojas Físicas das Empresas, Funcionários e Membros (RBAC)
+    const branchLobito: LojaEmpresa = {
+      id: this.genId('lojaEmpresa'),
+      empresa_id: lojaEmpresa.id,
+      nome: 'Tech Angola · Sede Lobito',
+      provincia: 'Benguela',
+      municipio: 'Lobito',
+      bairro: 'Restinga',
+      endereco_completo: 'Av. da Restinga nº 42, Lobito',
+      latitude: -12.35,
+      longitude: 13.5333,
+      telefone: '244930000003',
+      whatsapp: '244930000003',
+      horario_funcionamento: 'Seg-Sáb 08:00 - 18:00',
+      imagem_url: '/imagens/demo/laptop.jpg',
+      ativo: true,
+      principal: true,
+      criado_em: now,
+    };
+    const branchBenguela: LojaEmpresa = {
+      id: this.genId('lojaEmpresa'),
+      empresa_id: lojaEmpresa.id,
+      nome: 'Tech Angola · Filial Benguela Centro',
+      provincia: 'Benguela',
+      municipio: 'Benguela',
+      bairro: 'Centro',
+      endereco_completo: 'Rua 10 de Fevereiro, Benguela',
+      latitude: -12.5763,
+      longitude: 13.4055,
+      telefone: '244930000013',
+      whatsapp: '244930000003',
+      horario_funcionamento: 'Seg-Sex 08:30 - 17:30',
+      imagem_url: '/imagens/demo/camera.jpg',
+      ativo: true,
+      principal: false,
+      criado_em: now,
+    };
+    const branchMaianga: LojaEmpresa = {
+      id: this.genId('lojaEmpresa'),
+      empresa_id: lojaEmpresaLuanda.id,
+      nome: 'Kwanza Tech · Loja Maianga',
+      provincia: 'Luanda',
+      municipio: 'Maianga',
+      bairro: 'Maianga',
+      endereco_completo: 'Av. Revolução de Outubro, Maianga, Luanda',
+      latitude: -8.8383,
+      longitude: 13.2344,
+      telefone: '244923000005',
+      whatsapp: '244923000005',
+      horario_funcionamento: 'Seg-Sáb 08:00 - 19:00',
+      imagem_url: '/imagens/demo/watch.jpg',
+      ativo: true,
+      principal: true,
+      criado_em: now,
+    };
+    const branchTalatona: LojaEmpresa = {
+      id: this.genId('lojaEmpresa'),
+      empresa_id: lojaEmpresaLuanda.id,
+      nome: 'Kwanza Tech · Filial Talatona',
+      provincia: 'Luanda',
+      municipio: 'Talatona',
+      bairro: 'Talatona Sul',
+      endereco_completo: 'Via S8, Belas Business Park, Talatona',
+      latitude: -8.918,
+      longitude: 13.19,
+      telefone: '244923000055',
+      whatsapp: '244923000005',
+      horario_funcionamento: 'Seg-Dom 09:00 - 20:00',
+      imagem_url: '/imagens/demo/headphones.jpg',
+      ativo: true,
+      principal: false,
+      criado_em: now,
+    };
+    this.lojasEmpresa.push(branchLobito, branchBenguela, branchMaianga, branchTalatona);
+
+    const funcLuanda1: FuncionarioEmpresa = {
+      id: this.genId('funcionarioEmpresa'),
+      empresa_id: lojaEmpresaLuanda.id,
+      nome: 'Eng. Paulo Neto',
+      cargo: 'Técnico Sénior',
+      especialidade: 'Climatização & Eléctrica',
+      telefone: '244923110022',
+      email: 'paulo.neto@kwanzatech.ao',
+      ativo: true,
+      criado_em: now,
+    };
+    const funcLuanda2: FuncionarioEmpresa = {
+      id: this.genId('funcionarioEmpresa'),
+      empresa_id: lojaEmpresaLuanda.id,
+      nome: 'Carla Domingos',
+      cargo: 'Consultora Imobiliária',
+      especialidade: 'Gestão de Arrendamento Comercial',
+      telefone: '244923110033',
+      email: 'carla.domingos@kwanzatech.ao',
+      ativo: true,
+      criado_em: now,
+    };
+    this.funcionariosEmpresa.push(funcLuanda1, funcLuanda2);
+
+    this.empresaMembros.push(
+      {
+        id: this.genId('empresaMembro'),
+        empresa_id: lojaEmpresa.id,
+        utilizador_id: uEmpresaTeste.id,
+        papel: 'administrador',
+        lojas_ids: [],
+        ativo: true,
+        criado_em: now,
+      },
+      {
+        id: this.genId('empresaMembro'),
+        empresa_id: lojaEmpresaLuanda.id,
+        utilizador_id: uEmpresaLuanda.id,
+        papel: 'administrador',
+        lojas_ids: [],
+        ativo: true,
+        criado_em: now,
+      }
+    );
 
     // 5. Produtos de demonstração com as imagens locais preservadas em /imagens/demo/
     const produtosSeed: Array<{
@@ -816,7 +1033,7 @@ class Store {
       {
         vendedorId: lojaEmpresaLuanda.id,
         nome: 'Smartwatch Desportivo Pro',
-        desc: 'Disponível na loja física da Maianga com levantamento no próprio dia.',
+        desc: 'Disponível nas lojas físicas da Maianga e Talatona com levantamento no próprio dia.',
         preco: 68000,
         cat: 'Smartphones',
         img: '/imagens/demo/watch.jpg',
@@ -826,7 +1043,7 @@ class Store {
       {
         vendedorId: lojaEmpresaLuanda.id,
         nome: 'Kit Áudio & Auscultadores Studio',
-        desc: 'Stock imediato na loja Kwanza Tech & Casa na Maianga, Luanda.',
+        desc: 'Stock imediato nas filiais Kwanza Tech & Casa em Luanda.',
         preco: 54000,
         cat: 'Informática',
         img: '/imagens/demo/headphones.jpg',
@@ -837,6 +1054,21 @@ class Store {
 
     for (const p of produtosSeed) {
       const id = this.genId('produto');
+      let lojasStock: ProdutoLojaStock[] | null = null;
+      let totalStock = 10;
+      if (p.vendedorId === lojaEmpresa.id) {
+        lojasStock = [
+          { loja_id: branchLobito.id, disponivel: true, stock: 7, preco_loja: null },
+          { loja_id: branchBenguela.id, disponivel: true, stock: 5, preco_loja: null },
+        ];
+        totalStock = 12;
+      } else if (p.vendedorId === lojaEmpresaLuanda.id) {
+        lojasStock = [
+          { loja_id: branchMaianga.id, disponivel: true, stock: 8, preco_loja: null },
+          { loja_id: branchTalatona.id, disponivel: true, stock: 6, preco_loja: null },
+        ];
+        totalStock = 14;
+      }
       this.produtos.push({
         id,
         vendedor_id: p.vendedorId,
@@ -844,13 +1076,14 @@ class Store {
         nome: p.nome,
         descricao: p.desc,
         preco: p.preco,
-        stock: 10,
+        stock: totalStock,
         ativo: true,
         destaque: !!p.destaque,
         avaliacao_media: p.rating,
         total_avaliacoes: 6,
         criado_em: now,
         imagens: [{ id: this.genId('imagem'), url: p.img, principal: true, ordem: 0 }],
+        lojas_stock: lojasStock,
       });
     }
 
@@ -924,6 +1157,7 @@ class Store {
       total_avaliacoes: 11,
       criado_em: now,
       imagens: [{ id: this.genId('imagem'), url: '/images/landing/novidade_servico.jpg', principal: true }],
+      funcionarios_ids: [funcLuanda1.id],
     });
 
     // 7. Imóveis de demonstração
@@ -954,6 +1188,8 @@ class Store {
         criado_em: now,
         atualizado_em: now,
         imagens: [{ id: this.genId('imagem'), url: '/images/luanda-baia.jpg', principal: true, ordem: 0 }],
+        proprietario_tipo: 'proprio',
+        autorizacao_terceiro_info: null,
       },
       {
         id: this.genId('imovel'),
@@ -981,6 +1217,8 @@ class Store {
         criado_em: now,
         atualizado_em: now,
         imagens: [{ id: this.genId('imagem'), url: '/images/landing/novidade_imovel.jpg', principal: true, ordem: 0 }],
+        proprietario_tipo: 'terceiro',
+        autorizacao_terceiro_info: 'Mandato de gestão Imobiliária Kwanza Tech #KT-2026-04',
       }
     );
 

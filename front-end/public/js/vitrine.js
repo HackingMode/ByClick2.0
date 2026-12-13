@@ -120,16 +120,22 @@
       let panelHref = '../paineis/painel_comprador/painel_comprador.html';
       try {
         const userData = JSON.parse(localStorage.getItem('usuario') || '{}');
-        const tipoRaw = userData.tipo_utilizador || 'comprador';
-        const tipoVendedor = userData.tipo_vendedor || userData.perfil_vendedor?.tipo_vendedor;
-        const tipo = tipoRaw === 'vendedor' && tipoVendedor === 'empresa' ? 'empresa' : tipoRaw;
-        const panelMap = {
-          comprador: '../paineis/painel_comprador/painel_comprador.html',
-          vendedor: '../paineis/painel_vendedor/painel_vendedor.html',
-          empresa: '../paineis/painel_empresa/painel_empresa.html',
-          admin: '../paineis/painel_admin/painel_admin.html',
-        };
-        panelHref = panelMap[tipo] || panelMap.comprador;
+        if (typeof resolverUrlPainelUsuario === 'function') {
+          panelHref = resolverUrlPainelUsuario(userData, '../paineis/');
+        } else {
+          const tipoRaw = userData.tipo_utilizador || 'comprador';
+          const isPureEmpresa =
+            !userData.perfil_individual?.id &&
+            (tipoRaw === 'empresa' || userData.tipo_vendedor === 'empresa' || userData.perfil_vendedor?.tipo_vendedor === 'empresa');
+          const panelMap = {
+            comprador: '../paineis/painel_comprador/painel_comprador.html',
+            vendedor: '../paineis/painel_vendedor/painel_vendedor.html',
+            anunciante: '../paineis/painel_vendedor/painel_vendedor.html',
+            empresa: '../paineis/painel_empresa/painel_empresa.html',
+            admin: '../paineis/painel_admin/painel_admin.html',
+          };
+          panelHref = isPureEmpresa ? panelMap.empresa : (panelMap[tipoRaw] || panelMap.comprador);
+        }
       } catch {
         panelHref = '../paineis/painel_comprador/painel_comprador.html';
       }

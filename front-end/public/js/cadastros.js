@@ -1146,7 +1146,7 @@ async function finalizarCadastro(resultado, dados = null, ehVendedor = false) {
       if (perfil.success && perfil.data) {
         localStorage.setItem('usuario', JSON.stringify(perfil.data));
       }
-      mostrarToast(resultado.mensagem || 'Conta de vendedor criada com sucesso!', 'success', 3000);
+      mostrarToast(resultado.mensagem || 'Conta de anunciante criada com sucesso!', 'success', 3000);
       setTimeout(() => {
         window.location.href = '../../paineis/painel_vendedor/painel_vendedor.html';
       }, 900);
@@ -1203,12 +1203,13 @@ document.addEventListener('DOMContentLoaded', function() {
     submitBtn?.addEventListener('click', event => submeterCadastro(event, submitBtn, {
       validar: validarFormularioVendedor,
       coletar: coletarDadosVendedor,
-      registar: registarVendedor,
-      sucesso: 'Cadastro de vendedor realizado com sucesso!'
+      registar: typeof registarAnunciante === 'function' ? registarAnunciante : registarVendedor,
+      sucesso: 'Cadastro de anunciante realizado com sucesso!'
     }));
   }
 
   if (pathname.includes('cadastro_empresa')) {
+    const companySubmitBtn = document.getElementById('companySubmitBtn');
     companySubmitBtn?.addEventListener('click', event => submeterCadastro(event, companySubmitBtn, {
       validar: validarFormularioEmpresa,
       coletar: coletarDadosEmpresa,
@@ -1218,7 +1219,7 @@ document.addEventListener('DOMContentLoaded', function() {
   }
 });
 
-// Conectar formulário de cadastro comprador com a API
+// Conectar formulário de cadastro cliente com a API
 document.addEventListener('DOMContentLoaded', function() {
   const submitBtn = document.querySelector('.submit-btn');
 
@@ -1242,7 +1243,8 @@ document.addEventListener('DOMContentLoaded', function() {
       mostrarLoading(true);
 
       try {
-        const resultado = await registarComprador(dados);
+        const registarFn = typeof registarCliente === 'function' ? registarCliente : registarComprador;
+        const resultado = await registarFn(dados);
 
         if (resultado.success) {
           mostrarLoading(false);

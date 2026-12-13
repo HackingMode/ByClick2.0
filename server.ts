@@ -15,6 +15,8 @@ import {
   store,
   JWT_SECRET,
   Utilizador,
+  PerfilVendedor,
+  EmpresaMembro,
   normalizarTelefoneAngola,
   pareceTelefone,
   variantesTelefoneAngola,
@@ -22,6 +24,16 @@ import {
   saveBase64Pdf,
   StatusPedido,
 } from './src/store.js';
+import {
+  canPerformCompanyAction,
+  computeTotalProductStock,
+  normalizeAccountRole,
+  normalizeCompanyRole,
+  normalizeImovelOwnership,
+  normalizeProductStoreStocks,
+  resolveProductStoreBranches,
+  type CompanyAction,
+} from './src/utils/companyArchitecture.js';
 import { parseNominatimAddress } from './src/utils/angolaGeo.js';
 import {
   clampRadiusMeters,
@@ -54,8 +66,11 @@ import {
   dbCreateCategoria,
   dbCreateCodigoPreRegisto,
   dbCreateCodigoVerificacao,
+  dbCreateEmpresaMembro,
   dbCreateEndereco,
+  dbCreateFuncionarioEmpresa,
   dbCreateImovel,
+  dbCreateLojaEmpresa,
   dbCreateNotificacao,
   dbCreatePedido,
   dbCreatePedidoPromocao,
@@ -65,10 +80,16 @@ import {
   dbCreatePropostaImovel,
   dbCreateServico,
   dbCreateUtilizador,
+  dbDeleteEmpresaMembro,
+  dbDeleteFuncionarioEmpresa,
+  dbDeleteLojaEmpresa,
   dbUpdateCodigoPreRegisto,
   dbUpdateCodigoVerificacao,
+  dbUpdateEmpresaMembro,
   dbUpdateEndereco,
+  dbUpdateFuncionarioEmpresa,
   dbUpdateImovel,
+  dbUpdateLojaEmpresa,
   dbUpdateNotificacao,
   dbUpdatePedido,
   dbUpdatePedidoServico,
@@ -136,9 +157,128 @@ function authMiddleware(req: AuthRequest, res: Response, next: NextFunction) {
   }
 }
 
+function getIndividualProfile(userId: number): PerfilVendedor | null {
+  return (
+    store.perfisVendedor.find(
+      (v) => v.utilizador_id === userId && v.tipo_vendedor === 'individual'
+    ) || null
+  );
+}
+
+function getUserCompanyAccessList(
+  userId: number
+): Array<{ empresa: PerfilVendedor; member: EmpresaMembro }> {
+  const result: Array<{ empresa: PerfilVendedor; member: EmpresaMembro }> = [];
+  const seenEmpresaIds = new Set<number>();
+
+  for (const empresa of store.perfisVendedor) {
+    if (empresa.tipo_vendedor !== 'empresa') continue;
+    if (empresa.utilizador_id === userId) {
+      const existingMember = store.empresaMembros.find(
+        (m) => m.empresa_id === empresa.id && m.utilizador_id === userId
+      );
+      seenEmpresaIds.add(empresa.id);
+      result.push({
+        empresa,
+        member: existingMember || {
+          id: 0,
+          empresa_id: empresa.id,
+          utilizador_id: userId,
+          papel: 'administrador',
+          lojas_ids: [],
+          ativo: true,
+          criado_em: empresa.criado_em,
+        },
+      });
+    }
+  }
+
+  for (const m of store.empresaMembros) {
+    if (m.utilizador_id !== userId || !m.ativo || seenEmpresaIds.has(m.empresa_id)) continue;
+    const empresa = store.perfisVendedor.find(
+      (v) => v.id === m.empresa_id && v.tipo_vendedor === 'empresa'
+    );
+    if (empresa) {
+      seenEmpresaIds.add(empresa.id);
+      result.push({ empresa, member: m });
+    }
+  }
+
+  return result;
+}
+
+function resolveCompanyContext(
+  userId: number,
+  requestedEmpresaId?: number | null,
+  action: CompanyAction = 'view_company',
+  lojaId?: number | null
+):
+  | { ok: true; empresa: PerfilVendedor; member: EmpresaMembro }
+  | { ok: false; status: number; detail: string } {
+  const list = getUserCompanyAccessList(userId);
+  if (list.length === 0) {
+    return { ok: false, status: 403, detail: 'Não possui ou não pertence a nenhuma empresa registada.' };
+  }
+  const match =
+    requestedEmpresaId && Number.isFinite(requestedEmpresaId)
+      ? list.find((item) => item.empresa.id === Number(requestedEmpresaId))
+      : list[0];
+  if (!match) {
+    return { ok: false, status: 403, detail: 'Sem acesso à empresa selecionada.' };
+  }
+  if (!canPerformCompanyAction(match.member, action, lojaId)) {
+    return { ok: false, status: 403, detail: 'O seu perfil não tem permissão para esta operação nesta empresa.' };
+  }
+  return { ok: true, empresa: match.empresa, member: match.member };
+}
+
+function buildEmpresaPayload(empresa: PerfilVendedor, member: EmpresaMembro) {
+  const lojas = store.lojasEmpresa.filter((l) => l.empresa_id === empresa.id);
+  const funcionarios = store.funcionariosEmpresa.filter((f) => f.empresa_id === empresa.id && f.ativo);
+  const membros = store.empresaMembros
+    .filter((m) => m.empresa_id === empresa.id)
+    .map((m) => {
+      const u = store.utilizadores.find((usr) => usr.id === m.utilizador_id);
+      return {
+        ...m,
+        nome_completo: u?.nome_completo || 'Utilizador',
+        email: u?.email || '',
+        numero_telefone: u?.numero_telefone || '',
+        eh_proprietario: m.utilizador_id === empresa.utilizador_id,
+      };
+    });
+  return {
+    ...empresa,
+    meu_papel: member.papel,
+    lojas_permitidas: member.lojas_ids || [],
+    lojas,
+    funcionarios,
+    membros,
+  };
+}
+
 function serializeUser(u: Utilizador) {
   const end = store.enderecos.find((e) => e.utilizador_id === u.id) || null;
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === u.id) || null;
+  const perfilIndividual = getIndividualProfile(u.id);
+  const empresasList = getUserCompanyAccessList(u.id).map(({ empresa, member }) => ({
+    id: empresa.id,
+    nome_loja: empresa.nome_loja,
+    tipo_loja: empresa.tipo_loja,
+    verificado: empresa.verificado,
+    ativo: empresa.ativo,
+    logo_loja_url: empresa.logo_loja_url ?? null,
+    nif: empresa.nif ?? null,
+    provincia: empresa.provincia ?? null,
+    municipio: empresa.municipio ?? null,
+    meu_papel: member.papel,
+    lojas_count: store.lojasEmpresa.filter((l) => l.empresa_id === empresa.id && l.ativo).length,
+  }));
+  const fallbackFirstCompany = empresasList.length > 0
+    ? store.perfisVendedor.find((v) => v.id === empresasList[0].id) || null
+    : null;
+  const perfilPrincipal = perfilIndividual || fallbackFirstCompany || null;
+  const papelConta = normalizeAccountRole(u.tipo_utilizador);
+
   return {
     id: u.id,
     nome_completo: u.nome_completo,
@@ -146,25 +286,59 @@ function serializeUser(u: Utilizador) {
     email: u.email,
     numero_telefone: u.numero_telefone,
     tipo_utilizador: u.tipo_utilizador,
-    tipo_vendedor: loja ? loja.tipo_vendedor : null,
+    papel_conta: papelConta,
+    tipo_vendedor: perfilPrincipal ? perfilPrincipal.tipo_vendedor : null,
     foto_perfil_url: u.foto_perfil_url || null,
     email_verificado: u.email_verificado,
     telefone_verificado: u.telefone_verificado,
     ativo: u.ativo,
     criado_em: u.criado_em,
     endereco: end,
-    perfil_vendedor: loja,
+    perfil_vendedor: perfilPrincipal,
+    perfil_individual: perfilIndividual,
+    empresas: empresasList,
   };
 }
 
-function serializeProduto(p: (typeof store.produtos)[number]) {
+function serializeProduto(
+  p: (typeof store.produtos)[number],
+  buyerLat?: number | null,
+  buyerLon?: number | null
+) {
   const loja = store.perfisVendedor.find((v) => v.id === p.vendedor_id);
   const dono = loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
   const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
   const cat = p.categoria_id ? store.categorias.find((c) => c.id === p.categoria_id) : undefined;
   const isEmpresa = loja?.tipo_vendedor === 'empresa';
+  const companyStores = isEmpresa
+    ? store.lojasEmpresa.filter((l) => l.empresa_id === loja!.id && l.ativo)
+    : [];
+  const branchRes = isEmpresa
+    ? resolveProductStoreBranches(p, companyStores, buyerLat, buyerLon)
+    : null;
+  const primaryBranch = branchRes?.primaryBranch || null;
+
+  const lat = isEmpresa
+    ? (primaryBranch?.latitude ?? loja?.latitude ?? end?.latitude ?? null)
+    : null;
+  const lon = isEmpresa
+    ? (primaryBranch?.longitude ?? loja?.longitude ?? end?.longitude ?? null)
+    : null;
+  const prov = isEmpresa
+    ? (primaryBranch?.provincia ?? loja?.provincia ?? end?.provincia ?? null)
+    : null;
+  const mun = isEmpresa
+    ? (primaryBranch?.municipio ?? loja?.municipio ?? end?.municipio ?? null)
+    : null;
+  const locResumo = isEmpresa
+    ? primaryBranch
+      ? `${primaryBranch.nome_loja} · ${[mun, prov].filter(Boolean).join(', ') || primaryBranch.endereco}`
+      : [mun, prov].filter(Boolean).join(', ') || loja?.endereco_completo || null
+    : 'Anunciante individual · Entrega combinada';
+
   return {
     ...p,
+    stock: branchRes && branchRes.isMultiStore ? branchRes.totalStock : p.stock,
     categoria_nome: cat?.nome ?? null,
     vendedor_nome: loja?.nome_loja ?? null,
     vendedor_tipo: loja?.tipo_vendedor ?? 'individual',
@@ -172,28 +346,40 @@ function serializeProduto(p: (typeof store.produtos)[number]) {
     vendedor_avaliacao_media: loja?.avaliacao_media ?? 0,
     vendedor_total_vendas: loja?.total_vendas ?? 0,
     vendedor_descricao: loja?.descricao_loja ?? null,
-    vendedor_telefone: loja?.whatsapp || dono?.numero_telefone || null,
-    vendedor_latitude: isEmpresa ? (end?.latitude ?? null) : null,
-    vendedor_longitude: isEmpresa ? (end?.longitude ?? null) : null,
-    vendedor_provincia: isEmpresa ? (end?.provincia ?? null) : null,
-    vendedor_municipio: isEmpresa ? (end?.municipio ?? null) : null,
+    vendedor_telefone: primaryBranch?.whatsapp || primaryBranch?.telefone || loja?.whatsapp || dono?.numero_telefone || null,
+    vendedor_latitude: lat,
+    vendedor_longitude: lon,
+    vendedor_provincia: prov,
+    vendedor_municipio: mun,
     vendedor_desde: dono?.criado_em ?? null,
-    localizacao: isEmpresa
-      ? end
-        ? [end.municipio, end.provincia].filter(Boolean).join(', ')
-        : null
-      : 'Vendedor individual · Entrega combinada',
+    localizacao: locResumo,
+    lojas_disponiveis: branchRes ? branchRes.branches : [],
+    lojas_em_stock_count: branchRes ? branchRes.inStockBranches.length : 0,
+    loja_principal_id: primaryBranch?.loja_id ?? null,
   };
 }
 
 function serializeServico(s: (typeof store.servicos)[number]) {
   const loja = store.perfisVendedor.find((v) => v.id === s.vendedor_id);
   const dono = donoByLoja(s.vendedor_id);
+  const funcionarios =
+    loja?.tipo_vendedor === 'empresa' && Array.isArray(s.funcionarios_ids)
+      ? store.funcionariosEmpresa.filter(
+          (f) => f.empresa_id === loja.id && f.ativo && s.funcionarios_ids!.includes(f.id)
+        )
+      : [];
   return {
     ...s,
     vendedor_nome: loja?.nome_loja ?? null,
-    vendedor_telefone: dono?.numero_telefone ?? null,
+    vendedor_tipo: loja?.tipo_vendedor ?? 'individual',
+    vendedor_telefone: loja?.whatsapp || dono?.numero_telefone || null,
     vendedor_desde: dono?.criado_em ?? null,
+    funcionarios_atribuidos: funcionarios.map((f) => ({
+      id: f.id,
+      nome: f.nome,
+      cargo: f.cargo,
+      especialidade: f.especialidade ?? null,
+    })),
   };
 }
 
@@ -649,8 +835,9 @@ const registerCompradorHandler = async (req: Request, res: Response) => {
 
 app.post('/api/v1/auth/registar', registerCompradorHandler);
 app.post('/api/v1/auth/registar-comprador', registerCompradorHandler);
+app.post('/api/v1/auth/registar-cliente', registerCompradorHandler);
 
-app.post('/api/v1/auth/registar-vendedor', async (req, res) => {
+const registerVendedorHandler = async (req: Request, res: Response) => {
   const d = req.body || {};
   if (!d.nome_completo || !d.nome_utilizador || !d.email || !d.numero_telefone || !d.senha) {
     return res.status(422).json({ detail: 'Campos obrigatórios em falta' });
@@ -787,24 +974,30 @@ app.post('/api/v1/auth/registar-vendedor', async (req, res) => {
     store.perfisVendedor.push(perfil);
 
     const tokenPayload = { sub: String(user.id), tipo: user.tipo_utilizador };
+    const serialized = serializeUser(user);
     return res.status(201).json({
-      mensagem: 'Registo efectuado com sucesso! A redirecionar para o painel do vendedor.',
+      mensagem: 'Registo efectuado com sucesso! A redirecionar para o painel de Anunciante.',
       utilizador_id: user.id,
       tipo_utilizador: 'vendedor',
+      papel_conta: 'anunciante',
       tipo_vendedor: 'individual',
       tipo_loja: tipoLojaNorm,
       numero_telefone: telNorm,
       nome_loja: nomeLoja,
       email_enviado: false,
+      user: serialized,
       access_token: createToken(tokenPayload, '24h'),
       refresh_token: createToken(tokenPayload, '7d'),
       token_type: 'bearer',
     });
   } catch (err) {
     console.error('Erro ao registar vendedor:', err);
-    return res.status(500).json({ detail: 'Erro ao guardar conta de vendedor na base de dados.' });
+    return res.status(500).json({ detail: 'Erro ao guardar conta de anunciante na base de dados.' });
   }
-});
+};
+
+app.post('/api/v1/auth/registar-vendedor', registerVendedorHandler);
+app.post('/api/v1/auth/registar-anunciante', registerVendedorHandler);
 
 app.post('/api/v1/auth/registar-empresa', async (req, res) => {
   const d = req.body || {};
@@ -1332,21 +1525,52 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
       if (!isListingOwnerActive(loja, dono)) continue;
       const end = dono ? store.enderecos.find((e) => e.utilizador_id === dono.id) : undefined;
       const cat = store.categorias.find((c) => c.id === p.categoria_id);
+
+      const companyStores =
+        tipoVendedor === 'empresa'
+          ? store.lojasEmpresa.filter((l) => l.empresa_id === loja!.id && l.ativo)
+          : [];
+      const branchRes =
+        tipoVendedor === 'empresa' && companyStores.length > 0
+          ? resolveProductStoreBranches(p, companyStores, lat, lon)
+          : null;
+
+      // Escolher a filial em stock mais próxima (dentro do raio ativo quando aplicável)
+      let chosenBranch = branchRes?.primaryBranch || null;
+      if (branchRes && branchRes.inStockBranches.length > 0 && raioMeters !== null && lat !== null && lon !== null) {
+        const insideBranch = branchRes.inStockBranches.find(
+          (b) => b.distancia_metros !== null && b.distancia_metros <= raioMeters
+        );
+        if (insideBranch) chosenBranch = insideBranch;
+      }
+
+      const branchGeoTokens = companyStores.flatMap((b) => [b.nome, b.municipio, b.provincia, b.bairro]);
       const textoBusca = [
         p.nome,
         p.descricao,
         cat?.nome,
         loja?.nome_loja,
-        tipoVendedor === 'empresa' ? end?.municipio : null,
-        tipoVendedor === 'empresa' ? end?.provincia : null,
-        tipoVendedor === 'empresa' ? end?.bairro : null,
+        tipoVendedor === 'empresa' ? loja?.municipio || end?.municipio : null,
+        tipoVendedor === 'empresa' ? loja?.provincia || end?.provincia : null,
+        tipoVendedor === 'empresa' ? loja?.bairro || end?.bairro : null,
+        ...branchGeoTokens,
       ]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
       if (q && !textoBusca.includes(q)) continue;
-      if (minPreco !== null && !Number.isNaN(minPreco) && p.preco < minPreco) continue;
-      if (maxPreco !== null && !Number.isNaN(maxPreco) && p.preco > maxPreco) continue;
+
+      const effectivePrice = chosenBranch ? chosenBranch.preco : p.preco;
+      if (minPreco !== null && !Number.isNaN(minPreco) && effectivePrice < minPreco) continue;
+      if (maxPreco !== null && !Number.isNaN(maxPreco) && effectivePrice > maxPreco) continue;
+      if (branchRes && branchRes.isMultiStore && branchRes.totalStock <= 0) continue;
+
+      const itemLat = chosenBranch?.latitude ?? loja?.latitude ?? end?.latitude ?? null;
+      const itemLon = chosenBranch?.longitude ?? loja?.longitude ?? end?.longitude ?? null;
+      const itemProv = chosenBranch?.provincia ?? loja?.provincia ?? end?.provincia ?? null;
+      const itemMun = chosenBranch?.municipio ?? loja?.municipio ?? end?.municipio ?? null;
+      const itemBairro = chosenBranch?.bairro ?? loja?.bairro ?? end?.bairro ?? null;
+      const itemEndereco = chosenBranch?.endereco ?? loja?.endereco_completo ?? end?.endereco_completo ?? null;
 
       const geo = evaluateOfferGeoAndPrivacy({
         tipo: 'produto',
@@ -1356,12 +1580,12 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         buyerProvincia,
         buyerMunicipio,
         searchRadiusMeters: raioMeters,
-        itemLat: end?.latitude ?? null,
-        itemLon: end?.longitude ?? null,
-        itemProvincia: end?.provincia ?? null,
-        itemMunicipio: end?.municipio ?? null,
-        itemBairro: end?.bairro ?? null,
-        itemEndereco: end?.endereco_completo ?? null,
+        itemLat,
+        itemLon,
+        itemProvincia: itemProv,
+        itemMunicipio: itemMun,
+        itemBairro,
+        itemEndereco,
       });
 
       if (!geo.included) continue;
@@ -1371,10 +1595,10 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         tipo: 'produto',
         nome: p.nome,
         descricao: p.descricao ?? null,
-        preco: p.preco,
+        preco: effectivePrice,
         avaliacao_media: p.avaliacao_media,
         vendedor_id: p.vendedor_id,
-        vendedor_nome: loja?.nome_loja ?? null,
+        vendedor_nome: chosenBranch ? `${loja?.nome_loja} · ${chosenBranch.nome_loja}` : (loja?.nome_loja ?? null),
         tipo_vendedor: tipoVendedor,
         vendedor_municipio: geo.publicMunicipio,
         vendedor_provincia: geo.publicProvincia,
@@ -1387,7 +1611,10 @@ function pesquisarVitrineHandler(req: Request, res: Response) {
         latitude: geo.publicLatitude,
         longitude: geo.publicLongitude,
         endereco_completo: geo.publicEndereco,
-        localizacao_resumo: geo.localizacaoResumo,
+        localizacao_resumo:
+          tipoVendedor === 'empresa' && branchRes && branchRes.inStockBranches.length > 1
+            ? `${chosenBranch?.nome_loja || geo.localizacaoResumo} (+${branchRes.inStockBranches.length - 1} lojas)`
+            : geo.localizacaoResumo,
         distancia_km: geo.distanciaKm,
         distancia_m: geo.distanciaMetros,
       });
@@ -1591,13 +1818,17 @@ app.get('/api/v1/produtos', (req, res) => {
   else if (ordenar === 'avaliacao') list.sort((a, b) => b.avaliacao_media - a.avaliacao_media);
   else list.sort((a, b) => b.criado_em.localeCompare(a.criado_em));
 
-  res.json(list.slice(skip, skip + limit).map(serializeProduto));
+  res.json(list.slice(skip, skip + limit).map((p) => serializeProduto(p)));
 });
 
 app.get('/api/v1/produtos/:id', (req, res) => {
   const p = store.produtos.find((item) => item.id === Number(req.params.id) && item.ativo);
   if (!p) return res.status(404).json({ detail: 'Produto não encontrado' });
-  return res.json(serializeProduto(p));
+  const latRaw = req.query.lat !== undefined && req.query.lat !== '' ? Number(req.query.lat) : null;
+  const lonRaw = req.query.lon !== undefined && req.query.lon !== '' ? Number(req.query.lon) : null;
+  const buyerLat = latRaw !== null && Number.isFinite(latRaw) ? latRaw : null;
+  const buyerLon = lonRaw !== null && Number.isFinite(lonRaw) ? lonRaw : null;
+  return res.json(serializeProduto(p, buyerLat, buyerLon));
 });
 
 app.post('/api/v1/produtos/:id/contacto', async (req, res) => {
@@ -1647,13 +1878,46 @@ app.post('/api/v1/produtos/:id/contacto', async (req, res) => {
   });
 });
 
+function resolveCatalogWriteProfile(
+  req: AuthRequest,
+  requestedEmpresaId?: number | null
+):
+  | { ok: true; perfil: PerfilVendedor; isCompany: boolean }
+  | { ok: false; status: number; detail: string } {
+  if (requestedEmpresaId && Number.isFinite(Number(requestedEmpresaId))) {
+    const ctx = resolveCompanyContext(req.user!.id, Number(requestedEmpresaId), 'manage_catalog');
+    if (!ctx.ok) return ctx;
+    return { ok: true, perfil: ctx.empresa, isCompany: true };
+  }
+  const indiv = getIndividualProfile(req.user!.id);
+  if (indiv) return { ok: true, perfil: indiv, isCompany: false };
+  const companies = getUserCompanyAccessList(req.user!.id);
+  if (companies.length > 0 && req.body?.contexto !== 'individual') {
+    const ctx = resolveCompanyContext(req.user!.id, companies[0].empresa.id, 'manage_catalog');
+    if (!ctx.ok) return ctx;
+    return { ok: true, perfil: ctx.empresa, isCompany: true };
+  }
+  return { ok: false, status: 403, detail: 'Precisa de ter uma conta de anunciante ativa para publicar anúncios.' };
+}
+
 app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Precisa de ter uma loja para adicionar produtos' });
   const d = req.body || {};
+  const resolved = resolveCatalogWriteProfile(req, d.empresa_id ? Number(d.empresa_id) : null);
+  if (!resolved.ok) return res.status(resolved.status).json({ detail: resolved.detail });
+  const loja = resolved.perfil;
+
   if (!d.nome || !(Number(d.preco) > 0)) {
     return res.status(422).json({ detail: 'Nome e preço positivo são obrigatórios' });
   }
+
+  let lojasStock = null;
+  let totalStock = d.stock !== undefined ? Math.max(0, Math.round(Number(d.stock))) : 0;
+  if (loja.tipo_vendedor === 'empresa' && Array.isArray(d.lojas_stock)) {
+    const validIds = store.lojasEmpresa.filter((l) => l.empresa_id === loja.id && l.ativo).map((l) => l.id);
+    lojasStock = normalizeProductStoreStocks(d.lojas_stock, validIds, Number(d.preco));
+    totalStock = computeTotalProductStock(lojasStock, totalStock);
+  }
+
   try {
     const produto = await dbCreateProduto(
       {
@@ -1663,7 +1927,7 @@ app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
         descricao: d.descricao ?? null,
         preco: Number(d.preco),
         preco_promocional: d.preco_promocional ? Number(d.preco_promocional) : null,
-        stock: d.stock !== undefined ? Number(d.stock) : 0,
+        stock: totalStock,
         sku: d.sku ?? null,
         ativo: true,
         destaque: false,
@@ -1673,6 +1937,7 @@ app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
         imagens: d.imagem
           ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 }]
           : [],
+        lojas_stock: lojasStock,
       },
       store.genId('produto')
     );
@@ -1685,20 +1950,62 @@ app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
 });
 
 app.put('/api/v1/produtos/:id', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
-  const produto = store.produtos.find(
-    (p) => p.id === Number(req.params.id) && p.vendedor_id === loja.id && p.ativo
-  );
-  if (!produto) return res.status(404).json({ detail: 'Produto não encontrado ou sem permissão' });
+  const produto = store.produtos.find((p) => p.id === Number(req.params.id) && p.ativo);
+  if (!produto) return res.status(404).json({ detail: 'Produto não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === produto.vendedor_id);
+  if (!loja) return res.status(404).json({ detail: 'Loja associada não encontrada' });
+
+  let canFullEdit = loja.utilizador_id === req.user!.id;
+  let companyMember: EmpresaMembro | null = null;
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'view_company');
+    if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+    companyMember = ctx.member;
+    canFullEdit = canPerformCompanyAction(ctx.member, 'manage_catalog');
+  }
 
   const d = req.body || {};
+  if (!canFullEdit && loja.tipo_vendedor === 'empresa' && companyMember) {
+    if (!Array.isArray(d.lojas_stock)) {
+      return res.status(403).json({ detail: 'Apenas pode atualizar o stock das suas lojas atribuídas.' });
+    }
+    const existing = Array.isArray(produto.lojas_stock) ? [...produto.lojas_stock] : [];
+    const allowedIds = companyMember.lojas_ids || [];
+    for (const item of d.lojas_stock) {
+      const lid = Number(item?.loja_id);
+      if (!canPerformCompanyAction(companyMember, 'manage_store_stock', lid)) {
+        return res.status(403).json({ detail: 'Sem permissão para alterar o stock de uma das lojas indicadas.' });
+      }
+      if (!allowedIds.includes(lid)) continue;
+      const idx = existing.findIndex((x) => x.loja_id === lid);
+      const updated = {
+        loja_id: lid,
+        disponivel: item.disponivel !== false,
+        stock: Math.max(0, Math.round(Number(item.stock || 0))),
+        preco_loja: item.preco_loja ? Number(item.preco_loja) : null,
+      };
+      if (idx >= 0) existing[idx] = updated;
+      else existing.push(updated);
+    }
+    produto.lojas_stock = existing;
+    produto.stock = computeTotalProductStock(existing, produto.stock);
+    await dbUpdateProduto(produto.id, { lojas_stock: produto.lojas_stock, stock: produto.stock });
+    return res.json(serializeProduto(produto));
+  }
+
+  if (!canFullEdit) return res.status(403).json({ detail: 'Sem permissão para editar este produto' });
+
   if (d.nome !== undefined) produto.nome = d.nome;
   if (d.descricao !== undefined) produto.descricao = d.descricao;
   if (d.preco !== undefined) produto.preco = Number(d.preco);
   if (d.preco_promocional !== undefined) produto.preco_promocional = d.preco_promocional ? Number(d.preco_promocional) : null;
   if (d.stock !== undefined) produto.stock = Number(d.stock);
   if (d.categoria_id !== undefined) produto.categoria_id = d.categoria_id ? Number(d.categoria_id) : null;
+  if (loja.tipo_vendedor === 'empresa' && Array.isArray(d.lojas_stock)) {
+    const validIds = store.lojasEmpresa.filter((l) => l.empresa_id === loja.id && l.ativo).map((l) => l.id);
+    produto.lojas_stock = normalizeProductStoreStocks(d.lojas_stock, validIds, produto.preco);
+    produto.stock = computeTotalProductStock(produto.lojas_stock, produto.stock);
+  }
   if (d.imagem) {
     produto.imagens = [
       { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 },
@@ -1712,15 +2019,22 @@ app.put('/api/v1/produtos/:id', authMiddleware, async (req: AuthRequest, res) =>
     stock: produto.stock,
     categoria_id: produto.categoria_id,
     imagens: produto.imagens,
+    lojas_stock: produto.lojas_stock ?? null,
   });
   return res.json(serializeProduto(produto));
 });
 
 app.delete('/api/v1/produtos/:id', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
-  const produto = store.produtos.find((p) => p.id === Number(req.params.id) && p.vendedor_id === loja.id);
-  if (!produto) return res.status(404).json({ detail: 'Produto não encontrado ou sem permissão' });
+  const produto = store.produtos.find((p) => p.id === Number(req.params.id));
+  if (!produto) return res.status(404).json({ detail: 'Produto não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === produto.vendedor_id);
+  if (!loja) return res.status(404).json({ detail: 'Loja não encontrada' });
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'manage_catalog');
+    if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  } else if (loja.utilizador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Sem permissão para apagar este produto' });
+  }
   produto.ativo = false;
   await dbUpdateProduto(produto.id, { ativo: false });
   return res.status(204).send();
@@ -1762,12 +2076,14 @@ app.get('/api/v1/servicos/:id', (req, res) => {
 });
 
 app.post('/api/v1/servicos', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Precisa de ter uma loja/perfil para adicionar serviços' });
-  if (loja.tipo_loja === 'produtos') {
-    return res.status(403).json({ detail: 'O seu perfil está configurado apenas para produtos.' });
-  }
   const d = req.body || {};
+  const resolved = resolveCatalogWriteProfile(req, d.empresa_id ? Number(d.empresa_id) : null);
+  if (!resolved.ok) return res.status(resolved.status).json({ detail: resolved.detail });
+  const loja = resolved.perfil;
+
+  if (loja.tipo_loja === 'produtos') {
+    return res.status(403).json({ detail: 'O perfil está configurado apenas para produtos.' });
+  }
   if (!d.nome || !(Number(d.preco_base) > 0)) {
     return res.status(422).json({ detail: 'Nome e preço base positivo são obrigatórios' });
   }
@@ -1779,6 +2095,14 @@ app.post('/api/v1/servicos', authMiddleware, async (req: AuthRequest, res) => {
           municipio: l.municipio ? String(l.municipio).trim() : null,
         }))
     : null;
+
+  const validFuncs = loja.tipo_vendedor === 'empresa'
+    ? new Set(store.funcionariosEmpresa.filter((f) => f.empresa_id === loja.id && f.ativo).map((f) => f.id))
+    : new Set<number>();
+  const funcionariosIds = Array.isArray(d.funcionarios_ids)
+    ? d.funcionarios_ids.map(Number).filter((fid: number) => validFuncs.has(fid))
+    : null;
+
   try {
     const servico = await dbCreateServico(
       {
@@ -1800,6 +2124,7 @@ app.post('/api/v1/servicos', authMiddleware, async (req: AuthRequest, res) => {
         imagens: d.imagem
           ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `servicos/${loja.id}`, 'capa'), principal: true }]
           : [],
+        funcionarios_ids: funcionariosIds && funcionariosIds.length > 0 ? funcionariosIds : null,
       },
       store.genId('servico')
     );
@@ -1812,12 +2137,17 @@ app.post('/api/v1/servicos', authMiddleware, async (req: AuthRequest, res) => {
 });
 
 app.put('/api/v1/servicos/:id', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
-  const servico = store.servicos.find(
-    (s) => s.id === Number(req.params.id) && s.vendedor_id === loja.id && s.ativo
-  );
-  if (!servico) return res.status(404).json({ detail: 'Serviço não encontrado ou sem permissão' });
+  const servico = store.servicos.find((s) => s.id === Number(req.params.id) && s.ativo);
+  if (!servico) return res.status(404).json({ detail: 'Serviço não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === servico.vendedor_id);
+  if (!loja) return res.status(404).json({ detail: 'Perfil associado não encontrado' });
+
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'manage_catalog');
+    if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  } else if (loja.utilizador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Sem permissão para editar este serviço' });
+  }
 
   const d = req.body || {};
   if (d.nome !== undefined) servico.nome = d.nome;
@@ -1833,6 +2163,14 @@ app.put('/api/v1/servicos/:id', authMiddleware, async (req: AuthRequest, res) =>
   if (d.disponivel_online !== undefined) servico.disponivel_online = Boolean(d.disponivel_online);
   if (d.disponivel_presencial !== undefined) servico.disponivel_presencial = Boolean(d.disponivel_presencial);
   if (d.categoria_id !== undefined) servico.categoria_id = d.categoria_id ? Number(d.categoria_id) : null;
+  if (loja.tipo_vendedor === 'empresa' && d.funcionarios_ids !== undefined) {
+    const validFuncs = new Set(
+      store.funcionariosEmpresa.filter((f) => f.empresa_id === loja.id && f.ativo).map((f) => f.id)
+    );
+    servico.funcionarios_ids = Array.isArray(d.funcionarios_ids)
+      ? d.funcionarios_ids.map(Number).filter((fid: number) => validFuncs.has(fid))
+      : null;
+  }
   if (d.imagem) {
     servico.imagens = [
       { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `servicos/${loja.id}`, 'capa'), principal: true },
@@ -1849,15 +2187,22 @@ app.put('/api/v1/servicos/:id', authMiddleware, async (req: AuthRequest, res) =>
     disponivel_presencial: servico.disponivel_presencial,
     categoria_id: servico.categoria_id,
     imagens: servico.imagens,
+    funcionarios_ids: servico.funcionarios_ids ?? null,
   });
   return res.json(serializeServico(servico));
 });
 
 app.delete('/api/v1/servicos/:id', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
-  const servico = store.servicos.find((s) => s.id === Number(req.params.id) && s.vendedor_id === loja.id);
-  if (!servico) return res.status(404).json({ detail: 'Serviço não encontrado ou sem permissão' });
+  const servico = store.servicos.find((s) => s.id === Number(req.params.id));
+  if (!servico) return res.status(404).json({ detail: 'Serviço não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === servico.vendedor_id);
+  if (!loja) return res.status(404).json({ detail: 'Perfil associado não encontrado' });
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'manage_catalog');
+    if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  } else if (loja.utilizador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Sem permissão para apagar este serviço' });
+  }
   servico.ativo = false;
   await dbUpdateServico(servico.id, { ativo: false });
   return res.status(204).send();
@@ -2043,25 +2388,49 @@ app.post('/api/v1/vendedor/registar-loja', authMiddleware, async (req: AuthReque
   }
 });
 
-app.get('/api/v1/vendedor/minha-loja', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+async function ensureOrGetIndividualProfile(user: Utilizador): Promise<PerfilVendedor | null> {
+  const existing = getIndividualProfile(user.id);
+  if (existing) return existing;
+  if (user.tipo_utilizador !== 'vendedor') return null;
+  const perfil = await dbCreatePerfilVendedor(
+    {
+      utilizador_id: user.id,
+      nome_loja: user.nome_completo || user.nome_utilizador,
+      descricao_loja: 'Conta individual de Anunciante na ByClick.',
+      tipo_vendedor: 'individual',
+      tipo_loja: 'ambos',
+      whatsapp: user.numero_telefone || null,
+      verificado: false,
+      ativo: true,
+      avaliacao_media: 0,
+      total_vendas: 0,
+      criado_em: new Date().toISOString(),
+    },
+    store.genId('vendedor')
+  );
+  store.perfisVendedor.push(perfil);
+  return perfil;
+}
+
+app.get('/api/v1/vendedor/minha-loja', authMiddleware, async (req: AuthRequest, res) => {
+  const loja = await ensureOrGetIndividualProfile(req.user!);
+  if (!loja) return res.status(404).json({ detail: 'Sem conta de anunciante registada' });
   return res.json(loja);
 });
 
 app.get('/api/v1/vendedor/meus-produtos', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const loja = getIndividualProfile(req.user!.id);
+  if (!loja) return res.json([]);
   const list = store.produtos
     .filter((p) => p.vendedor_id === loja.id && p.ativo)
     .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
-    .map(serializeProduto);
+    .map((p) => serializeProduto(p));
   return res.json(list);
 });
 
 app.get('/api/v1/vendedor/meus-servicos', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const loja = getIndividualProfile(req.user!.id);
+  if (!loja) return res.json([]);
   const list = store.servicos
     .filter((s) => s.vendedor_id === loja.id && s.ativo)
     .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
@@ -2069,23 +2438,32 @@ app.get('/api/v1/vendedor/meus-servicos', authMiddleware, (req: AuthRequest, res
   return res.json(list);
 });
 
-app.get('/api/v1/vendedor/minhas-estatisticas/dashboard', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+app.get('/api/v1/vendedor/meus-imoveis', authMiddleware, (req: AuthRequest, res) => {
+  const loja = getIndividualProfile(req.user!.id);
+  if (!loja) return res.json([]);
+  const list = store.imoveis
+    .filter((i) => i.vendedor_id === loja.id && i.ativo)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.json(list);
+});
+
+app.get('/api/v1/vendedor/minhas-estatisticas/dashboard', authMiddleware, async (req: AuthRequest, res) => {
+  const loja = await ensureOrGetIndividualProfile(req.user!);
+  if (!loja) return res.status(404).json({ detail: 'Sem conta de anunciante registada' });
   return res.json(buildDashboardStats(loja.id, loja.avaliacao_media));
 });
 
 app.get('/api/v1/vendedor/meus-pedidos/recentes', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const loja = getIndividualProfile(req.user!.id);
+  if (!loja) return res.json([]);
   const limit = Number(req.query.limit || 10);
   const status = req.query.status as string | undefined;
   return res.json(getVendedorOrders(loja.id, limit, status));
 });
 
 app.put('/api/v1/vendedor/meus-dados', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const loja = await ensureOrGetIndividualProfile(req.user!);
+  if (!loja) return res.status(404).json({ detail: 'Sem conta de anunciante registada' });
   const d = req.body || {};
   if (d.nome_loja) loja.nome_loja = d.nome_loja;
   if (d.descricao_loja !== undefined) loja.descricao_loja = d.descricao_loja;
@@ -2114,14 +2492,14 @@ app.put('/api/v1/vendedor/meu-perfil', authMiddleware, async (req: AuthRequest, 
 });
 
 app.post('/api/v1/vendedor/inscricao', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
-  if (loja.verificado) return res.status(400).json({ detail: 'Loja já verificada' });
+  const loja = await ensureOrGetIndividualProfile(req.user!);
+  if (!loja) return res.status(404).json({ detail: 'Sem conta de anunciante registada' });
+  if (loja.verificado) return res.status(400).json({ detail: 'Conta já verificada' });
   const notif = await dbCreateNotificacao(
     {
       utilizador_id: req.user!.id,
-      titulo: 'Pedido de Inscrição Recebido',
-      mensagem: 'Recebemos o seu pedido de verificação da loja. A nossa equipa analisará em breve.',
+      titulo: 'Pedido de Verificação Recebido',
+      mensagem: 'Recebemos o seu pedido de verificação de anunciante. A nossa equipa analisará em breve.',
       lida: false,
       tipo: 'sistema',
       criado_em: new Date().toISOString(),
@@ -2129,12 +2507,12 @@ app.post('/api/v1/vendedor/inscricao', authMiddleware, async (req: AuthRequest, 
     store.genId('notificacao')
   );
   store.notificacoes.push(notif);
-  return res.json({ success: true, message: 'Pedido de inscrição enviado com sucesso.' });
+  return res.json({ success: true, message: 'Pedido de verificação enviado com sucesso.' });
 });
 
 app.post('/api/v1/vendedor/promocao', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(404).json({ detail: 'Sem loja registada' });
+  const loja = await ensureOrGetIndividualProfile(req.user!);
+  if (!loja) return res.status(404).json({ detail: 'Sem conta de anunciante registada' });
   const existing = store.pedidosPromocao.find(
     (pp) => pp.vendedor_id === loja.id && (pp.status === 'pendente' || pp.status === 'aprovado')
   );
@@ -2158,7 +2536,7 @@ app.post('/api/v1/vendedor/promocao', authMiddleware, async (req: AuthRequest, r
 });
 
 app.get('/api/v1/vendedor/promocao/status', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
+  const loja = getIndividualProfile(req.user!.id);
   if (!loja) return res.json({ pode_solicitar: false });
   const pedido = store.pedidosPromocao.find(
     (pp) => pp.vendedor_id === loja.id && (pp.status === 'pendente' || pp.status === 'aprovado')
@@ -2179,21 +2557,379 @@ app.get('/api/v1/vendedor/:nomeLoja', (req, res) => {
   return res.json(loja);
 });
 
-// Empresa endpoints
-app.get('/api/v1/empresa/minha-empresa', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja || loja.tipo_vendedor !== 'empresa') {
-    return res.status(403).json({ detail: 'Não é uma empresa' });
+// ─────────────────────────── EMPRESAS, LOJAS, FUNCIONÁRIOS & RBAC ───────────────────────────
+
+app.get('/api/v1/empresas/minhas', authMiddleware, (req: AuthRequest, res) => {
+  const list = getUserCompanyAccessList(req.user!.id).map(({ empresa, member }) =>
+    buildEmpresaPayload(empresa, member)
+  );
+  return res.json(list);
+});
+
+app.post('/api/v1/empresas', authMiddleware, async (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const nomeEmpresa = String(d.nome_empresa || d.nome_loja || '').trim();
+  if (!nomeEmpresa) {
+    return res.status(422).json({ detail: 'O nome da empresa é obrigatório.' });
   }
+  if (store.perfisVendedor.some((v) => v.nome_loja.toLowerCase() === nomeEmpresa.toLowerCase())) {
+    return res.status(400).json({ detail: 'Já existe uma empresa ou loja registada com este nome.' });
+  }
+
+  let whatsappNorm: string | null = null;
+  if (d.whatsapp) {
+    try {
+      whatsappNorm = normalizarTelefoneAngola(d.whatsapp);
+    } catch {
+      return res.status(422).json({ detail: 'Número de WhatsApp comercial inválido.' });
+    }
+  }
+  let telComercialNorm: string | null = null;
+  if (d.telefone_comercial || d.telefone) {
+    try {
+      telComercialNorm = normalizarTelefoneAngola(d.telefone_comercial || d.telefone);
+    } catch {
+      return res.status(422).json({ detail: 'Número de telefone comercial inválido.' });
+    }
+  }
+
+  const tipoLojaRaw = String(d.tipo_loja || 'ambos').toLowerCase();
+  const tipoLojaNorm =
+    tipoLojaRaw === 'produtos' || tipoLojaRaw === 'servicos' || tipoLojaRaw === 'imobiliaria'
+      ? tipoLojaRaw
+      : 'ambos';
+
+  const now = new Date().toISOString();
+  try {
+    // Garantir que o utilizador atua como anunciante e mantém a sua conta pessoal individual
+    if (req.user!.tipo_utilizador !== 'vendedor' && req.user!.tipo_utilizador !== 'admin') {
+      req.user!.tipo_utilizador = 'vendedor';
+      await dbUpdateUtilizador(req.user!.id, { tipo_utilizador: 'vendedor' });
+    }
+    await ensureOrGetIndividualProfile(req.user!);
+
+    const logoUrl = d.logo_loja ? saveBase64Image(d.logo_loja, `empresa/${req.user!.id}`, 'logo') : null;
+    const certidaoUrl = d.certidao_comercial
+      ? saveBase64Pdf(d.certidao_comercial, `empresa/${req.user!.id}`, 'certidao')
+      : null;
+
+    const latVal = d.latitude !== undefined && d.latitude !== null && d.latitude !== '' ? Number(d.latitude) : null;
+    const lonVal = d.longitude !== undefined && d.longitude !== null && d.longitude !== '' ? Number(d.longitude) : null;
+
+    const empresa = await dbCreatePerfilVendedor(
+      {
+        utilizador_id: req.user!.id,
+        nome_loja: nomeEmpresa,
+        descricao_loja: d.descricao_loja || d.descricao || null,
+        logo_loja_url: logoUrl,
+        tipo_vendedor: 'empresa',
+        tipo_loja: tipoLojaNorm as any,
+        whatsapp: whatsappNorm || telComercialNorm || req.user!.numero_telefone,
+        telefone_comercial: telComercialNorm || req.user!.numero_telefone,
+        email_comercial: d.email_comercial ? String(d.email_comercial).trim().toLowerCase() : req.user!.email,
+        nif: d.nif ? String(d.nif).trim() : null,
+        provincia: d.provincia || 'Luanda',
+        municipio: d.municipio || 'Luanda',
+        bairro: d.bairro || null,
+        endereco_completo: d.endereco_completo || null,
+        latitude: Number.isFinite(latVal as number) ? latVal : null,
+        longitude: Number.isFinite(lonVal as number) ? lonVal : null,
+        certidao_comercial_url: certidaoUrl,
+        aceitou_termos: true,
+        verificado: false,
+        ativo: true,
+        avaliacao_media: 0,
+        total_vendas: 0,
+        iban: d.iban || null,
+        criado_em: now,
+      },
+      store.genId('vendedor')
+    );
+    store.perfisVendedor.push(empresa);
+
+    // Criar loja sede automática com os dados de localização da empresa
+    const lojaSede = await dbCreateLojaEmpresa(
+      {
+        empresa_id: empresa.id,
+        nome: d.nome_loja_sede ? String(d.nome_loja_sede).trim() : `${nomeEmpresa} · Sede`,
+        provincia: empresa.provincia || 'Luanda',
+        municipio: empresa.municipio || 'Luanda',
+        bairro: empresa.bairro || null,
+        endereco_completo: empresa.endereco_completo || null,
+        latitude: empresa.latitude ?? null,
+        longitude: empresa.longitude ?? null,
+        telefone: empresa.telefone_comercial || req.user!.numero_telefone,
+        whatsapp: empresa.whatsapp || req.user!.numero_telefone,
+        horario_funcionamento: d.horario_funcionamento || 'Seg-Sáb 08:00 - 18:00',
+        imagem_url: logoUrl,
+        ativo: true,
+        principal: true,
+        criado_em: now,
+      },
+      store.genId('lojaEmpresa')
+    );
+    store.lojasEmpresa.push(lojaSede);
+
+    // Registar criador como administrador da empresa
+    const member = await dbCreateEmpresaMembro(
+      {
+        empresa_id: empresa.id,
+        utilizador_id: req.user!.id,
+        papel: 'administrador',
+        lojas_ids: [],
+        ativo: true,
+        criado_em: now,
+      },
+      store.genId('empresaMembro')
+    );
+    store.empresaMembros.push(member);
+
+    return res.status(201).json({
+      mensagem: 'Empresa criada com sucesso! Já pode gerir as lojas e o catálogo comercial.',
+      empresa: buildEmpresaPayload(empresa, member),
+      user: serializeUser(req.user!),
+    });
+  } catch (err) {
+    console.error('Erro ao criar empresa:', err);
+    return res.status(500).json({ detail: 'Erro ao criar empresa na base de dados.' });
+  }
+});
+
+app.get('/api/v1/empresas/:empresaId/lojas', authMiddleware, (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const lojas = store.lojasEmpresa.filter((l) => l.empresa_id === ctx.empresa.id);
+  return res.json(lojas);
+});
+
+app.post('/api/v1/empresas/:empresaId/lojas', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_stores');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const d = req.body || {};
+  const nome = String(d.nome || '').trim();
+  if (!nome) return res.status(422).json({ detail: 'O nome da loja é obrigatório.' });
+  const latVal = d.latitude !== undefined && d.latitude !== null && d.latitude !== '' ? Number(d.latitude) : null;
+  const lonVal = d.longitude !== undefined && d.longitude !== null && d.longitude !== '' ? Number(d.longitude) : null;
+  const loja = await dbCreateLojaEmpresa(
+    {
+      empresa_id: ctx.empresa.id,
+      nome,
+      provincia: d.provincia || ctx.empresa.provincia || 'Luanda',
+      municipio: d.municipio || ctx.empresa.municipio || 'Luanda',
+      bairro: d.bairro || null,
+      endereco_completo: d.endereco_completo || null,
+      latitude: Number.isFinite(latVal as number) ? latVal : null,
+      longitude: Number.isFinite(lonVal as number) ? lonVal : null,
+      telefone: d.telefone || ctx.empresa.telefone_comercial || null,
+      whatsapp: d.whatsapp || ctx.empresa.whatsapp || null,
+      horario_funcionamento: d.horario_funcionamento || 'Seg-Sáb 08:00 - 18:00',
+      imagem_url: d.imagem ? saveBase64Image(d.imagem, `empresa/${ctx.empresa.id}/lojas`, 'loja') : null,
+      ativo: d.ativo !== false,
+      principal: Boolean(d.principal) || store.lojasEmpresa.filter((l) => l.empresa_id === ctx.empresa.id).length === 0,
+      criado_em: new Date().toISOString(),
+    },
+    store.genId('lojaEmpresa')
+  );
+  store.lojasEmpresa.push(loja);
+  return res.status(201).json(loja);
+});
+
+app.put('/api/v1/empresas/:empresaId/lojas/:lojaId', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_stores');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const loja = store.lojasEmpresa.find(
+    (l) => l.id === Number(req.params.lojaId) && l.empresa_id === ctx.empresa.id
+  );
+  if (!loja) return res.status(404).json({ detail: 'Loja não encontrada.' });
+  const d = req.body || {};
+  if (d.nome !== undefined) loja.nome = String(d.nome).trim();
+  if (d.provincia !== undefined) loja.provincia = d.provincia;
+  if (d.municipio !== undefined) loja.municipio = d.municipio;
+  if (d.bairro !== undefined) loja.bairro = d.bairro;
+  if (d.endereco_completo !== undefined) loja.endereco_completo = d.endereco_completo;
+  if (d.latitude !== undefined) loja.latitude = d.latitude !== null && d.latitude !== '' ? Number(d.latitude) : null;
+  if (d.longitude !== undefined) loja.longitude = d.longitude !== null && d.longitude !== '' ? Number(d.longitude) : null;
+  if (d.telefone !== undefined) loja.telefone = d.telefone;
+  if (d.whatsapp !== undefined) loja.whatsapp = d.whatsapp;
+  if (d.horario_funcionamento !== undefined) loja.horario_funcionamento = d.horario_funcionamento;
+  if (d.ativo !== undefined) loja.ativo = Boolean(d.ativo);
+  if (d.imagem) {
+    loja.imagem_url = saveBase64Image(d.imagem, `empresa/${ctx.empresa.id}/lojas`, 'loja');
+  }
+  await dbUpdateLojaEmpresa(loja.id, {
+    nome: loja.nome,
+    provincia: loja.provincia,
+    municipio: loja.municipio,
+    bairro: loja.bairro,
+    endereco_completo: loja.endereco_completo,
+    latitude: loja.latitude,
+    longitude: loja.longitude,
+    telefone: loja.telefone,
+    whatsapp: loja.whatsapp,
+    horario_funcionamento: loja.horario_funcionamento,
+    imagem_url: loja.imagem_url,
+    ativo: loja.ativo,
+  });
   return res.json(loja);
 });
 
-app.put('/api/v1/empresa/meu-perfil', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja || loja.tipo_vendedor !== 'empresa') {
-    return res.status(403).json({ detail: 'Não é uma empresa' });
-  }
+app.delete('/api/v1/empresas/:empresaId/lojas/:lojaId', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_stores');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const idx = store.lojasEmpresa.findIndex(
+    (l) => l.id === Number(req.params.lojaId) && l.empresa_id === ctx.empresa.id
+  );
+  if (idx < 0) return res.status(404).json({ detail: 'Loja não encontrada.' });
+  const [removed] = store.lojasEmpresa.splice(idx, 1);
+  await dbDeleteLojaEmpresa(removed.id);
+  return res.status(204).send();
+});
+
+app.get('/api/v1/empresas/:empresaId/funcionarios', authMiddleware, (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  return res.json(store.funcionariosEmpresa.filter((f) => f.empresa_id === ctx.empresa.id && f.ativo));
+});
+
+app.post('/api/v1/empresas/:empresaId/funcionarios', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_employees');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
   const d = req.body || {};
+  const nome = String(d.nome || '').trim();
+  const cargo = String(d.cargo || '').trim();
+  if (!nome || !cargo) return res.status(422).json({ detail: 'Nome e cargo do funcionário são obrigatórios.' });
+  const func = await dbCreateFuncionarioEmpresa(
+    {
+      empresa_id: ctx.empresa.id,
+      nome,
+      cargo,
+      especialidade: d.especialidade ? String(d.especialidade).trim() : null,
+      telefone: d.telefone ? String(d.telefone).trim() : null,
+      email: d.email ? String(d.email).trim().toLowerCase() : null,
+      ativo: true,
+      criado_em: new Date().toISOString(),
+    },
+    store.genId('funcionarioEmpresa')
+  );
+  store.funcionariosEmpresa.push(func);
+  return res.status(201).json(func);
+});
+
+app.delete('/api/v1/empresas/:empresaId/funcionarios/:funcId', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_employees');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const idx = store.funcionariosEmpresa.findIndex(
+    (f) => f.id === Number(req.params.funcId) && f.empresa_id === ctx.empresa.id
+  );
+  if (idx < 0) return res.status(404).json({ detail: 'Funcionário não encontrado.' });
+  const [removed] = store.funcionariosEmpresa.splice(idx, 1);
+  await dbDeleteFuncionarioEmpresa(removed.id);
+  return res.status(204).send();
+});
+
+app.get('/api/v1/empresas/:empresaId/membros', authMiddleware, (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  return res.json(buildEmpresaPayload(ctx.empresa, ctx.member).membros);
+});
+
+app.post('/api/v1/empresas/:empresaId/membros', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_members');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const d = req.body || {};
+  const emailTarget = String(d.email || '').trim().toLowerCase();
+  if (!emailTarget) return res.status(422).json({ detail: 'Informe o e-mail do utilizador a associar.' });
+  const targetUser = store.utilizadores.find((u) => u.email.toLowerCase() === emailTarget);
+  if (!targetUser) {
+    return res.status(404).json({ detail: 'Nenhuma conta ByClick encontrada com este e-mail.' });
+  }
+  const existing = store.empresaMembros.find(
+    (m) => m.empresa_id === ctx.empresa.id && m.utilizador_id === targetUser.id
+  );
+  if (existing) {
+    return res.status(400).json({ detail: 'Este utilizador já faz parte da empresa.' });
+  }
+  const papel = normalizeCompanyRole(d.papel);
+  const validStoreIds = new Set(store.lojasEmpresa.filter((l) => l.empresa_id === ctx.empresa.id).map((l) => l.id));
+  const lojasIds = Array.isArray(d.lojas_ids)
+    ? d.lojas_ids.map(Number).filter((id: number) => validStoreIds.has(id))
+    : [];
+
+  const membro = await dbCreateEmpresaMembro(
+    {
+      empresa_id: ctx.empresa.id,
+      utilizador_id: targetUser.id,
+      papel,
+      lojas_ids: lojasIds,
+      ativo: true,
+      criado_em: new Date().toISOString(),
+    },
+    store.genId('empresaMembro')
+  );
+  store.empresaMembros.push(membro);
+
+  return res.status(201).json({
+    ...membro,
+    nome_completo: targetUser.nome_completo,
+    email: targetUser.email,
+    numero_telefone: targetUser.numero_telefone,
+    eh_proprietario: targetUser.id === ctx.empresa.utilizador_id,
+  });
+});
+
+app.patch('/api/v1/empresas/:empresaId/membros/:membroId', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_members');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const membro = store.empresaMembros.find(
+    (m) => m.id === Number(req.params.membroId) && m.empresa_id === ctx.empresa.id
+  );
+  if (!membro) return res.status(404).json({ detail: 'Membro não encontrado.' });
+  const d = req.body || {};
+  if (d.papel !== undefined) membro.papel = normalizeCompanyRole(d.papel);
+  if (Array.isArray(d.lojas_ids)) {
+    const validStoreIds = new Set(store.lojasEmpresa.filter((l) => l.empresa_id === ctx.empresa.id).map((l) => l.id));
+    membro.lojas_ids = d.lojas_ids.map(Number).filter((id: number) => validStoreIds.has(id));
+  }
+  if (d.ativo !== undefined && membro.utilizador_id !== ctx.empresa.utilizador_id) {
+    membro.ativo = Boolean(d.ativo);
+  }
+  await dbUpdateEmpresaMembro(membro.id, {
+    papel: membro.papel,
+    lojas_ids: membro.lojas_ids,
+    ativo: membro.ativo,
+  });
+  return res.json(membro);
+});
+
+app.delete('/api/v1/empresas/:empresaId/membros/:membroId', authMiddleware, async (req: AuthRequest, res) => {
+  const ctx = resolveCompanyContext(req.user!.id, Number(req.params.empresaId), 'manage_members');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const idx = store.empresaMembros.findIndex(
+    (m) => m.id === Number(req.params.membroId) && m.empresa_id === ctx.empresa.id
+  );
+  if (idx < 0) return res.status(404).json({ detail: 'Membro não encontrado.' });
+  if (store.empresaMembros[idx].utilizador_id === ctx.empresa.utilizador_id) {
+    return res.status(400).json({ detail: 'Não é possível remover o proprietário principal da empresa.' });
+  }
+  const [removed] = store.empresaMembros.splice(idx, 1);
+  await dbDeleteEmpresaMembro(removed.id);
+  return res.status(204).send();
+});
+
+// Compatibilidade e endpoints do Painel da Empresa (suporta ?empresa_id=)
+app.get('/api/v1/empresa/minha-empresa', authMiddleware, (req: AuthRequest, res) => {
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  return res.json(buildEmpresaPayload(ctx.empresa, ctx.member));
+});
+
+app.put('/api/v1/empresa/meu-perfil', authMiddleware, async (req: AuthRequest, res) => {
+  const d = req.body || {};
+  const empresaId = d.empresa_id ? Number(d.empresa_id) : req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'manage_company_profile');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+
   if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
   if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
   if (d.foto_perfil) {
@@ -2204,25 +2940,76 @@ app.put('/api/v1/empresa/meu-perfil', authMiddleware, async (req: AuthRequest, r
     numero_telefone: req.user!.numero_telefone,
     foto_perfil_url: req.user!.foto_perfil_url,
   });
-  return res.json({ mensagem: 'Perfil do representante atualizado com sucesso' });
+
+  if (d.nome_loja) ctx.empresa.nome_loja = String(d.nome_loja).trim();
+  if (d.descricao_loja !== undefined) ctx.empresa.descricao_loja = d.descricao_loja;
+  if (d.nif !== undefined) ctx.empresa.nif = d.nif;
+  if (d.whatsapp !== undefined) ctx.empresa.whatsapp = d.whatsapp;
+  if (d.iban !== undefined) ctx.empresa.iban = d.iban;
+  if (d.logo_loja) {
+    ctx.empresa.logo_loja_url = saveBase64Image(d.logo_loja, `empresa/${ctx.empresa.id}`, 'logo');
+  }
+  await dbUpdatePerfilVendedor(ctx.empresa.id, {
+    nome_loja: ctx.empresa.nome_loja,
+    descricao_loja: ctx.empresa.descricao_loja,
+    nif: ctx.empresa.nif,
+    whatsapp: ctx.empresa.whatsapp,
+    iban: ctx.empresa.iban,
+    logo_loja_url: ctx.empresa.logo_loja_url,
+  });
+
+  return res.json({ mensagem: 'Dados da empresa e representante atualizados com sucesso', empresa: ctx.empresa });
 });
 
 app.get('/api/v1/empresa/minhas-estatisticas/dashboard', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja || loja.tipo_vendedor !== 'empresa') {
-    return res.status(403).json({ detail: 'Não é uma empresa' });
-  }
-  return res.json(buildDashboardStats(loja.id, loja.avaliacao_media));
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const stats = buildDashboardStats(ctx.empresa.id, ctx.empresa.avaliacao_media);
+  const lojasCount = store.lojasEmpresa.filter((l) => l.empresa_id === ctx.empresa.id && l.ativo).length;
+  const funcionariosCount = store.funcionariosEmpresa.filter((f) => f.empresa_id === ctx.empresa.id && f.ativo).length;
+  return res.json({ ...stats, lojas_count: lojasCount, funcionarios_count: funcionariosCount });
 });
 
 app.get('/api/v1/empresa/meus-pedidos/recentes', authMiddleware, (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja || loja.tipo_vendedor !== 'empresa') {
-    return res.status(403).json({ detail: 'Não é uma empresa' });
-  }
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
   const limit = Number(req.query.limit || 10);
   const status = req.query.status as string | undefined;
-  return res.json(getVendedorOrders(loja.id, limit, status));
+  return res.json(getVendedorOrders(ctx.empresa.id, limit, status));
+});
+
+app.get('/api/v1/empresa/meus-produtos', authMiddleware, (req: AuthRequest, res) => {
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const list = store.produtos
+    .filter((p) => p.vendedor_id === ctx.empresa.id && p.ativo)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
+    .map((p) => serializeProduto(p));
+  return res.json(list);
+});
+
+app.get('/api/v1/empresa/meus-servicos', authMiddleware, (req: AuthRequest, res) => {
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const list = store.servicos
+    .filter((s) => s.vendedor_id === ctx.empresa.id && s.ativo)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em))
+    .map(serializeServico);
+  return res.json(list);
+});
+
+app.get('/api/v1/empresa/meus-imoveis', authMiddleware, (req: AuthRequest, res) => {
+  const empresaId = req.query.empresa_id ? Number(req.query.empresa_id) : null;
+  const ctx = resolveCompanyContext(req.user!.id, empresaId, 'view_company');
+  if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  const list = store.imoveis
+    .filter((i) => i.vendedor_id === ctx.empresa.id && i.ativo)
+    .sort((a, b) => b.criado_em.localeCompare(a.criado_em));
+  return res.json(list);
 });
 
 // ─────────────────────────── COMPRADOR ───────────────────────────
@@ -2687,6 +3474,7 @@ app.get('/api/v1/admin/dashboard', authMiddleware, (req: AuthRequest, res) => {
     imoveis: store.imoveis,
     avaliacoes: store.avaliacoes,
     notificacoes: store.notificacoes,
+    lojasEmpresa: store.lojasEmpresa,
     periodo,
   });
 
@@ -3011,15 +3799,18 @@ app.get('/api/v1/imoveis/:id', (req, res) => {
 });
 
 app.post('/api/v1/imoveis', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Apenas vendedores podem criar imóveis' });
   const d = req.body || {};
+  const resolved = resolveCatalogWriteProfile(req, d.empresa_id ? Number(d.empresa_id) : null);
+  if (!resolved.ok) return res.status(resolved.status).json({ detail: resolved.detail });
+  const loja = resolved.perfil;
+
   if (!d.titulo || !(Number(d.preco) > 0)) {
     return res.status(422).json({ detail: 'Título e preço positivo são obrigatórios' });
   }
   const finalidadeRaw = String(d.finalidade || 'venda').toLowerCase();
   const finalidadeNorm: 'venda' | 'aluguer' =
     finalidadeRaw === 'arrendamento' || finalidadeRaw === 'aluguer' ? 'aluguer' : 'venda';
+  const ownership = normalizeImovelOwnership(d.proprietario_tipo, d.autorizacao_terceiro_info);
   const now = new Date().toISOString();
   try {
     const imovel = await dbCreateImovel(
@@ -3050,6 +3841,8 @@ app.post('/api/v1/imoveis', authMiddleware, async (req: AuthRequest, res) => {
         imagens: d.imagem
           ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `imoveis/${loja.id}`, 'capa'), principal: true }]
           : [],
+        proprietario_tipo: ownership.proprietario_tipo,
+        autorizacao_terceiro_info: ownership.autorizacao_terceiro_info,
       },
       store.genId('imovel')
     );
@@ -3062,12 +3855,17 @@ app.post('/api/v1/imoveis', authMiddleware, async (req: AuthRequest, res) => {
 });
 
 app.put('/api/v1/imoveis/:id', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
-  const imovel = store.imoveis.find(
-    (im) => im.id === Number(req.params.id) && im.vendedor_id === loja.id && im.ativo
-  );
-  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado ou sem permissão' });
+  const imovel = store.imoveis.find((im) => im.id === Number(req.params.id) && im.ativo);
+  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === imovel.vendedor_id);
+  if (!loja) return res.status(404).json({ detail: 'Perfil associado não encontrado' });
+
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'manage_catalog');
+    if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  } else if (loja.utilizador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Sem permissão para editar este imóvel' });
+  }
 
   const d = req.body || {};
   if (d.titulo !== undefined) imovel.titulo = String(d.titulo).trim();
@@ -3086,6 +3884,14 @@ app.put('/api/v1/imoveis/:id', authMiddleware, async (req: AuthRequest, res) => 
   if (d.endereco_completo !== undefined) imovel.endereco_completo = d.endereco_completo;
   if (d.latitude !== undefined) imovel.latitude = d.latitude ? Number(d.latitude) : null;
   if (d.longitude !== undefined) imovel.longitude = d.longitude ? Number(d.longitude) : null;
+  if (d.proprietario_tipo !== undefined || d.autorizacao_terceiro_info !== undefined) {
+    const ownership = normalizeImovelOwnership(
+      d.proprietario_tipo ?? imovel.proprietario_tipo,
+      d.autorizacao_terceiro_info ?? imovel.autorizacao_terceiro_info
+    );
+    imovel.proprietario_tipo = ownership.proprietario_tipo;
+    imovel.autorizacao_terceiro_info = ownership.autorizacao_terceiro_info;
+  }
   if (d.imagem) {
     imovel.imagens = [
       { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `imoveis/${loja.id}`, 'capa'), principal: true },
@@ -3108,15 +3914,23 @@ app.put('/api/v1/imoveis/:id', authMiddleware, async (req: AuthRequest, res) => 
     longitude: imovel.longitude,
     imagens: imovel.imagens,
     atualizado_em: imovel.atualizado_em,
+    proprietario_tipo: imovel.proprietario_tipo ?? 'proprio',
+    autorizacao_terceiro_info: imovel.autorizacao_terceiro_info ?? null,
   });
   return res.json(imovel);
 });
 
 app.delete('/api/v1/imoveis/:id', authMiddleware, async (req: AuthRequest, res) => {
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja) return res.status(403).json({ detail: 'Sem perfil de vendedor' });
-  const imovel = store.imoveis.find((im) => im.id === Number(req.params.id) && im.vendedor_id === loja.id);
-  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado ou sem permissão' });
+  const imovel = store.imoveis.find((im) => im.id === Number(req.params.id));
+  if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado' });
+  const loja = store.perfisVendedor.find((v) => v.id === imovel.vendedor_id);
+  if (!loja) return res.status(404).json({ detail: 'Perfil associado não encontrado' });
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'manage_catalog');
+    if (!ctx.ok) return res.status(ctx.status).json({ detail: ctx.detail });
+  } else if (loja.utilizador_id !== req.user!.id) {
+    return res.status(403).json({ detail: 'Sem permissão para apagar este imóvel' });
+  }
   imovel.ativo = false;
   await dbUpdateImovel(imovel.id, { ativo: false });
   return res.status(204).send();
@@ -3149,8 +3963,12 @@ app.post('/api/v1/imoveis/:id/propostas', authMiddleware, async (req: AuthReques
 app.get('/api/v1/imoveis/:id/propostas', authMiddleware, (req: AuthRequest, res) => {
   const imovel = store.imoveis.find((im) => im.id === Number(req.params.id));
   if (!imovel) return res.status(404).json({ detail: 'Imóvel não encontrado' });
-  const loja = store.perfisVendedor.find((v) => v.utilizador_id === req.user!.id);
-  if (!loja || imovel.vendedor_id !== loja.id) {
+  const loja = store.perfisVendedor.find((v) => v.id === imovel.vendedor_id);
+  if (!loja) return res.status(403).json({ detail: 'Não tem permissão para ver estas propostas' });
+  if (loja.tipo_vendedor === 'empresa') {
+    const ctx = resolveCompanyContext(req.user!.id, loja.id, 'view_company');
+    if (!ctx.ok) return res.status(403).json({ detail: 'Não tem permissão para ver estas propostas' });
+  } else if (loja.utilizador_id !== req.user!.id) {
     return res.status(403).json({ detail: 'Não tem permissão para ver estas propostas' });
   }
   const props = store.propostasImovel
@@ -3159,7 +3977,7 @@ app.get('/api/v1/imoveis/:id/propostas', authMiddleware, (req: AuthRequest, res)
       const comp = store.utilizadores.find((u) => u.id === p.comprador_id);
       return {
         ...p,
-        comprador_nome: comp?.nome_completo || 'Comprador',
+        comprador_nome: comp?.nome_completo || 'Cliente',
         comprador_telefone: comp?.numero_telefone || '',
       };
     });

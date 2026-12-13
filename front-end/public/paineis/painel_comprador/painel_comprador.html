@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ByClick — Painel do Comprador</title>
+  <title>ByClick — Painel do Cliente</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <meta name="description" content="Painel do comprador ByClick — pesquise ofertas próximas, acompanhe solicitações, favoritos e perfil.">
+  <meta name="description" content="Painel do cliente ByClick — pesquise ofertas próximas, acompanhe solicitações, favoritos e perfil.">
   <link rel="stylesheet" href="../../css/byclick-fonts.css">
   <link rel="stylesheet" href="../../css/byclick-tailwind.css">
   <style>
@@ -68,9 +68,9 @@
           </button>
         </div>
 
-        <!-- Buyer Profile Block -->
+        <!-- Client Profile Block -->
         <button type="button" data-nav-view="perfil" class="w-full text-left flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant hover:border-dark-primary transition-colors">
-          <img data-user-photo src="../../images/marketplace-africa.jpg" alt="Foto do comprador" referrerPolicy="no-referrer" class="w-10 h-10 shrink-0 rounded-full object-cover border border-dark-outline-variant bg-dark-surface">
+          <img data-user-photo src="../../images/marketplace-africa.jpg" alt="Foto do cliente" referrerPolicy="no-referrer" class="w-10 h-10 shrink-0 rounded-full object-cover border border-dark-outline-variant bg-dark-surface">
           <div class="flex flex-col min-w-0">
             <span data-user-name class="font-label text-label-md text-dark-on-surface truncate">Carregando...</span>
             <span data-user-type class="font-body text-body-sm text-dark-on-surface-variant truncate">Cliente</span>
@@ -78,7 +78,7 @@
         </button>
 
         <!-- Primary Navigation -->
-        <nav aria-label="Menu do comprador" class="flex flex-col gap-gutter-xs">
+        <nav aria-label="Menu do cliente" class="flex flex-col gap-gutter-xs">
           <button type="button" data-nav-view="painel" class="nav-item active w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-md transition-colors">
             <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">home</span>
             <span class="truncate">Painel Inicial</span>
@@ -560,7 +560,7 @@
                   <div class="flex flex-col min-w-0">
                     <span data-profile-name class="font-headline text-title-lg text-light-on-surface truncate">Carregando...</span>
                     <span data-profile-email class="font-body text-body-md text-light-on-surface-variant truncate">—</span>
-                    <span class="font-label text-label-sm text-light-primary mt-0.5">Conta Comprador</span>
+                    <span class="font-label text-label-sm text-light-primary mt-0.5">Conta Cliente</span>
                   </div>
                 </div>
 
@@ -625,7 +625,7 @@
                   <label class="flex items-center justify-between gap-4 py-3 cursor-pointer">
                     <div>
                       <div class="font-label text-label-md text-light-on-surface">Novas Mensagens</div>
-                      <p class="font-body text-body-sm text-light-on-surface-variant">Avisos quando vendedores responderem às suas solicitações.</p>
+                      <p class="font-body text-body-sm text-light-on-surface-variant">Avisos quando anunciantes responderem às suas solicitações.</p>
                     </div>
                     <input id="prefMensagens" type="checkbox" checked class="rounded border-light-outline text-light-primary focus:ring-light-primary">
                   </label>
@@ -641,7 +641,7 @@
         <!-- ==================== VIEW: AJUDA E SUPORTE ==================== -->
         <div id="view-suporte" class="view-section hidden flex-col gap-gutter-lg">
           <div>
-            <h1 class="font-headline text-headline-md text-light-on-surface">Ajuda e Suporte ao Comprador</h1>
+            <h1 class="font-headline text-headline-md text-light-on-surface">Ajuda e Suporte ao Cliente</h1>
             <p class="font-body text-body-md text-light-on-surface-variant">Consulte os guias de compra segura ou envie uma dúvida para a equipa ByClick.</p>
           </div>
 
@@ -738,8 +738,8 @@
   </div>
 
   <div id="toast-container"></div>
-  <script src="../../js/api.js?v=20261210"></script>
+  <script src="../../js/api.js?v=20261212b"></script>
   <script src="../../js/toast.js"></script>
-  <script src="../../js/painel_comprador.js?v=20261210"></script>
+  <script src="../../js/painel_comprador.js?v=20261212b"></script>
 </body>
 </html>

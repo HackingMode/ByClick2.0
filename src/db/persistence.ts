@@ -6,8 +6,11 @@ import {
   categorias,
   codigosPreRegisto,
   codigosVerificacao,
+  empresaMembros,
   enderecos,
+  funcionariosEmpresa,
   imoveis,
+  lojasEmpresa,
   municipios,
   notificacoes,
   pedidos,
@@ -25,8 +28,12 @@ import type {
   Categoria,
   CodigoPreRegisto,
   CodigoVerificacao,
+  EmpresaMembro,
+  EmpresaPapel,
   Endereco,
+  FuncionarioEmpresa,
   Imovel,
+  LojaEmpresa,
   Notificacao,
   PagamentoInfo,
   Pedido,
@@ -83,6 +90,15 @@ function mapPerfilVendedorRow(row: typeof perfisVendedor.$inferSelect): PerfilVe
     tipo_vendedor: row.tipo_vendedor as TipoVendedor,
     tipo_loja: row.tipo_loja as TipoLoja,
     whatsapp: row.whatsapp ?? null,
+    telefone_comercial: row.telefone_comercial ?? null,
+    email_comercial: row.email_comercial ?? null,
+    nif: row.nif ?? null,
+    provincia: row.provincia ?? null,
+    municipio: row.municipio ?? null,
+    bairro: row.bairro ?? null,
+    endereco_completo: row.endereco_completo ?? null,
+    latitude: row.latitude ?? null,
+    longitude: row.longitude ?? null,
     numero_bi: row.numero_bi ?? null,
     foto_rosto_url: row.foto_rosto_url ?? null,
     certidao_comercial_url: row.certidao_comercial_url ?? null,
@@ -257,6 +273,15 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
           tipo_vendedor: v.tipo_vendedor,
           tipo_loja: v.tipo_loja,
           whatsapp: v.whatsapp ?? null,
+          telefone_comercial: v.telefone_comercial ?? null,
+          email_comercial: v.email_comercial ?? null,
+          nif: v.nif ?? null,
+          provincia: v.provincia ?? null,
+          municipio: v.municipio ?? null,
+          bairro: v.bairro ?? null,
+          endereco_completo: v.endereco_completo ?? null,
+          latitude: v.latitude ?? null,
+          longitude: v.longitude ?? null,
           numero_bi: v.numero_bi ?? null,
           foto_rosto_url: v.foto_rosto_url ?? null,
           certidao_comercial_url: v.certidao_comercial_url ?? null,
@@ -273,6 +298,70 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
     store.perfisVendedor.forEach((v, idx) => {
       if (insertedVends[idx]) vendedorMap.set(v.id, insertedVends[idx].id);
     });
+  }
+
+  const lojaMap = new Map<number, number>();
+  if (store.lojasEmpresa.length > 0) {
+    const insertedLojas = await db
+      .insert(lojasEmpresa)
+      .values(
+        store.lojasEmpresa.map((l) => ({
+          empresa_id: vendedorMap.get(l.empresa_id) ?? l.empresa_id,
+          nome: l.nome,
+          provincia: l.provincia ?? null,
+          municipio: l.municipio ?? null,
+          bairro: l.bairro ?? null,
+          endereco_completo: l.endereco_completo ?? null,
+          latitude: l.latitude ?? null,
+          longitude: l.longitude ?? null,
+          telefone: l.telefone ?? null,
+          whatsapp: l.whatsapp ?? null,
+          horario_funcionamento: l.horario_funcionamento ?? null,
+          imagem_url: l.imagem_url ?? null,
+          ativo: l.ativo,
+          principal: l.principal,
+          criado_em: l.criado_em,
+        }))
+      )
+      .returning();
+    store.lojasEmpresa.forEach((l, idx) => {
+      if (insertedLojas[idx]) lojaMap.set(l.id, insertedLojas[idx].id);
+    });
+  }
+
+  const funcMap = new Map<number, number>();
+  if (store.funcionariosEmpresa.length > 0) {
+    const insertedFuncs = await db
+      .insert(funcionariosEmpresa)
+      .values(
+        store.funcionariosEmpresa.map((f) => ({
+          empresa_id: vendedorMap.get(f.empresa_id) ?? f.empresa_id,
+          nome: f.nome,
+          cargo: f.cargo,
+          especialidade: f.especialidade ?? null,
+          telefone: f.telefone ?? null,
+          email: f.email ?? null,
+          ativo: f.ativo,
+          criado_em: f.criado_em,
+        }))
+      )
+      .returning();
+    store.funcionariosEmpresa.forEach((f, idx) => {
+      if (insertedFuncs[idx]) funcMap.set(f.id, insertedFuncs[idx].id);
+    });
+  }
+
+  if (store.empresaMembros.length > 0) {
+    await db.insert(empresaMembros).values(
+      store.empresaMembros.map((m) => ({
+        empresa_id: vendedorMap.get(m.empresa_id) ?? m.empresa_id,
+        utilizador_id: userMap.get(m.utilizador_id) ?? m.utilizador_id,
+        papel: m.papel,
+        lojas_ids: (m.lojas_ids || []).map((id) => lojaMap.get(id) ?? id),
+        ativo: m.ativo,
+        criado_em: m.criado_em,
+      }))
+    );
   }
 
   const prodMap = new Map<number, number>();
@@ -295,6 +384,12 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
           total_avaliacoes: p.total_avaliacoes,
           criado_em: p.criado_em,
           imagens: p.imagens,
+          lojas_stock: Array.isArray(p.lojas_stock)
+            ? p.lojas_stock.map((ls) => ({
+                ...ls,
+                loja_id: lojaMap.get(ls.loja_id) ?? ls.loja_id,
+              }))
+            : null,
         }))
       )
       .returning();
@@ -325,6 +420,9 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
           total_avaliacoes: s.total_avaliacoes,
           criado_em: s.criado_em,
           imagens: s.imagens,
+          funcionarios_ids: Array.isArray(s.funcionarios_ids)
+            ? s.funcionarios_ids.map((fid) => funcMap.get(fid) ?? fid)
+            : null,
         }))
       )
       .returning();
@@ -360,6 +458,8 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
         criado_em: im.criado_em,
         atualizado_em: im.atualizado_em,
         imagens: im.imagens,
+        proprietario_tipo: im.proprietario_tipo ?? 'proprio',
+        autorizacao_terceiro_info: im.autorizacao_terceiro_info ?? null,
       }))
     );
   }
@@ -411,6 +511,9 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
     codPreRows,
     imovRows,
     propImovRows,
+    lojaRows,
+    funcRows,
+    membroRows,
   ] = await Promise.all([
     db.select().from(provincias),
     db.select().from(municipios),
@@ -429,6 +532,9 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
     db.select().from(codigosPreRegisto),
     db.select().from(imoveis),
     db.select().from(propostasImovel),
+    db.select().from(lojasEmpresa),
+    db.select().from(funcionariosEmpresa),
+    db.select().from(empresaMembros),
   ]);
 
   store.hydrate({
@@ -450,10 +556,12 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
     produtos: prodRows.map((p) => ({
       ...p,
       imagens: p.imagens || [],
+      lojas_stock: p.lojas_stock ?? null,
     })),
     servicos: servRows.map((s) => ({
       ...s,
       imagens: s.imagens || [],
+      funcionarios_ids: s.funcionarios_ids ?? null,
     })),
     pedidos: pedRows.map((p) => ({
       ...p,
@@ -486,8 +594,17 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
       ...im,
       finalidade: im.finalidade === 'aluguer' ? 'aluguer' : 'venda',
       imagens: im.imagens || [],
+      proprietario_tipo: im.proprietario_tipo === 'terceiro' ? 'terceiro' : 'proprio',
+      autorizacao_terceiro_info: im.autorizacao_terceiro_info ?? null,
     })),
     propostasImovel: propImovRows,
+    lojasEmpresa: lojaRows,
+    funcionariosEmpresa: funcRows,
+    empresaMembros: membroRows.map((m) => ({
+      ...m,
+      papel: m.papel as EmpresaPapel,
+      lojas_ids: m.lojas_ids || [],
+    })),
   });
 }
 
@@ -628,6 +745,15 @@ export async function dbCreatePerfilVendedor(
         tipo_vendedor: data.tipo_vendedor,
         tipo_loja: data.tipo_loja,
         whatsapp: data.whatsapp ?? null,
+        telefone_comercial: data.telefone_comercial ?? null,
+        email_comercial: data.email_comercial ?? null,
+        nif: data.nif ?? null,
+        provincia: data.provincia ?? null,
+        municipio: data.municipio ?? null,
+        bairro: data.bairro ?? null,
+        endereco_completo: data.endereco_completo ?? null,
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
         numero_bi: data.numero_bi ?? null,
         foto_rosto_url: data.foto_rosto_url ?? null,
         certidao_comercial_url: data.certidao_comercial_url ?? null,
@@ -680,9 +806,10 @@ export async function dbCreateProduto(data: Omit<Produto, 'id'>, fallbackId: num
         total_avaliacoes: data.total_avaliacoes,
         criado_em: data.criado_em,
         imagens: data.imagens,
+        lojas_stock: data.lojas_stock ?? null,
       })
       .returning();
-    return { ...row, imagens: row.imagens || [] };
+    return { ...row, imagens: row.imagens || [], lojas_stock: row.lojas_stock ?? null };
   } catch (error) {
     console.error('dbCreateProduto failed:', error);
     throw new Error('Database write failed.', { cause: error });
@@ -721,9 +848,10 @@ export async function dbCreateServico(data: Omit<Servico, 'id'>, fallbackId: num
         total_avaliacoes: data.total_avaliacoes,
         criado_em: data.criado_em,
         imagens: data.imagens,
+        funcionarios_ids: data.funcionarios_ids ?? null,
       })
       .returning();
-    return { ...row, imagens: row.imagens || [] };
+    return { ...row, imagens: row.imagens || [], funcionarios_ids: row.funcionarios_ids ?? null };
   } catch (error) {
     console.error('dbCreateServico failed:', error);
     throw new Error('Database write failed.', { cause: error });
@@ -770,12 +898,16 @@ export async function dbCreateImovel(data: Omit<Imovel, 'id'>, fallbackId: numbe
         criado_em: data.criado_em,
         atualizado_em: data.atualizado_em,
         imagens: data.imagens,
+        proprietario_tipo: data.proprietario_tipo ?? 'proprio',
+        autorizacao_terceiro_info: data.autorizacao_terceiro_info ?? null,
       })
       .returning();
     return {
       ...row,
       finalidade: row.finalidade === 'aluguer' ? 'aluguer' : 'venda',
       imagens: row.imagens || [],
+      proprietario_tipo: row.proprietario_tipo === 'terceiro' ? 'terceiro' : 'proprio',
+      autorizacao_terceiro_info: row.autorizacao_terceiro_info ?? null,
     };
   } catch (error) {
     console.error('dbCreateImovel failed:', error);
@@ -1087,3 +1219,160 @@ export async function dbCreatePropostaImovel(
     throw new Error('Database write failed.', { cause: error });
   }
 }
+
+export async function dbCreateLojaEmpresa(
+  data: Omit<LojaEmpresa, 'id'>,
+  fallbackId: number
+): Promise<LojaEmpresa> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(lojasEmpresa)
+      .values({
+        empresa_id: data.empresa_id,
+        nome: data.nome,
+        provincia: data.provincia ?? null,
+        municipio: data.municipio ?? null,
+        bairro: data.bairro ?? null,
+        endereco_completo: data.endereco_completo ?? null,
+        latitude: data.latitude ?? null,
+        longitude: data.longitude ?? null,
+        telefone: data.telefone ?? null,
+        whatsapp: data.whatsapp ?? null,
+        horario_funcionamento: data.horario_funcionamento ?? null,
+        imagem_url: data.imagem_url ?? null,
+        ativo: data.ativo,
+        principal: data.principal,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    console.error('dbCreateLojaEmpresa failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateLojaEmpresa(
+  id: number,
+  patch: Partial<Omit<LojaEmpresa, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(lojasEmpresa).set(patch).where(eq(lojasEmpresa.id, id));
+  } catch (error) {
+    console.error('dbUpdateLojaEmpresa failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbDeleteLojaEmpresa(id: number): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.delete(lojasEmpresa).where(eq(lojasEmpresa.id, id));
+  } catch (error) {
+    console.error('dbDeleteLojaEmpresa failed:', error);
+    throw new Error('Database delete failed.', { cause: error });
+  }
+}
+
+export async function dbCreateFuncionarioEmpresa(
+  data: Omit<FuncionarioEmpresa, 'id'>,
+  fallbackId: number
+): Promise<FuncionarioEmpresa> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(funcionariosEmpresa)
+      .values({
+        empresa_id: data.empresa_id,
+        nome: data.nome,
+        cargo: data.cargo,
+        especialidade: data.especialidade ?? null,
+        telefone: data.telefone ?? null,
+        email: data.email ?? null,
+        ativo: data.ativo,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return row;
+  } catch (error) {
+    console.error('dbCreateFuncionarioEmpresa failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateFuncionarioEmpresa(
+  id: number,
+  patch: Partial<Omit<FuncionarioEmpresa, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(funcionariosEmpresa).set(patch).where(eq(funcionariosEmpresa.id, id));
+  } catch (error) {
+    console.error('dbUpdateFuncionarioEmpresa failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbDeleteFuncionarioEmpresa(id: number): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.delete(funcionariosEmpresa).where(eq(funcionariosEmpresa.id, id));
+  } catch (error) {
+    console.error('dbDeleteFuncionarioEmpresa failed:', error);
+    throw new Error('Database delete failed.', { cause: error });
+  }
+}
+
+export async function dbCreateEmpresaMembro(
+  data: Omit<EmpresaMembro, 'id'>,
+  fallbackId: number
+): Promise<EmpresaMembro> {
+  if (!hasSqlConfig()) return { id: fallbackId, ...data };
+  try {
+    const [row] = await db
+      .insert(empresaMembros)
+      .values({
+        empresa_id: data.empresa_id,
+        utilizador_id: data.utilizador_id,
+        papel: data.papel,
+        lojas_ids: data.lojas_ids,
+        ativo: data.ativo,
+        criado_em: data.criado_em,
+      })
+      .returning();
+    return {
+      ...row,
+      papel: row.papel as EmpresaPapel,
+      lojas_ids: row.lojas_ids || [],
+    };
+  } catch (error) {
+    console.error('dbCreateEmpresaMembro failed:', error);
+    throw new Error('Database write failed.', { cause: error });
+  }
+}
+
+export async function dbUpdateEmpresaMembro(
+  id: number,
+  patch: Partial<Omit<EmpresaMembro, 'id'>>
+): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.update(empresaMembros).set(patch).where(eq(empresaMembros.id, id));
+  } catch (error) {
+    console.error('dbUpdateEmpresaMembro failed:', error);
+    throw new Error('Database update failed.', { cause: error });
+  }
+}
+
+export async function dbDeleteEmpresaMembro(id: number): Promise<void> {
+  if (!hasSqlConfig()) return;
+  try {
+    await db.delete(empresaMembros).where(eq(empresaMembros.id, id));
+  } catch (error) {
+    console.error('dbDeleteEmpresaMembro failed:', error);
+    throw new Error('Database delete failed.', { cause: error });
+  }
+}
+

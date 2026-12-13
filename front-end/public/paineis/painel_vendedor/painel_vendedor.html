@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>ByClick — Painel do Vendedor Individual</title>
+  <title>ByClick — Painel do Anunciante · Minha Conta</title>
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
-  <meta name="description" content="Painel do vendedor ByClick — gerencie produtos, serviços, imóveis e solicitações de clientes perto de si.">
+  <meta name="description" content="Painel do anunciante ByClick — gerencie produtos, serviços, imóveis pessoais e crie ou aceda à sua empresa.">
   <link rel="stylesheet" href="../../css/byclick-fonts.css">
   <link rel="stylesheet" href="../../css/byclick-tailwind.css">
   <link rel="stylesheet" href="../../vendor/leaflet/leaflet.css">
@@ -75,23 +75,31 @@
         <!-- Seller Profile Block -->
         <div class="flex items-center gap-gutter-sm p-gutter-sm rounded-md bg-dark-surface-container border border-dark-outline-variant">
           <div class="w-10 h-10 shrink-0 rounded-full bg-light-primary text-light-on-primary flex items-center justify-center font-headline text-title-md overflow-hidden relative">
-            <span id="sidebarAvatarInitials">VD</span>
-            <img id="sidebarAvatarImg" data-user-photo src="" alt="Foto do vendedor" class="hidden w-full h-full object-cover absolute inset-0">
+            <span id="sidebarAvatarInitials">AN</span>
+            <img id="sidebarAvatarImg" data-user-photo src="" alt="Foto do anunciante" class="hidden w-full h-full object-cover absolute inset-0">
           </div>
           <div class="flex flex-col min-w-0">
             <span data-user-name class="font-label text-label-md text-dark-on-surface truncate">Carregando...</span>
             <span class="inline-flex items-center gap-1 font-body text-body-sm text-dark-primary truncate">
               <span class="material-symbols-outlined text-body-md shrink-0" aria-hidden="true">verified</span>
-              <span data-user-type class="truncate">Vendedor Individual</span>
+              <span data-user-type class="truncate">Anunciante • Minha Conta</span>
             </span>
           </div>
         </div>
 
         <!-- Primary Navigation -->
-        <nav aria-label="Menu do vendedor" class="flex flex-col gap-gutter-xs">
+        <nav aria-label="Menu do anunciante" class="flex flex-col gap-gutter-xs">
           <button type="button" data-nav-view="painel" class="nav-item active w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded font-label text-label-md whitespace-nowrap transition-colors">
             <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">home</span>
             <span class="truncate">Painel Inicial</span>
+          </button>
+
+          <button type="button" data-nav-view="empresa" id="navMinhaEmpresa" class="nav-item w-full text-left flex items-center justify-between gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
+            <span class="flex items-center gap-gutter-sm min-w-0">
+              <span class="material-symbols-outlined text-title-md shrink-0" aria-hidden="true">apartment</span>
+              <span class="truncate">Minha Empresa</span>
+            </span>
+            <span data-empresas-count class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full bg-dark-surface-container-high text-dark-on-surface font-mono text-label-sm tabular-nums">0</span>
           </button>
 
           <button type="button" data-nav-view="anuncios" id="navAnuncios" class="nav-item w-full text-left flex items-center gap-gutter-sm px-gutter-md py-gutter-sm rounded text-dark-on-surface-variant hover:bg-dark-surface-container hover:text-dark-on-surface font-label text-label-md whitespace-nowrap transition-colors">
@@ -179,7 +187,7 @@
           </button>
           <span id="topbarSectionTitle" class="font-headline text-title-md text-light-on-surface whitespace-nowrap">Painel Inicial</span>
           <span class="text-light-outline hidden sm:inline">|</span>
-          <span id="topbarAreaLabel" class="font-body text-body-md text-light-on-surface-variant hidden sm:inline truncate">Vendedor Individual</span>
+          <span id="topbarAreaLabel" class="font-body text-body-md text-light-on-surface-variant hidden sm:inline truncate">Anunciante · Minha Conta</span>
         </div>
 
         <div class="flex items-center gap-gutter-sm sm:gap-gutter-md shrink-0">
@@ -214,17 +222,40 @@
                   Olá!
                 </h1>
                 <span id="areaBadgeHero" class="font-label text-label-sm text-light-primary border border-light-primary/30 bg-light-surface px-2.5 py-0.5 rounded whitespace-nowrap">
-                  Vendedor Individual
+                  Minha Conta
                 </span>
               </div>
               <p id="areaSubtitleHero" class="font-body text-body-md text-light-on-primary-container max-w-prose">
-                Aqui está o resumo da sua área de atuação e dos clientes perto de si interessados nas suas ofertas.
+                Aqui está o resumo da sua atividade pessoal e dos clientes perto de si interessados nas suas ofertas.
               </p>
             </div>
-            <div class="flex items-center gap-gutter-sm shrink-0">
-              <button type="button" id="btnHeroNovoAnuncio" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change whitespace-nowrap">
+            <div class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button type="button" id="btnHeroCriarEmpresa" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm min-h-10 rounded border border-light-primary bg-light-surface text-light-primary font-label text-label-md hover:bg-light-primary/10 transition-colors duration-state-change whitespace-nowrap shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">apartment</span>
+                <span id="heroEmpresaCtaLabel">Criar Empresa</span>
+              </button>
+              <button type="button" id="btnHeroNovoAnuncio" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-lg hover:bg-brand-terracotta transition-colors duration-state-change whitespace-nowrap shrink-0">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
                 <span id="heroCtaLabel">Novo Anúncio</span>
+              </button>
+            </div>
+          </section>
+
+          <!-- Minha Empresa Quick Access Card -->
+          <section id="dashboardEmpresaBanner" class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+            <div class="flex items-start sm:items-center gap-gutter-md min-w-0">
+              <span class="w-11 h-11 shrink-0 rounded-md bg-light-tertiary-container text-light-tertiary flex items-center justify-center">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">store</span>
+              </span>
+              <div class="flex flex-col min-w-0">
+                <span id="dashEmpresaTitle" class="font-headline text-title-md text-light-on-surface">Modo Empresa &amp; Lojas Físicas</span>
+                <span id="dashEmpresaDesc" class="font-body text-body-sm text-light-on-surface-variant">Crie uma empresa para adicionar filiais no mapa, gerir stock por loja e delegar equipa sem criar outra conta.</span>
+              </div>
+            </div>
+            <div id="dashEmpresaActions" class="flex flex-wrap items-center gap-gutter-sm shrink-0">
+              <button type="button" id="btnDashCriarEmpresa" class="inline-flex items-center gap-1.5 px-gutter-md py-gutter-xs min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_business</span>
+                <span>+ Criar empresa</span>
               </button>
             </div>
           </section>
@@ -394,6 +425,26 @@
             </div>
           </section>
         </div>
+
+        <!-- ==================== VIEW: MINHA EMPRESA ==================== -->
+        <section id="view-empresa" class="view-section hidden flex-col gap-gutter-lg">
+          <div class="rounded-md border border-light-outline-variant bg-light-surface p-gutter-lg flex flex-col gap-gutter-md">
+            <div class="flex flex-wrap items-center justify-between gap-gutter-md">
+              <div>
+                <h1 class="font-headline text-headline-md text-light-on-surface">Minha Empresa</h1>
+                <p class="font-body text-body-md text-light-on-surface-variant">Crie a sua organização comercial ou entre no painel de uma empresa que gere para configurar lojas físicas e catálogos.</p>
+              </div>
+              <button type="button" id="btnViewCriarEmpresa" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors whitespace-nowrap shrink-0">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add_business</span>
+                <span>+ Criar empresa</span>
+              </button>
+            </div>
+
+            <div id="minhasEmpresasGrid" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md pt-gutter-sm border-t border-light-outline-variant">
+              <p class="font-body text-body-md text-light-on-surface-variant col-span-full py-6 text-center">A carregar empresas...</p>
+            </div>
+          </div>
+        </section>
 
         <!-- ==================== VIEW: MEUS ANÚNCIOS ==================== -->
         <section id="view-anuncios" class="view-section hidden flex-col gap-gutter-lg">
@@ -818,9 +869,117 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: CRIAR EMPRESA ==================== -->
+  <div id="modalCriarEmpresa" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/50 p-4 overflow-y-auto" role="dialog" aria-modal="true" aria-labelledby="modalCriarEmpresaTitle">
+    <div class="w-full max-w-[680px] rounded-md border border-light-outline-variant bg-light-surface shadow-lg flex flex-col max-h-[92vh]">
+      <div class="px-gutter-lg py-gutter-md border-b border-light-outline-variant flex items-center justify-between">
+        <div>
+          <h3 id="modalCriarEmpresaTitle" class="font-headline text-title-lg text-light-on-surface">Criar Empresa na ByClick</h3>
+          <p class="font-body text-body-sm text-light-on-surface-variant">A sua conta pessoal de anunciante permanece ativa e separada da empresa.</p>
+        </div>
+        <button type="button" data-close-modal="modalCriarEmpresa" aria-label="Fechar" class="inline-flex items-center justify-center w-8 h-8 rounded text-light-on-surface-variant hover:bg-light-surface-container">
+          <span class="material-symbols-outlined text-title-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+
+      <form id="formCriarEmpresa" class="p-gutter-lg overflow-y-auto flex-1 flex flex-col gap-gutter-md">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+          <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+            <label for="empNome" class="font-label text-label-md text-light-on-surface">Nome da Empresa *</label>
+            <input id="empNome" name="nome_empresa" type="text" required placeholder="Ex: AngoCasa Imobiliária &amp; Serviços Lda." class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="empNif" class="font-label text-label-md text-light-on-surface">NIF Empresarial</label>
+            <input id="empNif" name="nif" type="text" placeholder="Ex: 5417293018" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="empTipoLoja" class="font-label text-label-md text-light-on-surface">Área de Atuação *</label>
+            <select id="empTipoLoja" name="tipo_loja" required class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+              <option value="ambos">Multicategoria (Produtos, Serviços e Imóveis)</option>
+              <option value="produtos">Comércio / Lojas de Produtos</option>
+              <option value="servicos">Prestação de Serviços</option>
+              <option value="imobiliaria">Imobiliária</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="empTelefone" class="font-label text-label-md text-light-on-surface">Telefone Comercial *</label>
+            <input id="empTelefone" name="telefone_comercial" type="tel" inputmode="numeric" required placeholder="Ex: 923 400 100" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs">
+            <label for="empWhatsapp" class="font-label text-label-md text-light-on-surface">WhatsApp Comercial</label>
+            <input id="empWhatsapp" name="whatsapp" type="tel" inputmode="numeric" placeholder="Ex: 923 400 100" class="w-full rounded border border-light-outline-variant px-3 py-2 font-mono text-mono-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+
+          <div class="flex flex-col gap-gutter-xs sm:col-span-2">
+            <label for="empEmail" class="font-label text-label-md text-light-on-surface">Email Comercial</label>
+            <input id="empEmail" name="email_comercial" type="email" placeholder="comercial@empresa.ao" class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </div>
+
+        <div class="flex flex-col gap-gutter-xs">
+          <label for="empDescricao" class="font-label text-label-md text-light-on-surface">Descrição da Empresa</label>
+          <textarea id="empDescricao" name="descricao_loja" rows="2" placeholder="Apresente os principais produtos, serviços ou imóveis da empresa..." class="w-full rounded border border-light-outline-variant px-3 py-2 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary"></textarea>
+        </div>
+
+        <!-- Localização da Sede no Mapa -->
+        <div class="flex flex-col gap-gutter-xs pt-gutter-xs border-t border-light-outline-variant">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="font-label text-label-md text-light-on-surface">Localização da Loja Sede no Mapa *</label>
+            <button type="button" id="btnEmpresaCriarMinhaLoc" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface hover:border-light-primary font-label text-label-sm text-light-primary transition-colors">
+              <span class="material-symbols-outlined text-body-md" aria-hidden="true">my_location</span>
+              <span>Usar minha localização</span>
+            </button>
+          </div>
+          <div id="empresaCreateMap" class="w-full h-44 rounded border border-light-outline-variant bg-light-surface-container z-0"></div>
+          <input type="hidden" id="empLat" name="latitude">
+          <input type="hidden" id="empLng" name="longitude">
+          <span id="empMapStatus" class="font-body text-body-sm text-light-on-surface-variant">
+            Clique no mapa ou arraste o marcador para preencher província, município, bairro e morada da sede.
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm rounded border border-light-outline-variant bg-light-surface-container-low p-3">
+          <div class="flex flex-col gap-1">
+            <label for="empLojaSede" class="font-label text-label-sm text-light-on-surface">Nome da Loja Sede *</label>
+            <input id="empLojaSede" name="nome_loja_sede" type="text" required placeholder="Ex: Loja Sede Talatona" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="empHorario" class="font-label text-label-sm text-light-on-surface">Horário de Funcionamento</label>
+            <input id="empHorario" name="horario_funcionamento" type="text" value="Seg-Sáb 08:00 - 18:00" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="empProvincia" class="font-label text-label-sm text-light-on-surface">Província *</label>
+            <input id="empProvincia" name="provincia" type="text" required value="Luanda" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="empMunicipio" class="font-label text-label-sm text-light-on-surface">Município *</label>
+            <input id="empMunicipio" name="municipio" type="text" required value="Luanda" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="empBairro" class="font-label text-label-sm text-light-on-surface">Bairro</label>
+            <input id="empBairro" name="bairro" type="text" placeholder="Ex: Talatona" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+          <div class="flex flex-col gap-1">
+            <label for="empEndereco" class="font-label text-label-sm text-light-on-surface">Endereço Completo</label>
+            <input id="empEndereco" name="endereco_completo" type="text" placeholder="Rua / Avenida e referência" class="w-full rounded border border-light-outline-variant bg-light-surface px-3 py-1.5 font-body text-body-md focus:border-light-primary focus:ring-1 focus:ring-light-primary">
+          </div>
+        </div>
+      </form>
+
+      <div class="px-gutter-lg py-gutter-md border-t border-light-outline-variant flex items-center justify-end gap-gutter-sm">
+        <button type="button" data-close-modal="modalCriarEmpresa" class="px-gutter-md py-gutter-sm min-h-10 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-md">Cancelar</button>
+        <button type="button" id="btnSubmeterCriarEmpresa" class="px-gutter-lg py-gutter-sm min-h-10 rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta whitespace-nowrap">Criar Empresa</button>
+      </div>
+    </div>
+  </div>
+
   <script src="../../vendor/leaflet/leaflet.js"></script>
-  <script src="../../js/api.js?v=20261207"></script>
+  <script src="../../js/api.js?v=20261212b"></script>
   <script src="../../js/toast.js"></script>
-  <script src="../../js/painel_vendedor.js?v=20261207c"></script>
+  <script src="../../js/painel_vendedor.js?v=20261212b"></script>
 </body>
 </html>
