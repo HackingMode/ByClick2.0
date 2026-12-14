@@ -1,6 +1,6 @@
-export const MIN_RADIUS_METERS = 10;
-export const MAX_RADIUS_METERS = 15000;
-export const DEFAULT_ACTIVE_RADIUS_METERS = 15000;
+export const MIN_RADIUS_METERS = 200;
+export const MAX_RADIUS_METERS = 2500;
+export const DEFAULT_ACTIVE_RADIUS_METERS = 2500;
 
 export type TipoOferta = 'produto' | 'servico' | 'imovel';
 export type TipoVendedor = 'individual' | 'empresa';
@@ -167,7 +167,7 @@ export interface MovementAdjustmentResult {
 }
 
 /**
- * Computes movement vector and optional adaptive search radius (clamped within 10 m – 15 km).
+ * Computes movement vector and optional adaptive search radius (clamped within 200 m – 2,5 km).
  * When adaptiveEnabled is true and the buyer is actively moving, expands or contracts
  * within [MIN_RADIUS_METERS, MAX_RADIUS_METERS] proportionally to movement speed.
  */
@@ -207,7 +207,7 @@ export function computeDynamicMovementRadiusMeters(
     };
   }
 
-  // Adaptive scaling in motion: walking (+15%) to vehicle (+40%), strictly bounded by [10 m, 15 km]
+  // Adaptive scaling in motion: walking (+15%) to vehicle (+40%), strictly bounded by [200 m, 2,5 km]
   const factor = speed >= 8 || displacementMeters >= 300 ? 1.4 : 1.15;
   const adjusted = clampRadiusMeters(Math.round(baseClamped * factor)) ?? baseClamped;
 

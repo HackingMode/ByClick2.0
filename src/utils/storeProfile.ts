@@ -223,7 +223,7 @@ export function buildStoreProfileSummary(
     branchesCount: branches.length,
     whatsappUrl: buildWhatsappStoreUrl(whatsappNumber, loja.nome_loja),
     privacidadeNota: isEmpresa
-      ? 'Loja física registada na ByClick. Levantamento presencial disponível dentro do raio de 10 m a 15 km.'
+      ? 'Loja física registada na ByClick. Levantamento presencial disponível dentro do raio de 200 m a 2,5 km.'
       : 'Por privacidade, a morada residencial deste anunciante não é exposta publicamente. Combine entrega ou ponto de encontro pelo chat.',
   };
 }

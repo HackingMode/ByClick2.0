@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../../css/byclick-fonts.css">
   <link rel="stylesheet" href="../../css/byclick-tailwind.css">
   <style>
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+    .material-symbols-outlined:not(.hidden), .material-symbols-rounded:not(.hidden), .material-symbols-sharp:not(.hidden), .material-icons:not(.hidden) {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
       box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
     }
@@ -27,6 +27,9 @@
     .step.active { display: flex; flex-direction: column; }
     .input-error { border-color: #BA1A1A !important; }
     .error-message { color: #BA1A1A; font-size: 12px; line-height: 16px; margin-top: 2px; }
+    .photo-stage-avatar { width: 136px; height: 136px; flex-shrink: 0; }
+    .photo-stage-face { width: 164px; max-width: 100%; height: 144px; flex-shrink: 0; }
+    .photo-lightbox-backdrop { background: rgba(15, 23, 42, 0.72); backdrop-filter: blur(3px); }
   </style>
 </head>
 <body class="bg-light-surface-container-low text-light-on-surface font-body antialiased overflow-x-hidden">
@@ -221,22 +224,50 @@
             <!-- Fotografia de perfil -->
             <div class="input-group flex flex-col gap-gutter-xs">
               <span class="font-label text-label-md text-light-on-surface">Fotografia de perfil</span>
-              <label for="sellerProfileInput" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg cursor-pointer hover:border-light-primary hover:bg-light-primary-container/50 transition-colors duration-state-change text-center sm:text-left">
-                <div class="w-20 h-20 shrink-0 rounded-full border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden">
+              <div class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg text-center sm:text-left">
+                <div id="sellerProfilePreviewBox" data-photo-shape="circle" data-photo-mode="contain" class="photo-stage-avatar rounded-md border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden p-1">
                   <span id="sellerAvatarIcon" class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">account_circle</span>
-                  <img id="sellerProfilePreview" src="" alt="Pré-visualização da fotografia de perfil" class="hidden w-full h-full object-cover">
+                  <img id="sellerProfilePreview" src="" alt="Pré-visualização da fotografia de perfil" class="hidden w-full h-full object-contain">
                 </div>
-                <div class="flex flex-col items-center sm:items-start gap-gutter-xs">
-                  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">upload</span>
-                    <span>Escolher fotografia de perfil</span>
-                  </span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant">
-                    JPG ou PNG até 5 MB. Aparecerá no seu perfil público de anunciante.
-                  </span>
+                <div class="flex flex-col items-center sm:items-start gap-2.5 flex-1">
+                  <div id="sellerProfileControls" class="hidden flex-col items-center sm:items-start gap-2 w-full">
+                    <div class="inline-flex items-center rounded border border-light-outline-variant bg-light-surface p-0.5" role="group" aria-label="Modo de exibição da fotografia de perfil">
+                      <button type="button" data-photo-target="sellerProfilePreview" data-photo-mode-btn="contain" aria-pressed="true" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">fit_screen</span>
+                        <span>Foto inteira</span>
+                      </button>
+                      <button type="button" data-photo-target="sellerProfilePreview" data-photo-mode-btn="cover" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">crop</span>
+                        <span>Preencher</span>
+                      </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                      <button type="button" data-photo-zoom="sellerProfilePreview" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface hover:border-light-primary whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">zoom_in</span>
+                        <span>Ampliar</span>
+                      </button>
+                      <label for="sellerProfileInput" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface hover:border-light-primary cursor-pointer whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">swap_horiz</span>
+                        <span>Trocar</span>
+                      </label>
+                      <button type="button" data-photo-remove="sellerProfileInput" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-error hover:border-light-error whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">delete</span>
+                        <span>Remover</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="sellerProfileEmptyTrigger" class="flex flex-col items-center sm:items-start gap-gutter-xs">
+                    <label for="sellerProfileInput" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface hover:border-light-primary cursor-pointer transition-colors">
+                      <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">upload</span>
+                      <span>Escolher fotografia de perfil</span>
+                    </label>
+                    <span class="font-body text-body-sm text-light-on-surface-variant">
+                      JPG, PNG ou WebP até 5 MB. Aparecerá no seu perfil público de anunciante.
+                    </span>
+                  </div>
                 </div>
                 <input id="sellerProfileInput" type="file" accept="image/*" class="sr-only">
-              </label>
+              </div>
             </div>
 
             <!-- Actions -->
@@ -255,7 +286,7 @@
         </div>
 
         <!-- ==================== PASSO 3: VERIFICAÇÃO DE IDENTIDADE ==================== -->
-        <div class="step w-full max-w-[560px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep3">
+        <div class="step w-full max-w-[600px] mx-auto rounded-md border border-light-outline-variant bg-light-surface p-5 sm:p-gutter-xl gap-gutter-lg shadow-sm" id="vstep3">
           <!-- Step Indicator -->
           <div class="flex flex-col gap-gutter-sm">
             <div class="flex items-center justify-between">
@@ -288,23 +319,51 @@
                   <span>Obrigatório</span>
                 </span>
               </div>
-              <label for="facePhotoInput" id="faceVerifyDropzone" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg cursor-pointer hover:border-light-primary hover:bg-light-primary-container/50 transition-colors duration-state-change text-center sm:text-left">
-                <div class="w-20 h-20 shrink-0 rounded-md border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden">
+              <div id="faceVerifyDropzone" class="rounded-md border border-dashed border-light-outline bg-light-surface-container-low p-5 sm:p-gutter-lg flex flex-col sm:flex-row items-center gap-gutter-md sm:gap-gutter-lg text-center sm:text-left">
+                <div id="facePreviewBox" data-photo-shape="rounded" data-photo-mode="contain" class="photo-stage-face rounded-md border border-light-outline-variant bg-light-surface flex items-center justify-center overflow-hidden p-1">
                   <span id="facePlaceholderIcon" class="material-symbols-outlined text-headline-lg text-light-on-surface-variant" aria-hidden="true">face</span>
-                  <img id="facePreview" src="" alt="Pré-visualização da fotografia do rosto" class="hidden w-full h-full object-cover">
+                  <img id="facePreview" src="" alt="Pré-visualização da fotografia do rosto" class="hidden w-full h-full object-contain">
                 </div>
-                <div class="flex flex-col items-center sm:items-start gap-gutter-xs">
-                  <span class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface">
-                    <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">photo_camera</span>
-                    <span>Enviar fotografia do rosto</span>
-                  </span>
-                  <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
-                    Tire ou envie uma foto nítida com o rosto totalmente visível, boa iluminação e sem óculos escuros ou boné.
-                  </span>
+                <div class="flex flex-col items-center sm:items-start gap-2.5 flex-1">
+                  <div id="facePhotoControls" class="hidden flex-col items-center sm:items-start gap-2 w-full">
+                    <div class="inline-flex items-center rounded border border-light-outline-variant bg-light-surface p-0.5" role="group" aria-label="Modo de exibição da fotografia do rosto">
+                      <button type="button" data-photo-target="facePreview" data-photo-mode-btn="contain" aria-pressed="true" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-light-primary text-light-on-primary font-label text-label-sm whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">fit_screen</span>
+                        <span>Foto inteira</span>
+                      </button>
+                      <button type="button" data-photo-target="facePreview" data-photo-mode-btn="cover" aria-pressed="false" class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-light-on-surface-variant hover:text-light-on-surface font-label text-label-sm whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">crop</span>
+                        <span>Preencher</span>
+                      </button>
+                    </div>
+                    <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                      <button type="button" data-photo-zoom="facePreview" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface hover:border-light-primary whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">zoom_in</span>
+                        <span>Ampliar</span>
+                      </button>
+                      <label for="facePhotoInput" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-on-surface hover:border-light-primary cursor-pointer whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">photo_camera</span>
+                        <span>Trocar foto</span>
+                      </label>
+                      <button type="button" data-photo-remove="facePhotoInput" class="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-light-outline-variant bg-light-surface font-label text-label-sm text-light-error hover:border-light-error whitespace-nowrap transition-colors">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">delete</span>
+                        <span>Remover</span>
+                      </button>
+                    </div>
+                  </div>
+                  <div id="facePhotoEmptyTrigger" class="flex flex-col items-center sm:items-start gap-gutter-xs">
+                    <label for="facePhotoInput" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-xs rounded bg-light-surface border border-light-outline-variant font-label text-label-md text-light-on-surface hover:border-light-primary cursor-pointer transition-colors">
+                      <span class="material-symbols-outlined text-body-lg text-light-primary" aria-hidden="true">photo_camera</span>
+                      <span>Enviar fotografia do rosto</span>
+                    </label>
+                    <span class="font-body text-body-sm text-light-on-surface-variant text-pretty">
+                      Tire ou envie uma foto nítida com o rosto totalmente visível, boa iluminação e sem óculos escuros ou boné.
+                    </span>
+                  </div>
                 </div>
                 <input id="facePhotoInput" type="file" accept="image/*" capture="user" class="sr-only">
                 <input type="hidden" id="facePhotoData" name="facePhotoData">
-              </label>
+              </div>
             </div>
 
             <!-- Actions -->
@@ -415,10 +474,25 @@
     </footer>
   </div>
 
+  <!-- Photo Lightbox Modal -->
+  <div id="photoLightboxModal" class="hidden fixed inset-0 z-50 photo-lightbox-backdrop items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="photoLightboxTitle">
+    <div class="w-full max-w-lg rounded-md border border-light-outline-variant bg-light-surface p-gutter-md flex flex-col gap-3 shadow-lg">
+      <div class="flex items-center justify-between gap-2">
+        <h3 id="photoLightboxTitle" class="font-headline text-title-md text-light-on-surface">Pré-visualização da fotografia</h3>
+        <button type="button" id="closePhotoLightboxBtn" aria-label="Fechar pré-visualização" class="inline-flex items-center justify-center w-8 h-8 rounded-full border border-light-outline-variant text-light-on-surface-variant hover:text-light-on-surface">
+          <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="rounded border border-light-outline-variant bg-light-surface-container-low flex items-center justify-center overflow-hidden" style="height:340px;">
+        <img id="photoLightboxImage" src="" alt="Fotografia ampliada" class="w-full h-full object-contain">
+      </div>
+    </div>
+  </div>
+
   <!-- Scripts essenciais para validacao e submissao -->
   <script src="../../js/toast.js"></script>
   <script src="../../js/api.js?v=20261212b"></script>
-  <script src="../../js/cadastros.js?v=20261212b"></script>
+  <script src="../../js/cadastros.js?v=20261214a"></script>
   <script>
     document.addEventListener('DOMContentLoaded', function () {
       // Alternar visibilidade das senhas (Passo 4)

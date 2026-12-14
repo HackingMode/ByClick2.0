@@ -131,7 +131,7 @@
   function atualizarGeoLabel() {
     const labelEl = document.getElementById('header-geo-label');
     if (labelEl && buyerCoords) {
-      labelEl.textContent = `${buyerCoords.label} • 10 m`;
+      labelEl.textContent = `${buyerCoords.label} • 200 m`;
     }
   }
 

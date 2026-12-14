@@ -14,10 +14,10 @@ test('buildVitrineSearchUrl constrói URL de pesquisa com texto, preço máximo,
       maxPreco: 500000,
       lat: -8.916,
       lon: 13.186,
-      raioM: 15000,
+      raioM: 2500,
       tipo: 'produto',
     }),
-    '../../vitrine/?q=Port%C3%A1til&tipo=produto&max_preco=500000&lat=-8.916&lon=13.186&raio_m=15000'
+    '../../vitrine/?q=Port%C3%A1til&tipo=produto&max_preco=500000&lat=-8.916&lon=13.186&raio_m=2500'
   );
   assert.equal(buildVitrineSearchUrl({}), '../../vitrine/');
 });

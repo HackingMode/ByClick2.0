@@ -4,14 +4,14 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Vitrine — ByClick | Produtos, Serviços e Imóveis</title>
-  <meta name="description" content="Explore a Vitrine ByClick: produtos, serviços e imóveis perto de si em tempo real com mapa interactivo, filtro por raio de 10 m a 15 km e preço em Kwanzas.">
+  <meta name="description" content="Explore a Vitrine ByClick: produtos, serviços e imóveis perto de si em tempo real com mapa interactivo, filtro por raio de 200 m a 2,5 km e preço em Kwanzas.">
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../css/byclick-fonts.css">
   <link rel="stylesheet" href="../css/byclick-tailwind.css">
   <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
   <style>
     html { scroll-behavior: smooth; }
-    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+    .material-symbols-outlined:not(.hidden), .material-symbols-rounded:not(.hidden), .material-symbols-sharp:not(.hidden), .material-icons:not(.hidden) {
       display: inline-block; width: 1em; height: 1em; line-height: 1 !important;
       box-sizing: content-box; overflow: hidden; white-space: nowrap; direction: ltr; vertical-align: middle;
     }
@@ -141,7 +141,7 @@
                 Ofertas perto da sua localidade
               </h1>
               <p class="font-body text-body-md text-light-on-surface-variant">
-                Ative a localização para detectar a sua zona e filtrar produtos, serviços e imóveis num raio de 10 m a 15 km em tempo real.
+                Ative a localização para detectar a sua zona e filtrar produtos, serviços e imóveis num raio de 200 m a 2,5 km em tempo real.
               </p>
             </div>
 
@@ -197,17 +197,17 @@
 
               <div class="md:col-span-3">
                 <label for="radius-select" class="flex flex-col gap-1">
-                  <span class="font-label text-label-sm text-light-on-surface-variant">Raio (10 m a 15 km)</span>
+                  <span class="font-label text-label-sm text-light-on-surface-variant">Raio (200 m a 2,5 km)</span>
                   <div class="relative flex items-center">
                     <span aria-hidden="true" class="material-symbols-outlined absolute left-3 text-light-primary text-title-lg">my_location</span>
                     <select id="radius-select" class="w-full rounded border border-light-outline-variant bg-light-surface pl-10 pr-8 py-2 font-body text-body-md text-light-on-surface focus:border-light-primary focus:ring-1 focus:ring-light-primary">
                       <option value="all" selected>Toda Angola</option>
-                      <option value="10">Raio de 10 m</option>
-                      <option value="50">Raio de 50 m</option>
                       <option value="200">Raio de 200 m</option>
+                      <option value="500">Raio de 500 m</option>
                       <option value="1000">Raio de 1 km</option>
-                      <option value="5000">Raio de 5 km</option>
-                      <option value="15000">Raio de 15 km</option>
+                      <option value="1500">Raio de 1,5 km</option>
+                      <option value="2000">Raio de 2 km</option>
+                      <option value="2500">Raio de 2,5 km</option>
                     </select>
                   </div>
                 </label>
@@ -279,22 +279,22 @@
               </div>
 
               <div class="flex flex-col gap-1.5 pt-1">
-                <label for="radius-slider" class="sr-only">Ajustar raio entre 10 m e 15 km</label>
-                <input id="radius-slider" type="range" min="10" max="15000" step="10" value="15000" class="w-full accent-light-primary cursor-pointer">
+                <label for="radius-slider" class="sr-only">Ajustar raio entre 200 m e 2,5 km</label>
+                <input id="radius-slider" type="range" min="200" max="2500" step="50" value="2500" class="w-full accent-light-primary cursor-pointer">
                 <div class="flex items-center justify-between font-mono text-[11px] text-light-on-surface-variant tabular-nums">
-                  <span>10 m</span>
-                  <span>5 km</span>
-                  <span>15 km</span>
+                  <span>200 m</span>
+                  <span>1 km</span>
+                  <span>2,5 km</span>
                 </div>
               </div>
 
               <div class="flex flex-wrap gap-1.5 pt-1">
-                <button type="button" data-radius-preset="10" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">10 m</button>
-                <button type="button" data-radius-preset="50" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">50 m</button>
                 <button type="button" data-radius-preset="200" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">200 m</button>
+                <button type="button" data-radius-preset="500" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">500 m</button>
                 <button type="button" data-radius-preset="1000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">1 km</button>
-                <button type="button" data-radius-preset="5000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">5 km</button>
-                <button type="button" data-radius-preset="15000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">15 km</button>
+                <button type="button" data-radius-preset="1500" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">1,5 km</button>
+                <button type="button" data-radius-preset="2000" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">2 km</button>
+                <button type="button" data-radius-preset="2500" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary">2,5 km</button>
                 <button type="button" data-radius-preset="all" class="radius-preset-btn px-2.5 py-1 rounded-full border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-sm">Toda Angola</button>
               </div>
             </div>
@@ -390,8 +390,8 @@
                 Não encontrámos produtos, serviços ou imóveis para os filtros aplicados dentro da distância seleccionada.
               </p>
               <div class="flex flex-wrap items-center justify-center gap-3">
-                <button type="button" id="btn-widen-15km" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors">
-                  <span>Alargar para 15 km</span>
+                <button type="button" id="btn-widen-2500m" class="inline-flex items-center gap-gutter-xs px-gutter-md py-gutter-sm rounded border border-light-primary bg-light-primary-container text-light-on-primary-container font-label text-label-md hover:bg-light-primary hover:text-light-on-primary transition-colors">
+                  <span>Alargar para 2,5 km</span>
                 </button>
                 <button type="button" id="btn-reset-empty" class="inline-flex items-center gap-gutter-xs px-gutter-lg py-gutter-sm rounded bg-light-primary text-light-on-primary font-label text-label-md hover:bg-brand-terracotta transition-colors">
                   <span>Limpar filtros</span>
@@ -426,6 +426,48 @@
                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-light-primary inline-block"></span>Loja física</span>
                   <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-success inline-block"></span>Imóvel</span>
                 </div>
+              </div>
+
+              <!-- Ephemeral Route Controls Bar (active or cancelled during current session only) -->
+              <div id="vitrine-route-controls" data-testid="vitrine-route-controls" class="hidden flex-col sm:flex-row sm:items-center justify-between gap-2 rounded border border-light-outline-variant bg-light-surface-container-low px-3 py-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span id="vitrine-route-status-icon" class="material-symbols-outlined text-title-md text-light-primary shrink-0" aria-hidden="true">alt_route</span>
+                  <div class="min-w-0">
+                    <p id="vitrine-route-title" class="font-label text-label-md text-light-on-surface truncate">Rota ativa</p>
+                    <p id="vitrine-route-summary" class="font-body text-body-sm text-light-on-surface-variant truncate"></p>
+                  </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                  <button type="button" id="btn-reactivate-vitrine-route" data-testid="btn-reactivate-vitrine-route" class="hidden inline-flex items-center gap-1 px-3 py-1.5 rounded bg-light-primary text-light-on-primary font-label text-label-sm hover:bg-brand-terracotta transition-colors">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">play_arrow</span>
+                    <span>Ativar rota</span>
+                  </button>
+                  <button type="button" id="btn-restart-vitrine-route" data-testid="btn-restart-vitrine-route" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-on-surface font-label text-label-sm hover:border-light-primary transition-colors">
+                    <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">refresh</span>
+                    <span>Reiniciar rota</span>
+                  </button>
+                  <button type="button" id="btn-cancel-vitrine-route" data-testid="btn-cancel-vitrine-route" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded border border-light-outline-variant bg-light-surface text-light-error font-label text-label-sm hover:border-light-error transition-colors">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">close</span>
+                    <span>Cancelar rota</span>
+                  </button>
+                  <button type="button" id="btn-dismiss-cancelled-route" aria-label="Limpar destino" class="hidden inline-flex items-center justify-center w-7 h-7 rounded border border-light-outline-variant bg-light-surface text-light-on-surface-variant hover:text-light-on-surface transition-colors">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">delete_outline</span>
+                  </button>
+                </div>
+              </div>
+
+              <!-- Destination Arrival Banner -->
+              <div id="vitrine-arrival-banner" data-testid="vitrine-arrival-banner" role="status" aria-live="polite" class="hidden items-center justify-between gap-3 rounded border border-success bg-success-container text-on-success-container px-3 py-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">where_to_vote</span>
+                  <div class="min-w-0">
+                    <p class="font-headline text-title-md leading-tight">Chegou ao seu destino!!</p>
+                    <p id="vitrine-arrival-detail" class="font-body text-body-sm opacity-90 truncate"></p>
+                  </div>
+                </div>
+                <button type="button" id="btn-dismiss-arrival" aria-label="Fechar aviso de chegada" class="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-light-surface/50 shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+                </button>
               </div>
 
               <div id="vitrine-main-map" data-testid="vitrine-main-map" class="w-full h-[230px] sm:h-[250px] rounded border border-light-outline-variant overflow-hidden z-10"></div>
@@ -530,6 +572,6 @@
   <script src="../js/api.js?v=20261212b"></script>
   <script src="../js/toast.js"></script>
   <script src="../js/carrinho.js?v=20261212b"></script>
-  <script src="../js/vitrine.js?v=20261212b"></script>
+  <script src="../js/vitrine.js?v=20261214b"></script>
 </body>
 </html>

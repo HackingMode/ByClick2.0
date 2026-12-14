@@ -9,25 +9,25 @@ import {
   MAX_RADIUS_METERS,
 } from './vitrineGeo';
 
-test('clampRadiusMeters enforces 10m minimum and 15km maximum', () => {
+test('clampRadiusMeters enforces 200m minimum and 2,5km maximum', () => {
   assert.equal(clampRadiusMeters('all'), null);
   assert.equal(clampRadiusMeters(''), null);
   assert.equal(clampRadiusMeters(null), null);
-  assert.equal(clampRadiusMeters(2), MIN_RADIUS_METERS);
-  assert.equal(clampRadiusMeters(10), 10);
+  assert.equal(clampRadiusMeters(50), MIN_RADIUS_METERS);
+  assert.equal(clampRadiusMeters(200), 200);
   assert.equal(clampRadiusMeters(500), 500);
-  assert.equal(clampRadiusMeters(15000), MAX_RADIUS_METERS);
+  assert.equal(clampRadiusMeters(2500), MAX_RADIUS_METERS);
   assert.equal(clampRadiusMeters(50000), MAX_RADIUS_METERS);
 });
 
 test('individual seller product hides physical location and map pin while filtering nearby', () => {
-  // Buyer in Ingombota, Luanda; seller also in Ingombota (~0.5 km away)
+  // Buyer in Ingombota, Luanda; seller also in Ingombota (~0.4 km away)
   const near = evaluateOfferGeoAndPrivacy({
     tipo: 'produto',
     tipoVendedor: 'individual',
     buyerLat: -8.8147,
     buyerLon: 13.2302,
-    searchRadiusMeters: 5000,
+    searchRadiusMeters: 2000,
     itemLat: -8.818,
     itemLon: 13.232,
     itemProvincia: 'Luanda',
@@ -45,13 +45,13 @@ test('individual seller product hides physical location and map pin while filter
   assert.equal(near.publicEndereco, null);
   assert.match(near.localizacaoResumo, /Vendedor individual/i);
 
-  // Strict 10m filter rejects item 400m away even for individual product
+  // Strict 200m filter rejects item ~417m away even for individual product
   const strictTooFar = evaluateOfferGeoAndPrivacy({
     tipo: 'produto',
     tipoVendedor: 'individual',
     buyerLat: -8.8147,
     buyerLon: 13.2302,
-    searchRadiusMeters: 10,
+    searchRadiusMeters: 200,
     itemLat: -8.818,
     itemLon: 13.232,
     itemProvincia: 'Luanda',
@@ -64,9 +64,9 @@ test('company product exposes physical store location, coordinates, and distance
   const res = evaluateOfferGeoAndPrivacy({
     tipo: 'produto',
     tipoVendedor: 'empresa',
-    buyerLat: -8.8147,
-    buyerLon: 13.2302,
-    searchRadiusMeters: 15000,
+    buyerLat: -8.824,
+    buyerLon: 13.232,
+    searchRadiusMeters: 2500,
     itemLat: -8.8383,
     itemLon: 13.2344,
     itemProvincia: 'Luanda',
@@ -79,7 +79,7 @@ test('company product exposes physical store location, coordinates, and distance
   assert.equal(res.podeExibirNoMapa, true);
   assert.equal(res.publicLatitude, -8.8383);
   assert.equal(res.publicLongitude, 13.2344);
-  assert.ok(res.distanciaKm !== null && res.distanciaKm > 2 && res.distanciaKm < 3.5);
+  assert.ok(res.distanciaKm !== null && res.distanciaKm > 1 && res.distanciaKm <= 2.5);
   assert.equal(res.publicMunicipio, 'Maianga');
 });
 
@@ -89,7 +89,7 @@ test('imovel ALWAYS exposes real location and map pin even when seller is indivi
     tipoVendedor: 'individual',
     buyerLat: -8.916,
     buyerLon: 13.186,
-    searchRadiusMeters: 5000,
+    searchRadiusMeters: 2000,
     itemLat: -8.918,
     itemLon: 13.19,
     itemProvincia: 'Luanda',
@@ -110,9 +110,9 @@ test('individual service is delivered when buyer is within service coverage radi
   const inside = evaluateOfferGeoAndPrivacy({
     tipo: 'servico',
     tipoVendedor: 'individual',
-    buyerLat: -8.84,
+    buyerLat: -8.828,
     buyerLon: 13.23,
-    searchRadiusMeters: 15000,
+    searchRadiusMeters: 2500,
     itemLat: -8.8147,
     itemLon: 13.2302,
     serviceRaioAtuacaoKm: 10,
@@ -124,13 +124,13 @@ test('individual service is delivered when buyer is within service coverage radi
   assert.equal(inside.podeExibirNoMapa, false);
   assert.equal(inside.publicLatitude, null);
 
-  // Outside provider's 5km service radius even when search radius is 15km
+  // Outside provider's 5km service radius even when search radius is 2,5km
   const outsideServiceRadius = evaluateOfferGeoAndPrivacy({
     tipo: 'servico',
     tipoVendedor: 'individual',
     buyerLat: -8.918,
     buyerLon: 13.19,
-    searchRadiusMeters: 15000,
+    searchRadiusMeters: 2500,
     itemLat: -8.8147,
     itemLon: 13.2302,
     serviceRaioAtuacaoKm: 5,
@@ -139,7 +139,7 @@ test('individual service is delivered when buyer is within service coverage radi
   assert.equal(outsideServiceRadius.included, false);
 });
 
-test('computeDynamicMovementRadiusMeters detects direction and adjusts adaptive radius inside 10m-15km', () => {
+test('computeDynamicMovementRadiusMeters detects direction and adjusts adaptive radius inside 200m-2,5km', () => {
   // Stationary
   const still = computeDynamicMovementRadiusMeters({
     baseRadiusMeters: 1000,
@@ -155,7 +155,7 @@ test('computeDynamicMovementRadiusMeters detects direction and adjusts adaptive 
 
   // Moving south toward Talatona at vehicle speed
   const moving = computeDynamicMovementRadiusMeters({
-    baseRadiusMeters: 5000,
+    baseRadiusMeters: 1500,
     prevLat: -8.8147,
     prevLon: 13.2302,
     nextLat: -8.825,
@@ -166,11 +166,11 @@ test('computeDynamicMovementRadiusMeters detects direction and adjusts adaptive 
   assert.equal(moving.isMoving, true);
   assert.equal(moving.directionLabel, 'Sul');
   assert.ok(moving.displacementMeters > 1000);
-  assert.equal(moving.effectiveRadiusMeters, 7000);
+  assert.equal(moving.effectiveRadiusMeters, 2100);
 
-  // Never exceeds 15km
+  // Never exceeds 2,5km
   const capped = computeDynamicMovementRadiusMeters({
-    baseRadiusMeters: 14000,
+    baseRadiusMeters: 2200,
     prevLat: -8.8147,
     prevLon: 13.2302,
     nextLat: -8.825,

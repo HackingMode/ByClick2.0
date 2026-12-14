@@ -35,16 +35,16 @@ test('validateRouteCoords enforces finite lat/lon bounds', () => {
   assert.equal(validateRouteCoords('abc', '13.23', '-8.81', '13.23'), null);
 });
 
-test('evaluateRouteProximity allows stores within 10m-15km and rejects stores farther than 15km', () => {
+test('evaluateRouteProximity allows stores within 200m-2,5km and rejects stores farther than 2,5km', () => {
   const nearby = evaluateRouteProximity({
-    fromLat: -12.372,
-    fromLon: 13.552,
-    toLat: -12.35,
-    toLon: 13.5333,
+    fromLat: -8.83,
+    fromLon: 13.234,
+    toLat: -8.8383,
+    toLon: 13.2344,
   });
   assert.equal(nearby.allowed, true);
   assert.equal(nearby.code, 'OK');
-  assert.ok(nearby.distanceMeters <= 15000);
+  assert.ok(nearby.distanceMeters <= 2500);
 
   const far = evaluateRouteProximity({
     fromLat: -8.8147,
@@ -54,15 +54,16 @@ test('evaluateRouteProximity allows stores within 10m-15km and rejects stores fa
   });
   assert.equal(far.allowed, false);
   assert.equal(far.code, 'OUT_OF_RANGE');
-  assert.ok(far.distanceMeters > 15000);
-  assert.ok(far.detail?.includes('15 km'));
+  assert.ok(far.distanceMeters > 2500);
+  assert.ok(far.detail?.includes('2,5 km'));
+  assert.ok(far.detail?.includes('200 m'));
 
   const customTight = evaluateRouteProximity(
-    { fromLat: -12.372, fromLon: 13.552, toLat: -12.35, toLon: 13.5333 },
-    1000
+    { fromLat: -8.83, fromLon: 13.234, toLat: -8.8383, toLon: 13.2344 },
+    500
   );
   assert.equal(customTight.allowed, false);
-  assert.equal(customTight.maxAllowedMeters, 1000);
+  assert.equal(customTight.maxAllowedMeters, 500);
 });
 
 test('buildOsrmUpstreamUrls picks routed-car for driving and routed-foot for walking with alternatives and steps', () => {

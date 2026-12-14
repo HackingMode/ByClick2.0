@@ -107,16 +107,17 @@ export function evaluateRouteProximity(
       distanceMeters < 1000
         ? `${distanceMeters} m`
         : `${(distanceMeters / 1000).toFixed(1).replace('.', ',')} km`;
+    const maxKm = maxAllowedMeters / 1000;
     const maxFormatted =
       maxAllowedMeters < 1000
         ? `${maxAllowedMeters} m`
-        : `${(maxAllowedMeters / 1000).toFixed(0)} km`;
+        : `${Number.isInteger(maxKm) ? maxKm : maxKm.toFixed(1).replace('.', ',')} km`;
     return {
       allowed: false,
       distanceMeters,
       maxAllowedMeters,
       code: 'OUT_OF_RANGE',
-      detail: `Só é possível traçar rota para lojas próximas (alcance de 10 m a ${maxFormatted}). Esta loja está a ${distFormatted} de distância.`,
+      detail: `Só é possível traçar rota para lojas próximas (alcance de 200 m a ${maxFormatted}). Esta loja está a ${distFormatted} de distância.`,
     };
   }
 

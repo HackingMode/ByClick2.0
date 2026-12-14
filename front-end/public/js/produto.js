@@ -2,14 +2,14 @@
  * Detalhes do Produto — ByClick Angola (Modelo de Intermediação)
  * Adapta dinamicamente para Vendedor Individual vs Empresa (com filiais),
  * cenários A/B/C (entrega, recolha em ponto de encontro, ambos),
- * rota real pelas estradas (10 m – 15 km) apenas para lojas físicas,
+ * rota real pelas estradas (200 m – 2,5 km) apenas para lojas físicas,
  * e solicitação direta via API /produtos/:id/contacto.
  */
 
 (function () {
   const FAVORITOS_KEY = 'byclick_favoritos';
   const COORDS_STORAGE_KEY = 'byclick_user_coords';
-  const MAX_ROUTE_RANGE_METERS = 15000;
+  const MAX_ROUTE_RANGE_METERS = 2500;
 
   let currentProduct = null;
   let selectedBranch = null;
@@ -239,7 +239,7 @@
   function atualizarBotaoGeoHeader() {
     const lbl = document.getElementById('header-geo-label');
     const mobileLbl = document.getElementById('mobile-geo-label');
-    const text = buyerCoords?.label ? `${buyerCoords.label} • 15 km` : 'Ativar localização · Angola';
+    const text = buyerCoords?.label ? `${buyerCoords.label} • 2,5 km` : 'Ativar localização · Angola';
     if (lbl) lbl.textContent = text;
     if (mobileLbl) mobileLbl.textContent = buyerCoords?.label ? `Local: ${buyerCoords.label}` : 'Ativar localização em tempo real';
   }
@@ -1273,7 +1273,7 @@
       btn.classList.toggle('opacity-50', outOfRange);
       btn.classList.toggle('cursor-not-allowed', outOfRange);
       btn.title = outOfRange
-        ? `Fora do alcance de 10 m a 15 km (${prox.formattedDistance})`
+        ? `Fora do alcance de 200 m a 2,5 km (${prox.formattedDistance})`
         : 'Traçar rota pelas estradas até a loja';
     });
 
@@ -1483,7 +1483,7 @@
       const detected = await detectarLocalizacaoAtual();
       if (!detected) {
         if (typeof mostrarToast === 'function') {
-          mostrarToast('Ative a sua localização para verificar se a loja está no alcance de 10 m a 15 km.', 'info');
+          mostrarToast('Ative a sua localização para verificar se a loja está no alcance de 200 m a 2,5 km.', 'info');
         }
         return;
       }
@@ -1497,7 +1497,7 @@
       clearDrawnRouteLayers();
       if (typeof mostrarToast === 'function') {
         mostrarToast(
-          `Rota indisponível: esta loja está a ${prox.formattedDistance} (alcance máximo de 15 km).`,
+          `Rota indisponível: esta loja está a ${prox.formattedDistance} (alcance máximo de 2,5 km).`,
           'warning'
         );
       }
@@ -1526,9 +1526,9 @@
 
     const prox = checkStoreProximity(target.lat, target.lon);
     if (prox.known && !prox.allowed) {
-      if (distBadge) distBadge.textContent = `${prox.formattedDistance} (fora dos 15 km)`;
+      if (distBadge) distBadge.textContent = `${prox.formattedDistance} (fora dos 2,5 km)`;
       if (routeBadge) {
-        routeBadge.textContent = `Fora do alcance (${prox.formattedDistance} · máx. 15 km)`;
+        routeBadge.textContent = `Fora do alcance (${prox.formattedDistance} · máx. 2,5 km)`;
         routeBadge.classList.remove('hidden', 'bg-light-primary-container', 'text-light-on-primary-container');
         routeBadge.classList.add('bg-warning-container', 'text-on-warning-container');
       }

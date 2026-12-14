@@ -198,7 +198,6 @@ function buildLocalFontsCss() {
   line-height: 1;
   letter-spacing: normal;
   text-transform: none;
-  display: inline-block;
   white-space: nowrap;
   word-wrap: normal;
   direction: ltr;
@@ -206,7 +205,11 @@ function buildLocalFontsCss() {
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
   font-feature-settings: "liga";
-}`);
+}
+.material-symbols-outlined:not(.hidden) {
+  display: inline-block;
+}
+`);
 
   fs.writeFileSync(path.join(CSS_DIR, 'byclick-fonts.css'), cssChunks.join('\n\n') + '\n', 'utf8');
   console.log('Generated front-end/public/css/byclick-fonts.css');

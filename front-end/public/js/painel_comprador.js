@@ -71,7 +71,7 @@ function buildSearchUrl({ q = '', maxPreco = '', tipo = '' } = {}) {
   if (buyerState.coords && Number.isFinite(buyerState.coords.lat) && Number.isFinite(buyerState.coords.lon)) {
     params.set('lat', String(buyerState.coords.lat));
     params.set('lon', String(buyerState.coords.lon));
-    params.set('raio_m', '15000');
+    params.set('raio_m', '2500');
   }
   const qs = params.toString();
   return qs ? `../../vitrine/?${qs}` : '../../vitrine/';
@@ -249,7 +249,7 @@ function atualizarLabelsLocalidade() {
   const heroInput = document.getElementById('heroLocation');
   if (topLabel) topLabel.textContent = label;
   if (heroInput && document.activeElement !== heroInput) {
-    heroInput.value = `${label} (15 km)`;
+    heroInput.value = `${label} (2,5 km)`;
   }
 }
 
@@ -662,7 +662,7 @@ async function carregarDescobertasProximas() {
     if (buyerState.coords && Number.isFinite(buyerState.coords.lat) && Number.isFinite(buyerState.coords.lon)) {
       params.set('lat', String(buyerState.coords.lat));
       params.set('lon', String(buyerState.coords.lon));
-      params.set('raio_m', '15000');
+      params.set('raio_m', '2500');
     }
     const items = await apiCall('GET', `/vitrine/pesquisa?${params.toString()}`);
     buyerState.vitrineItens = Array.isArray(items) ? items : [];

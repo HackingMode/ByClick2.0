@@ -62,7 +62,7 @@ test('canPerformCompanyAction enforces RBAC for administrador, gestor_comercial,
   );
 });
 
-test('resolveProductStoreBranches selects nearest in-stock branch and computes route reachability (10m-15km)', () => {
+test('resolveProductStoreBranches selects nearest in-stock branch and computes route reachability (200m-2,5km)', () => {
   const stores: LojaEmpresa[] = [
     {
       id: 1,

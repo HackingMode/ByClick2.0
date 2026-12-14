@@ -506,13 +506,36 @@ function stopFaceCameraWhenLeaving(current, next) {
 }
 
 // Previews de imagem usados nos cadastros de comprador, vendedor e empresa.
-loadPreview('profileInput', 'previewImage', { placeholderId: 'avatarPlaceholderIcon', maxBytes: 5 * 1024 * 1024 });
+const photoPreviewRegistry = {};
+
+loadPreview('profileInput', 'previewImage', {
+  placeholderId: 'avatarPlaceholderIcon',
+  previewBoxId: 'avatarPreviewBox',
+  controlsId: 'buyerPhotoControls',
+  emptyTriggerId: 'buyerPhotoEmptyTrigger',
+  defaultMode: 'contain',
+  shape: 'circle',
+  maxBytes: 5 * 1024 * 1024
+});
 loadPreview('biInput', 'biPreview');
-loadPreview('sellerProfileInput', 'sellerProfilePreview', { placeholderId: 'sellerAvatarIcon', maxBytes: 5 * 1024 * 1024 });
+loadPreview('sellerProfileInput', 'sellerProfilePreview', {
+  placeholderId: 'sellerAvatarIcon',
+  previewBoxId: 'sellerProfilePreviewBox',
+  controlsId: 'sellerProfileControls',
+  emptyTriggerId: 'sellerProfileEmptyTrigger',
+  defaultMode: 'contain',
+  shape: 'circle',
+  maxBytes: 5 * 1024 * 1024
+});
 loadPreview('facePhotoInput', 'facePreview', {
   placeholderId: 'facePlaceholderIcon',
+  previewBoxId: 'facePreviewBox',
+  controlsId: 'facePhotoControls',
+  emptyTriggerId: 'facePhotoEmptyTrigger',
   hiddenInputId: 'facePhotoData',
   dropzoneId: 'faceVerifyDropzone',
+  defaultMode: 'contain',
+  shape: 'rounded',
   maxBytes: 5 * 1024 * 1024
 });
 loadPreview('companyLogoInput', 'companyLogoPreview', {
@@ -521,16 +544,164 @@ loadPreview('companyLogoInput', 'companyLogoPreview', {
 });
 loadPdfUpload('companyCertidaoInput', 'companyCertidaoData', 'certidao-filename', 'certidaoDropzone', 10 * 1024 * 1024);
 
+function applyPhotoDisplayMode(imageId, mode) {
+  const safeMode = mode === 'cover' ? 'cover' : 'contain';
+  const img = document.getElementById(imageId);
+  const cfg = photoPreviewRegistry[imageId] || {};
+  const previewBox = cfg.previewBoxId ? document.getElementById(cfg.previewBoxId) : img?.parentElement;
+  const shape = previewBox?.dataset?.photoShape || cfg.shape || 'rounded';
+
+  if (img) {
+    img.classList.remove('object-cover', 'object-contain');
+    img.classList.add(safeMode === 'contain' ? 'object-contain' : 'object-cover');
+  }
+
+  if (previewBox) {
+    previewBox.dataset.photoMode = safeMode;
+    if (shape === 'circle') {
+      previewBox.classList.toggle('rounded-full', safeMode === 'cover');
+      previewBox.classList.toggle('rounded-md', safeMode === 'contain');
+      previewBox.classList.toggle('p-1', safeMode === 'contain');
+    } else {
+      previewBox.classList.toggle('p-1', safeMode === 'contain');
+    }
+  }
+
+  document.querySelectorAll(`[data-photo-target="${imageId}"][data-photo-mode-btn]`).forEach(btn => {
+    const isActive = btn.getAttribute('data-photo-mode-btn') === safeMode;
+    btn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    btn.classList.toggle('bg-light-primary', isActive);
+    btn.classList.toggle('text-light-on-primary', isActive);
+    btn.classList.toggle('text-light-on-surface-variant', !isActive);
+    btn.classList.toggle('hover:text-light-on-surface', !isActive);
+  });
+}
+
+function clearPhotoPreview(inputId) {
+  const input = document.getElementById(inputId);
+  if (input) {
+    input.value = '';
+  }
+
+  const entry = Object.values(photoPreviewRegistry).find(item => item.inputId === inputId);
+  if (!entry) return;
+
+  const image = document.getElementById(entry.imageId);
+  if (image) {
+    image.src = '';
+    image.classList.add('hidden');
+  }
+
+  if (entry.placeholderId) {
+    const placeholder = document.getElementById(entry.placeholderId);
+    if (placeholder) placeholder.classList.remove('hidden');
+  }
+
+  if (entry.hiddenInputId) {
+    const hiddenInput = document.getElementById(entry.hiddenInputId);
+    if (hiddenInput) hiddenInput.value = '';
+  }
+
+  if (entry.controlsId) {
+    const controls = document.getElementById(entry.controlsId);
+    if (controls) {
+      controls.classList.add('hidden');
+      controls.classList.remove('flex');
+    }
+  }
+
+  if (entry.emptyTriggerId) {
+    const trigger = document.getElementById(entry.emptyTriggerId);
+    if (trigger) trigger.classList.remove('hidden');
+  }
+}
+
+function initPhotoDisplayInteractions() {
+  document.querySelectorAll('[data-photo-mode-btn][data-photo-target]').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const targetId = this.getAttribute('data-photo-target');
+      const mode = this.getAttribute('data-photo-mode-btn');
+      if (targetId && mode) {
+        applyPhotoDisplayMode(targetId, mode);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-photo-remove]').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const inputId = this.getAttribute('data-photo-remove');
+      if (inputId) {
+        clearPhotoPreview(inputId);
+      }
+    });
+  });
+
+  const modal = document.getElementById('photoLightboxModal');
+  const modalImg = document.getElementById('photoLightboxImage');
+  const closeBtn = document.getElementById('closePhotoLightboxBtn');
+
+  const closeLightbox = () => {
+    if (!modal) return;
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+    if (modalImg) modalImg.src = '';
+  };
+
+  document.querySelectorAll('[data-photo-zoom]').forEach(btn => {
+    btn.addEventListener('click', function () {
+      const targetId = this.getAttribute('data-photo-zoom');
+      const srcImg = targetId ? document.getElementById(targetId) : null;
+      if (!modal || !modalImg || !srcImg || !srcImg.src || srcImg.classList.contains('hidden')) return;
+      modalImg.src = srcImg.src;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    });
+  });
+
+  closeBtn?.addEventListener('click', closeLightbox);
+  modal?.addEventListener('click', e => {
+    if (e.target === modal) closeLightbox();
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && modal && !modal.classList.contains('hidden')) {
+      closeLightbox();
+    }
+  });
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initPhotoDisplayInteractions);
+} else {
+  initPhotoDisplayInteractions();
+}
+
 // Le o arquivo escolhido pelo usuario e mostra a imagem no elemento de preview.
 function loadPreview(inputId, imageId, options = {}) {
   const input = document.getElementById(inputId);
   const image = document.getElementById(imageId);
+
+  photoPreviewRegistry[imageId] = {
+    inputId,
+    imageId,
+    ...options
+  };
 
   if (input && image) {
     input.addEventListener('change', function () {
       const file = this.files && this.files[0];
 
       if (!file) return;
+
+      const mime = String(file.type || '').toLowerCase();
+      const name = String(file.name || '').toLowerCase();
+      const isImage = mime.startsWith('image/') || /\.(png|jpe?g|webp|gif|bmp|avif|heic|heif)$/i.test(name);
+      if (!isImage) {
+        if (typeof mostrarToast === 'function') {
+          mostrarToast('Seleccione apenas uma imagem válida (JPG, PNG ou WebP).', 'error');
+        }
+        this.value = '';
+        return;
+      }
 
       if (options.maxBytes && file.size > options.maxBytes) {
         if (typeof mostrarToast === 'function') {
@@ -556,10 +727,27 @@ function loadPreview(inputId, imageId, options = {}) {
           if (hiddenInput) hiddenInput.value = e.target.result;
         }
 
+        if (options.controlsId) {
+          const controls = document.getElementById(options.controlsId);
+          if (controls) {
+            controls.classList.remove('hidden');
+            controls.classList.add('flex');
+          }
+        }
+
+        if (options.emptyTriggerId) {
+          const trigger = document.getElementById(options.emptyTriggerId);
+          if (trigger) trigger.classList.add('hidden');
+        }
+
         if (options.dropzoneId) {
           const dropzone = document.getElementById(options.dropzoneId);
           if (dropzone) limparErroInput(dropzone);
         }
+
+        const previewBox = options.previewBoxId ? document.getElementById(options.previewBoxId) : null;
+        const activeMode = previewBox?.dataset?.photoMode || options.defaultMode || 'contain';
+        applyPhotoDisplayMode(imageId, activeMode);
       };
 
       reader.readAsDataURL(file);

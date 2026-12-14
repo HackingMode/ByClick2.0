@@ -1,21 +1,21 @@
 /**
  * Vitrine ByClick — Pesquisa em tempo real de Produtos, Serviços e Imóveis
- * Com geolocalização contínua, raio estrito (10 m – 15 km), mapa interactivo e privacidade de vendedores individuais.
+ * Com geolocalização contínua, raio estrito (200 m – 2,5 km), mapa interactivo e privacidade de vendedores individuais.
  */
 
 (function () {
   const ITENS_POR_PAGINA = 12;
   const FAVORITOS_KEY = 'byclick_favoritos';
   const RATINGS_KEY = 'byclick_vitrine_ratings';
-  const MIN_RADIUS_M = 10;
-  const MAX_RADIUS_M = 15000;
-  const DEFAULT_ACTIVE_RADIUS_M = 15000;
+  const MIN_RADIUS_M = 200;
+  const MAX_RADIUS_M = 2500;
+  const DEFAULT_ACTIVE_RADIUS_M = 2500;
   const DEFAULT_LUANDA = { lat: -8.8147, lon: 13.2302, provincia: 'Luanda', municipio: 'Ingombota', label: 'Ingombota, Luanda' };
 
   let todasAsOfertas = [];
   let ofertasFiltradas = [];
-  let baseRadiusSetting = 'all'; // 'all' | number (10..15000)
-  let effectiveRadiusMeters = null; // numeric when active (10..15000) or null for Toda Angola
+  let baseRadiusSetting = 'all'; // 'all' | number (200..2500)
+  let effectiveRadiusMeters = null; // numeric when active (200..2500) or null for Toda Angola
   let selectedCategories = new Set(['produto', 'servico', 'imovel']);
   let apenasFavoritos = false;
   let apenasNoMapa = false;
@@ -30,6 +30,9 @@
   let movementInfo = { isMoving: false, directionLabel: null, displacementMeters: 0 };
   let watchId = null;
 
+  const ARRIVAL_THRESHOLD_METERS = 20;
+  const ARRIVAL_MESSAGE = 'Chegou ao seu destino!!';
+
   let mainMap = null;
   let mainBuyerMarker = null;
   let mainRadiusCircle = null;
@@ -38,7 +41,12 @@
   let mainRouteCasingLine = null;
   let mainRouteCalloutMarker = null;
   let vitrineRouteMode = 'driving';
-  let lastVitrineRouteTarget = null;
+  let routeNavState = {
+    status: 'idle', // 'idle' | 'active' | 'cancelled' | 'arrived'
+    activeTarget: null,
+    cancelledTarget: null,
+    arrivedTargetName: null,
+  };
   let vitrineRouteSeq = 0;
   const markerByOfferKey = new Map();
 
@@ -64,7 +72,17 @@
     all: 'todos',
   };
 
+  function purgeAnyStoredRouteState() {
+    try {
+      localStorage.removeItem('byclick_vitrine_route');
+      sessionStorage.removeItem('byclick_vitrine_route');
+    } catch {
+      // ignora erro de storage
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', async () => {
+    purgeAnyStoredRouteState();
     initMobileMenu();
     atualizarNavbarAuth();
     atualizarBadgeFavoritos();
@@ -72,14 +90,23 @@
     aplicarParametrosUrl();
     inicializarMapas();
     bindEventos();
+    resetarEstadoRotaCompletamente(false);
     sincronizarControlesRaio();
     sincronizarBotoesTab();
     sincronizarCheckboxesCategoria();
     await carregarOfertas();
   });
 
+  window.addEventListener('pageshow', (event) => {
+    purgeAnyStoredRouteState();
+    if (event.persisted) {
+      resetarEstadoRotaCompletamente(true);
+    }
+  });
+
   window.addEventListener('beforeunload', () => {
     pararMonitorizacaoMovimento();
+    purgeAnyStoredRouteState();
   });
 
   function initMobileMenu() {
@@ -332,14 +359,34 @@
           b.classList.toggle('text-light-on-surface-variant', !active);
           b.classList.toggle('hover:text-light-on-surface', !active);
         });
-        if (lastVitrineRouteTarget) {
+        if (routeNavState.status === 'active' && routeNavState.activeTarget) {
           desenharLinhaDistancia(
-            lastVitrineRouteTarget.lat,
-            lastVitrineRouteTarget.lon,
-            lastVitrineRouteTarget.name
+            routeNavState.activeTarget.lat,
+            routeNavState.activeTarget.lon,
+            routeNavState.activeTarget.name
           );
         }
       });
+    });
+
+    document.getElementById('btn-cancel-vitrine-route')?.addEventListener('click', () => {
+      cancelarRotaAtual();
+    });
+
+    document.getElementById('btn-reactivate-vitrine-route')?.addEventListener('click', () => {
+      reativarRotaCancelada();
+    });
+
+    document.getElementById('btn-restart-vitrine-route')?.addEventListener('click', () => {
+      reiniciarRotaAtual();
+    });
+
+    document.getElementById('btn-dismiss-cancelled-route')?.addEventListener('click', () => {
+      resetarEstadoRotaCompletamente(true);
+    });
+
+    document.getElementById('btn-dismiss-arrival')?.addEventListener('click', () => {
+      resetarEstadoRotaCompletamente(true);
     });
 
     // Availability & Favorites checkboxes
@@ -396,7 +443,7 @@
     const clearHandler = () => limparTodosFiltros();
     document.getElementById('btn-clear-filters')?.addEventListener('click', clearHandler);
     document.getElementById('btn-reset-empty')?.addEventListener('click', clearHandler);
-    document.getElementById('btn-widen-15km')?.addEventListener('click', () => definirRaio('15000'));
+    document.getElementById('btn-widen-2500m')?.addEventListener('click', () => definirRaio('2500'));
 
     // Map toggle & mobile sidebar toggle
     document.getElementById('btn-toggle-map')?.addEventListener('click', () => {
@@ -489,6 +536,7 @@
       effectiveRadiusMeters = null;
     }
 
+    resetarEstadoRotaCompletamente(false);
     atualizarEstadoBotaoFavoritos();
     sincronizarBotoesTab();
     sincronizarCheckboxesCategoria();
@@ -691,6 +739,7 @@
     prevMovementCoords = { lat, lon };
     userCoords = { lat, lon, provincia, municipio, label };
     atualizarLabelsLocalizacao();
+    verificarChegadaNaPosicaoAtual();
   }
 
   function iniciarMonitorizacaoMovimento() {
@@ -703,7 +752,8 @@
       async (pos) => {
         const nextLat = pos.coords.latitude;
         const nextLon = pos.coords.longitude;
-        if (userCoords) {
+        const arrivedOnWatch = verificarChegadaEmCoordenadas(nextLat, nextLon);
+        if (userCoords && !arrivedOnWatch) {
           const deltaKm = calcularHaversineKm(userCoords.lat, userCoords.lon, nextLat, nextLon) || 0;
           if (deltaKm * 1000 < 5) return; // ignora micro-ruído estacionário (< 5m)
         }
@@ -1285,7 +1335,7 @@
                 }
                 if (!userCoords) {
                   if (typeof mostrarToast === 'function') {
-                    mostrarToast('Ative a sua localização para traçar rota até lojas próximas (10 m a 15 km).', 'info');
+                    mostrarToast('Ative a sua localização para traçar rota até lojas próximas (200 m a 2,5 km).', 'info');
                   }
                   return;
                 }
@@ -1306,8 +1356,10 @@
     }
 
     const caption = document.getElementById('map-status-caption');
-    if (caption) {
-      if (userCoords) {
+    if (caption && routeNavState.status !== 'arrived') {
+      if (routeNavState.status === 'cancelled' && routeNavState.cancelledTarget) {
+        caption.textContent = `Rota cancelada para ${routeNavState.cancelledTarget.name}. Clique em "Ativar rota" quando quiser voltar a traçar.`;
+      } else if (userCoords) {
         caption.textContent = `${plotCount} ponto(s) físicos no mapa a partir de ${userCoords.label} (raio de ${formatRadiusLabel(effectiveRadiusMeters)}).`;
       } else {
         caption.textContent = `${plotCount} lojas e imóveis com localização pública no mapa. Ative a sua localização para ver a rota pelas estradas até cada loja.`;
@@ -1315,7 +1367,7 @@
     }
 
     try {
-      if (mainRadiusCircle && userCoords && effectiveRadiusMeters != null && effectiveRadiusMeters <= 15000) {
+      if (mainRadiusCircle && userCoords && effectiveRadiusMeters != null && effectiveRadiusMeters <= MAX_RADIUS_M) {
         mainMap.fitBounds(mainRadiusCircle.getBounds(), { padding: [24, 24], maxZoom: 16 });
       } else if (boundsPoints.length >= 2) {
         mainMap.fitBounds(L.latLngBounds(boundsPoints), { padding: [32, 32], maxZoom: 15 });
@@ -1324,6 +1376,191 @@
       }
     } catch {
       // ignora erro de bounds quando mapa oculto
+    }
+
+    sincronizarBarraControleRota();
+
+    if (routeNavState.status === 'active' && routeNavState.activeTarget && userCoords) {
+      if (!verificarChegadaNaPosicaoAtual()) {
+        desenharLinhaDistancia(
+          routeNavState.activeTarget.lat,
+          routeNavState.activeTarget.lon,
+          routeNavState.activeTarget.name,
+          false
+        );
+      }
+    }
+  }
+
+  function calcularDistanciaEmMetros(lat1, lon1, lat2, lon2) {
+    const km = calcularHaversineKm(lat1, lon1, lat2, lon2);
+    if (km === null || !Number.isFinite(km)) return null;
+    return Math.max(0, Math.round(km * 1000));
+  }
+
+  function verificarChegadaEmCoordenadas(lat, lon) {
+    if (routeNavState.status !== 'active' || !routeNavState.activeTarget) return false;
+    const distM = calcularDistanciaEmMetros(
+      lat,
+      lon,
+      routeNavState.activeTarget.lat,
+      routeNavState.activeTarget.lon
+    );
+    return distM !== null && distM <= ARRIVAL_THRESHOLD_METERS;
+  }
+
+  function verificarChegadaNaPosicaoAtual() {
+    if (!userCoords || routeNavState.status !== 'active' || !routeNavState.activeTarget) {
+      return false;
+    }
+    if (verificarChegadaEmCoordenadas(userCoords.lat, userCoords.lon)) {
+      concluirChegadaAoDestino(routeNavState.activeTarget.name);
+      return true;
+    }
+    return false;
+  }
+
+  function concluirChegadaAoDestino(targetName) {
+    vitrineRouteSeq++;
+    clearVitrineRouteLayers();
+    routeNavState = {
+      status: 'arrived',
+      activeTarget: null,
+      cancelledTarget: null,
+      arrivedTargetName: targetName || 'Destino',
+    };
+    const mapEl = document.getElementById('vitrine-main-map');
+    if (mapEl) {
+      mapEl.setAttribute('data-route-points', '0');
+      mapEl.setAttribute('data-route-status', 'arrived');
+    }
+    const caption = document.getElementById('map-status-caption');
+    if (caption) {
+      caption.textContent = `${ARRIVAL_MESSAGE} (${routeNavState.arrivedTargetName})`;
+    }
+    sincronizarBarraControleRota();
+    if (typeof mostrarToast === 'function') {
+      mostrarToast(ARRIVAL_MESSAGE, 'success', 5000);
+    }
+  }
+
+  function cancelarRotaAtual() {
+    if (routeNavState.status !== 'active' || !routeNavState.activeTarget) return;
+    const target = routeNavState.activeTarget;
+    vitrineRouteSeq++;
+    clearVitrineRouteLayers();
+    routeNavState = {
+      status: 'cancelled',
+      activeTarget: null,
+      cancelledTarget: target,
+      arrivedTargetName: null,
+    };
+    const mapEl = document.getElementById('vitrine-main-map');
+    if (mapEl) {
+      mapEl.setAttribute('data-route-points', '0');
+      mapEl.setAttribute('data-route-status', 'cancelled');
+    }
+    const caption = document.getElementById('map-status-caption');
+    if (caption) {
+      caption.textContent = `Rota cancelada para ${target.name}. Clique em "Ativar rota" para traçar novamente.`;
+    }
+    sincronizarBarraControleRota();
+  }
+
+  async function reativarRotaCancelada() {
+    if (routeNavState.status !== 'cancelled' || !routeNavState.cancelledTarget) return;
+    const target = routeNavState.cancelledTarget;
+    if (!userCoords && typeof ativarLocalizacaoTempoReal === 'function') {
+      await ativarLocalizacaoTempoReal(true);
+    }
+    if (!userCoords) return;
+    await desenharLinhaDistancia(target.lat, target.lon, target.name, true);
+  }
+
+  async function reiniciarRotaAtual() {
+    if (routeNavState.status !== 'active' || !routeNavState.activeTarget) return;
+    const target = routeNavState.activeTarget;
+    vitrineRouteSeq++;
+    clearVitrineRouteLayers();
+    await desenharLinhaDistancia(target.lat, target.lon, target.name, true);
+  }
+
+  function resetarEstadoRotaCompletamente(atualizarCaption = true) {
+    vitrineRouteSeq++;
+    clearVitrineRouteLayers();
+    routeNavState = {
+      status: 'idle',
+      activeTarget: null,
+      cancelledTarget: null,
+      arrivedTargetName: null,
+    };
+    const mapEl = document.getElementById('vitrine-main-map');
+    if (mapEl) {
+      mapEl.setAttribute('data-route-points', '0');
+      mapEl.setAttribute('data-route-status', 'idle');
+    }
+    sincronizarBarraControleRota();
+    if (atualizarCaption) {
+      const caption = document.getElementById('map-status-caption');
+      if (caption) {
+        caption.textContent = userCoords
+          ? `Mapa centrado em ${userCoords.label} (raio de ${formatRadiusLabel(effectiveRadiusMeters)}). Clique numa loja para traçar a rota.`
+          : 'Mostra a sua posição, o raio de pesquisa e lojas físicas, empresas de serviços e imóveis próximos.';
+      }
+    }
+  }
+
+  function sincronizarBarraControleRota(summaryLabel = '') {
+    const controlsBar = document.getElementById('vitrine-route-controls');
+    const titleEl = document.getElementById('vitrine-route-title');
+    const summaryEl = document.getElementById('vitrine-route-summary');
+    const iconEl = document.getElementById('vitrine-route-status-icon');
+    const btnReactivate = document.getElementById('btn-reactivate-vitrine-route');
+    const btnRestart = document.getElementById('btn-restart-vitrine-route');
+    const btnCancel = document.getElementById('btn-cancel-vitrine-route');
+    const btnDismissCancelled = document.getElementById('btn-dismiss-cancelled-route');
+    const arrivalBanner = document.getElementById('vitrine-arrival-banner');
+    const arrivalDetail = document.getElementById('vitrine-arrival-detail');
+
+    const status = routeNavState.status;
+
+    if (arrivalBanner) {
+      const showArrival = status === 'arrived';
+      arrivalBanner.classList.toggle('hidden', !showArrival);
+      arrivalBanner.classList.toggle('flex', showArrival);
+      if (showArrival && arrivalDetail) {
+        arrivalDetail.textContent = routeNavState.arrivedTargetName
+          ? `Destino alcançado: ${routeNavState.arrivedTargetName}. A rota foi encerrada.`
+          : 'A rota foi encerrada.';
+      }
+    }
+
+    if (!controlsBar) return;
+
+    if (status === 'active' && routeNavState.activeTarget) {
+      controlsBar.classList.remove('hidden');
+      controlsBar.classList.add('flex');
+      if (iconEl) iconEl.textContent = 'alt_route';
+      if (titleEl) titleEl.textContent = `Rota ativa até ${routeNavState.activeTarget.name}`;
+      if (summaryEl && summaryLabel) summaryEl.textContent = summaryLabel;
+      btnReactivate?.classList.add('hidden');
+      btnRestart?.classList.remove('hidden');
+      btnCancel?.classList.remove('hidden');
+      btnDismissCancelled?.classList.add('hidden');
+    } else if (status === 'cancelled' && routeNavState.cancelledTarget) {
+      controlsBar.classList.remove('hidden');
+      controlsBar.classList.add('flex');
+      if (iconEl) iconEl.textContent = 'pause_circle';
+      if (titleEl) titleEl.textContent = `Rota cancelada — ${routeNavState.cancelledTarget.name}`;
+      if (summaryEl) summaryEl.textContent = 'Rota removida do mapa. Pode ativar novamente quando quiser.';
+      btnReactivate?.classList.remove('hidden');
+      btnRestart?.classList.add('hidden');
+      btnCancel?.classList.add('hidden');
+      btnDismissCancelled?.classList.remove('hidden');
+    } else {
+      controlsBar.classList.add('hidden');
+      controlsBar.classList.remove('flex');
+      if (summaryEl) summaryEl.textContent = '';
     }
   }
 
@@ -1345,24 +1582,43 @@
 
   async function desenharLinhaDistancia(targetLat, targetLon, targetName = 'Loja', showToastOnReject = false) {
     if (typeof L === 'undefined' || !mainMap || !userCoords) return;
-    lastVitrineRouteTarget = { lat: targetLat, lon: targetLon, name: targetName };
+
+    const mapEl = document.getElementById('vitrine-main-map');
+    const caption = document.getElementById('map-status-caption');
+    const distM = calcularDistanciaEmMetros(userCoords.lat, userCoords.lon, targetLat, targetLon);
+
+    if (distM !== null && distM <= ARRIVAL_THRESHOLD_METERS) {
+      concluirChegadaAoDestino(targetName);
+      return;
+    }
+
+    routeNavState = {
+      status: 'active',
+      activeTarget: { lat: targetLat, lon: targetLon, name: targetName },
+      cancelledTarget: null,
+      arrivedTargetName: null,
+    };
     const reqSeq = ++vitrineRouteSeq;
     const mode = vitrineRouteMode === 'walking' ? 'walking' : 'driving';
     const maxRouteM = effectiveRadiusMeters != null ? clampRadius(effectiveRadiusMeters) : MAX_RADIUS_M;
-    const distKm = calcularHaversineKm(userCoords.lat, userCoords.lon, targetLat, targetLon);
-    const distM = distKm !== null ? Math.round(distKm * 1000) : Infinity;
+    const distKm = distM !== null ? distM / 1000 : Infinity;
 
-    const caption = document.getElementById('map-status-caption');
-    const mapEl = document.getElementById('vitrine-main-map');
-
-    if (distM > maxRouteM || distM > MAX_RADIUS_M) {
+    if (distM === null || distM > maxRouteM || distM > MAX_RADIUS_M) {
       clearVitrineRouteLayers();
+      routeNavState = {
+        status: 'idle',
+        activeTarget: null,
+        cancelledTarget: null,
+        arrivedTargetName: null,
+      };
       if (mapEl) {
         mapEl.setAttribute('data-route-points', '0');
         mapEl.setAttribute('data-route-in-range', 'false');
+        mapEl.setAttribute('data-route-status', 'idle');
       }
-      const distLabel = formatarDistancia(distKm) || 'fora do raio';
-      const msg = `${targetName} está a ${distLabel} — só é possível traçar rota para lojas próximas (10 m a ${formatRadiusLabel(maxRouteM)}).`;
+      sincronizarBarraControleRota();
+      const distLabel = Number.isFinite(distKm) ? (formatarDistancia(distKm) || 'fora do raio') : 'fora do raio';
+      const msg = `${targetName} está a ${distLabel} — só é possível traçar rota para lojas próximas (200 m a ${formatRadiusLabel(maxRouteM)}).`;
       if (caption) caption.textContent = msg;
       if (showToastOnReject && typeof mostrarToast === 'function') {
         mostrarToast(msg, 'warning');
@@ -1370,9 +1626,12 @@
       return;
     }
 
-    if (caption) {
-      caption.textContent = `A traçar rota ${mode === 'walking' ? 'a pé' : 'de carro'} até ${targetName}...`;
+    if (mapEl) {
+      mapEl.setAttribute('data-route-status', 'active');
     }
+    const loadingText = `A traçar rota ${mode === 'walking' ? 'a pé' : 'de carro'} até ${targetName}...`;
+    if (caption) caption.textContent = loadingText;
+    sincronizarBarraControleRota(loadingText);
 
     let routeData = null;
     let rejectedOutOfRange = false;
@@ -1402,14 +1661,22 @@
       routeData = null;
     }
 
-    if (reqSeq !== vitrineRouteSeq || !mainMap) return;
+    if (reqSeq !== vitrineRouteSeq || !mainMap || routeNavState.status !== 'active') return;
 
     if (rejectedOutOfRange) {
       clearVitrineRouteLayers();
+      routeNavState = {
+        status: 'idle',
+        activeTarget: null,
+        cancelledTarget: null,
+        arrivedTargetName: null,
+      };
       if (mapEl) {
         mapEl.setAttribute('data-route-points', '0');
         mapEl.setAttribute('data-route-in-range', 'false');
+        mapEl.setAttribute('data-route-status', 'idle');
       }
+      sincronizarBarraControleRota();
       return;
     }
 
@@ -1479,6 +1746,7 @@
       mapEl.setAttribute('data-route-points', String(coords.length));
       mapEl.setAttribute('data-route-mode', mode);
       mapEl.setAttribute('data-route-in-range', 'true');
+      mapEl.setAttribute('data-route-status', 'active');
     }
 
     try {
@@ -1488,9 +1756,11 @@
       // ignora
     }
 
-    if (caption && routeData?.label) {
-      caption.textContent = `Rota até ${targetName} — ${routeData.label}`;
+    const summaryText = routeData?.label || `${mode === 'walking' ? 'A pé' : 'De carro'} · ${formatarDistancia(distKm) || ''}`;
+    if (caption) {
+      caption.textContent = `Rota até ${targetName} — ${summaryText}`;
     }
+    sincronizarBarraControleRota(summaryText);
   }
 
   function focarOfertaNoMapa(tipo, id) {
@@ -1511,7 +1781,7 @@
     } else {
       const caption = document.getElementById('map-status-caption');
       if (caption) {
-        caption.textContent = `Ative a sua localização para traçar rota até ${targetName} (apenas lojas entre 10 m e 15 km).`;
+        caption.textContent = `Ative a sua localização para traçar rota até ${targetName} (apenas lojas entre 200 m e 2,5 km).`;
       }
     }
   }

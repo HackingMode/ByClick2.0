@@ -1,6 +1,6 @@
 /**
  * Perfil da Loja — ByClick Angola (Modelo de Intermediação)
- * Adapta dinamicamente para Empresa/Loja Física (filiais, mapa, rota 10m–15km)
+ * Adapta dinamicamente para Empresa/Loja Física (filiais, mapa, rota 200m–2,5km)
  * vs Vendedor Individual (privacidade de morada residencial),
  * catálogo filtrável (produtos, serviços, imóveis), lista de interesse e chat direto.
  */
@@ -8,7 +8,7 @@
 (function () {
   const FAVORITOS_KEY = 'byclick_favoritos';
   const COORDS_STORAGE_KEY = 'byclick_user_coords';
-  const MAX_ROUTE_RANGE_METERS = 15000;
+  const MAX_ROUTE_RANGE_METERS = 2500;
 
   let currentStore = null;
   let selectedBranch = null;
@@ -216,7 +216,7 @@
               return m !== null ? (m < 1000 ? `${m} m` : `${(m / 1000).toFixed(1).replace('.', ',')} km`) : null;
             })()
           : null;
-      const text = dist ? `${buyerCoords.label} • ${dist}` : `${buyerCoords.label} (15 km)`;
+      const text = dist ? `${buyerCoords.label} • ${dist}` : `${buyerCoords.label} (2,5 km)`;
       if (labelEl) labelEl.textContent = text;
       if (mobileEl) mobileEl.textContent = `Localização: ${buyerCoords.label}`;
     } else {
@@ -728,7 +728,7 @@
 
     if (!buyerCoords) {
       if (summaryEl) {
-        summaryEl.textContent = 'Ative a sua localização para traçar a rota (alcance de 10 m a 15 km).';
+        summaryEl.textContent = 'Ative a sua localização para traçar a rota (alcance de 200 m a 2,5 km).';
         summaryEl.classList.remove('hidden');
       }
       return;
@@ -749,7 +749,7 @@
 
     if (meters !== null && meters > MAX_ROUTE_RANGE_METERS) {
       if (summaryEl) {
-        summaryEl.textContent = `Esta loja está a ${formatDistanceShort(meters)} — fora do raio de rota direta (10 m a 15 km). Combine envio pelo chat ou WhatsApp.`;
+        summaryEl.textContent = `Esta loja está a ${formatDistanceShort(meters)} — fora do raio de rota direta (200 m a 2,5 km). Combine envio pelo chat ou WhatsApp.`;
         summaryEl.classList.remove('hidden');
       }
       const bounds = L.latLngBounds([[buyerCoords.lat, buyerCoords.lon], [sLat, sLon]]);
