@@ -15,6 +15,13 @@
       "when": 1797163800708,
       "tag": "0001_modern_slipstream",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797350400000,
+      "tag": "0002_persistent_auth_controls",
+      "breakpoints": true
     }
   ]
 }

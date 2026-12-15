@@ -85,6 +85,9 @@ import {
 } from './src/utils/storeProfile.js';
 import {
   ensureDbReady,
+  dbRateLimitCheckAndRecord,
+  dbCleanupAuthRecords,
+  dbDeleteOwnAccount,
   dbCreateAvaliacao,
   dbCreateCategoria,
   dbCreateCodigoPreRegisto,
@@ -125,6 +128,7 @@ import {
   dbUpdateUtilizador,
 } from './src/db/persistence.js';
 import { requireAuth, type FirebaseAuthRequest } from './src/middleware/auth.js';
+import { hasSqlConfig } from './src/db/index.js';
 import { getOrCreateUser } from './src/db/users.js';
 import { compararOtpHash, decidirRateLimit, hashOtp, verificarOtpComTentativas } from './src/utils/authOtp.js';
 
@@ -657,8 +661,15 @@ async function validarEmailPreRegisto(emailNormalizado: string, codigoEmail = ''
 }
 
 const rateBuckets = new Map<string, number[]>();
-function rateLimitWait(key: string, limit: number, windowMs: number, minimumMs = 0): number {
+async function rateLimitWait(key: string, limit: number, windowMs: number, minimumMs = 0): Promise<number> {
   const now = Date.now();
+  if (hasSqlConfig()) {
+    try {
+      const dbDecision = await dbRateLimitCheckAndRecord(key, now, limit, windowMs, minimumMs);
+      rateBuckets.set(key, dbDecision.timestamps);
+      return dbDecision.waitSeconds;
+    } catch { /* database unavailable: retain per-process protection */ }
+  }
   const decision = decidirRateLimit(rateBuckets.get(key) || [], now, limit, windowMs, minimumMs);
   const active = decision.timestamps;
   if (decision.waitSeconds) { rateBuckets.set(key, active); return decision.waitSeconds; }
@@ -942,6 +953,7 @@ const registerCompradorHandler = async (req: Request, res: Response) => {
         tipo: 'email',
         expira_em: Date.now() + 30 * 60 * 1000,
         usado: false,
+        tentativas: 0,
       },
       store.genId('codigo')
     );
@@ -1376,8 +1388,8 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
     }
   }
 
-  const ipWait = rateLimitWait(`reg-ip:${req.ip}`, 20, 60 * 60 * 1000);
-  const destWait = rateLimitWait(`reg-dest:${canal}:${destinoNormalizado}`, 3, 10 * 60 * 1000, 60 * 1000);
+  const ipWait = await rateLimitWait(`reg-ip:${req.ip}`, 20, 60 * 60 * 1000);
+  const destWait = await rateLimitWait(`reg-dest:${canal}:${destinoNormalizado}`, 3, 10 * 60 * 1000, 60 * 1000);
   const waitSeconds = Math.max(ipWait, destWait);
   if (waitSeconds) {
     res.setHeader('Retry-After', String(waitSeconds));
@@ -1475,8 +1487,9 @@ app.post('/api/v1/auth/verificar-codigo-registo', async (req, res) => {
   }
 
   validacao.emailEntry.verificado = true;
-  const updates = [dbUpdateCodigoPreRegisto(validacao.emailEntry.id, { verificado: true })];
-  if (validacao.smsEntry) { validacao.smsEntry.verificado = true; updates.push(dbUpdateCodigoPreRegisto(validacao.smsEntry.id, { verificado: true })); }
+  validacao.emailEntry.expira_em = Date.now() + 30 * 60 * 1000;
+  const updates = [dbUpdateCodigoPreRegisto(validacao.emailEntry.id, { verificado: true, expira_em: validacao.emailEntry.expira_em })];
+  if (validacao.smsEntry) { validacao.smsEntry.verificado = true; validacao.smsEntry.expira_em = validacao.emailEntry.expira_em; updates.push(dbUpdateCodigoPreRegisto(validacao.smsEntry.id, { verificado: true, expira_em: validacao.smsEntry.expira_em })); }
   await Promise.all(updates);
 
   return res.json({
@@ -1514,24 +1527,60 @@ app.get('/api/v1/auth/me', authMiddleware, (req: AuthRequest, res) => {
   return res.json(serializeUser(req.user!));
 });
 
-const resetAttempts = new Map<number, number>();
+app.delete('/api/v1/auth/me', authMiddleware, async (req: AuthRequest, res) => {
+  const user = req.user!;
+  const senha = String(req.body?.senha || '');
+  if (!bcrypt.compareSync(senha, user.senha_hash)) return res.status(400).json({ mensagem: 'A palavra-passe actual está incorrecta.' });
+  if (user.tipo_utilizador === 'admin') return res.status(403).json({ mensagem: 'Contas de administrador não podem ser eliminadas por esta via.' });
+  try {
+    if (hasSqlConfig()) await dbDeleteOwnAccount(user.id);
+    const sellerIds = new Set(store.perfisVendedor.filter(p => p.utilizador_id === user.id).map(p => p.id));
+    const productIds = new Set(store.produtos.filter(p => sellerIds.has(p.vendedor_id)).map(p => p.id));
+    const serviceIds = new Set(store.servicos.filter(p => sellerIds.has(p.vendedor_id)).map(p => p.id));
+    const homeIds = new Set(store.imoveis.filter(p => sellerIds.has(p.vendedor_id)).map(p => p.id));
+    store.utilizadores = store.utilizadores.filter(u => u.id !== user.id);
+    store.enderecos = store.enderecos.filter(x => x.utilizador_id !== user.id);
+    store.perfisVendedor = store.perfisVendedor.filter(x => !sellerIds.has(x.id));
+    store.produtos = store.produtos.filter(x => !productIds.has(x.id));
+    store.servicos = store.servicos.filter(x => !serviceIds.has(x.id));
+    store.imoveis = store.imoveis.filter(x => !homeIds.has(x.id));
+    store.pedidos = store.pedidos.filter(x => x.comprador_id !== user.id);
+    store.pedidosServico = store.pedidosServico.filter(x => x.comprador_id !== user.id && !serviceIds.has(x.servico_id));
+    store.avaliacoes = store.avaliacoes.filter(x => x.avaliador_id !== user.id && !sellerIds.has(x.vendedor_id));
+    store.notificacoes = store.notificacoes.filter(x => x.utilizador_id !== user.id);
+    store.pedidosPromocao = store.pedidosPromocao.filter(x => !sellerIds.has(x.vendedor_id));
+    store.codigosVerificacao = store.codigosVerificacao.filter(x => x.utilizador_id !== user.id);
+    store.propostasImovel = store.propostasImovel.filter(x => x.comprador_id !== user.id && !homeIds.has(x.imovel_id));
+    store.lojasEmpresa = store.lojasEmpresa.filter(x => !sellerIds.has(x.empresa_id));
+    store.funcionariosEmpresa = store.funcionariosEmpresa.filter(x => !sellerIds.has(x.empresa_id));
+    store.empresaMembros = store.empresaMembros.filter(x => x.utilizador_id !== user.id && !sellerIds.has(x.empresa_id));
+    const conversations = new Set(store.conversasChat.filter(x => x.comprador_id === user.id || sellerIds.has(x.vendedor_id)).map(x => x.id));
+    store.conversasChat = store.conversasChat.filter(x => !conversations.has(x.id));
+    store.mensagensChat = store.mensagensChat.filter(x => x.remetente_utilizador_id !== user.id && !conversations.has(x.conversa_id));
+    return res.status(200).json({ mensagem: 'A conta foi eliminada com sucesso.' });
+  } catch (error) {
+    if (error instanceof Error && error.message === 'CONTA_COM_PEDIDOS_DE_TERCEIROS') return res.status(409).json({ mensagem: 'A conta não pode ser eliminada porque existem pedidos de compradores associados aos seus anúncios.' });
+    console.error('Falha ao eliminar conta do utilizador.');
+    return res.status(500).json({ mensagem: 'Não foi possível eliminar a conta neste momento.' });
+  }
+});
+
 const recoveryGeneric = { mensagem: 'Se a conta existir, foi enviado um código de recuperação.' };
 app.post('/api/v1/auth/recuperar-senha', async (req, res) => {
   const { identificador } = req.body || {};
   const started = Date.now();
-  const ipWait = rateLimitWait(`reset-ip:${req.ip}`, 20, 60 * 60 * 1000);
+  const ipWait = await rateLimitWait(`reset-ip:${req.ip}`, 20, 60 * 60 * 1000);
   if (ipWait) { res.setHeader('Retry-After', String(ipWait)); return res.status(429).json({ detail: `Muitas tentativas. Tente novamente dentro de ${ipWait} segundos.` }); }
   const ident = String(identificador || '').trim().toLowerCase();
-  const destWait = ident ? rateLimitWait(`reset-dest:${ident}`, 3, 10 * 60 * 1000, 60 * 1000) : 0;
+  const destWait = ident ? await rateLimitWait(`reset-dest:${ident}`, 3, 10 * 60 * 1000, 60 * 1000) : 0;
   if (!destWait) {
     try {
       const user = store.utilizadores.find((u) => u.email.toLowerCase() === ident || u.numero_telefone === ident);
       if (user) {
         for (const c of store.codigosVerificacao) if (c.utilizador_id === user.id && c.tipo === 'reset_senha' && !c.usado) { c.usado = true; await dbUpdateCodigoVerificacao(c.id, { usado: true }); }
         const codigo = gerarOtp();
-        const novoCodigo = await dbCreateCodigoVerificacao({ utilizador_id: user.id, codigo: hashOtp(codigo), tipo: 'reset_senha', expira_em: Date.now() + 30 * 60 * 1000, usado: false }, store.genId('codigo'));
+        const novoCodigo = await dbCreateCodigoVerificacao({ utilizador_id: user.id, codigo: hashOtp(codigo), tipo: 'reset_senha', expira_em: Date.now() + 30 * 60 * 1000, usado: false, tentativas: 0 }, store.genId('codigo'));
         store.codigosVerificacao.push(novoCodigo);
-        resetAttempts.set(novoCodigo.id, 0);
         try { await enviarEmailRecuperacaoSenha(user.email, codigo); }
         catch (err) { novoCodigo.usado = true; await dbUpdateCodigoVerificacao(novoCodigo.id, { usado: true }); console.error('Falha no envio do email de recuperação de senha.'); }
       }
@@ -1565,10 +1614,11 @@ app.post('/api/v1/auth/redefinir-senha', async (req, res) => {
   );
   if (!entry) return res.status(400).json({ detail: 'Código inválido ou expirado' });
 
-  const resultadoOtp = verificarOtpComTentativas(String(codigo || ''), entry.codigo, resetAttempts.get(entry.id) || 0);
+  const resultadoOtp = verificarOtpComTentativas(String(codigo || ''), entry.codigo, entry.tentativas || 0);
   if (!resultadoOtp.valido) {
-    resetAttempts.set(entry.id, resultadoOtp.tentativas);
-    if (resultadoOtp.bloqueado) { entry.usado = true; await dbUpdateCodigoVerificacao(entry.id, { usado: true }); }
+    entry.tentativas = resultadoOtp.tentativas;
+    if (resultadoOtp.bloqueado) entry.usado = true;
+    await dbUpdateCodigoVerificacao(entry.id, { tentativas: entry.tentativas, ...(resultadoOtp.bloqueado ? { usado: true } : {}) });
     return res.status(400).json({ detail: 'Código inválido ou expirado' });
   }
 
@@ -4965,4 +5015,13 @@ app.use('/api', (_req, res) => {
 
 app.listen(PORT, '0.0.0.0', () => {
   console.log(`ByClick Marketplace running on http://localhost:${PORT}`);
+  const cleanupAuthRecords = () => {
+    const now = Date.now();
+    store.codigosPreRegisto = store.codigosPreRegisto.filter(c => !((c.usado || c.expira_em <= now) && c.expira_em <= now - 24 * 60 * 60 * 1000));
+    store.codigosVerificacao = store.codigosVerificacao.filter(c => !((c.usado || c.expira_em <= now) && c.expira_em <= now - 24 * 60 * 60 * 1000));
+    void dbCleanupAuthRecords(now).catch(() => undefined);
+  };
+  cleanupAuthRecords();
+  const cleanupTimer = setInterval(cleanupAuthRecords, 60 * 60 * 1000);
+  cleanupTimer.unref();
 });

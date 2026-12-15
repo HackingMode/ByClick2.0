@@ -1,6 +1,7 @@
 import { eq } from 'drizzle-orm';
 import { db, hasSqlConfig, createPool } from './index.js';
 import { ensureAdminInPostgres } from './adminSeed.js';
+import { decidirRateLimit } from '../utils/authOtp.js';
 import {
   avaliacoes,
   categorias,
@@ -16,6 +17,7 @@ import {
   municipios,
   notificacoes,
   pedidos,
+  rateLimitEventos,
   pedidosPromocao,
   pedidosServico,
   perfisVendedor,
@@ -61,6 +63,58 @@ let initialized = false;
 
 export function isDbPersistenceEnabled(): boolean {
   return hasSqlConfig();
+}
+
+export async function dbRateLimitCheckAndRecord(key: string, now: number, limit: number, windowMs: number, minimumMs = 0): Promise<{ timestamps: number[]; waitSeconds: number }> {
+  const pool = createPool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [key]);
+    const since = now - windowMs;
+    const result = await client.query<{ criado_em: string }>('SELECT criado_em FROM rate_limit_eventos WHERE chave = $1 AND criado_em >= $2 ORDER BY criado_em', [key, since]);
+    const timestamps = result.rows.map(row => Number(row.criado_em));
+    const decision = decidirRateLimit(timestamps, now, limit, windowMs, minimumMs);
+    if (!decision.waitSeconds) await client.query('INSERT INTO rate_limit_eventos (chave, criado_em) VALUES ($1, $2)', [key, now]);
+    await client.query('COMMIT');
+    return { timestamps: decision.timestamps, waitSeconds: decision.waitSeconds };
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => undefined);
+    throw error;
+  } finally { client.release(); }
+}
+
+export async function dbCleanupAuthRecords(now = Date.now()): Promise<void> {
+  if (!hasSqlConfig()) return;
+  const cutoff = now - 24 * 60 * 60 * 1000;
+  await createPool().query('DELETE FROM codigos_pre_registo WHERE (usado = TRUE OR expira_em <= $1) AND expira_em <= $2', [now, cutoff]);
+  await createPool().query('DELETE FROM codigos_verificacao WHERE (usado = TRUE OR expira_em <= $1) AND expira_em <= $2', [now, cutoff]);
+  await createPool().query('DELETE FROM rate_limit_eventos WHERE criado_em < $1', [now - 2 * 60 * 60 * 1000]);
+}
+
+export async function dbDeleteOwnAccount(userId: number): Promise<void> {
+  const pool = createPool();
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const seller = await client.query<{ id: number }>('SELECT id FROM perfis_vendedor WHERE utilizador_id = $1', [userId]);
+    const sellerIds = seller.rows.map(row => row.id);
+    if (sellerIds.length) {
+      const serviceConflict = await client.query('SELECT 1 FROM pedidos_servico ps JOIN servicos s ON s.id = ps.servico_id WHERE s.vendedor_id = ANY($1::int[]) LIMIT 1', [sellerIds]);
+      if (serviceConflict.rowCount) throw new Error('CONTA_COM_PEDIDOS_DE_TERCEIROS');
+      const conflict = await client.query('SELECT 1 FROM pedidos p, jsonb_array_elements(p.itens) item WHERE EXISTS (SELECT 1 FROM unnest($1::int[]) sid WHERE sid = COALESCE((item->>\'vendedor_id\')::int, -1)) LIMIT 1', [sellerIds]);
+      if (conflict.rowCount) throw new Error('CONTA_COM_PEDIDOS_DE_TERCEIROS');
+    }
+    await client.query('DELETE FROM utilizadores WHERE id = $1', [userId]);
+    if (sellerIds.length) {
+      await client.query('DELETE FROM perfis_vendedor WHERE id = ANY($1::int[])', [sellerIds]);
+      await client.query('DELETE FROM conversas_chat WHERE vendedor_id = ANY($1::int[])', [sellerIds]);
+      await client.query('DELETE FROM pedidos_promocao WHERE vendedor_id = ANY($1::int[])', [sellerIds]);
+      await client.query('DELETE FROM avaliacoes WHERE vendedor_id = ANY($1::int[])', [sellerIds]);
+    }
+    await client.query('COMMIT');
+  } catch (error) { await client.query('ROLLBACK').catch(() => undefined); throw error; }
+  finally { client.release(); }
 }
 
 function mapUtilizadorRow(row: typeof utilizadores.$inferSelect): Utilizador {
@@ -945,6 +999,7 @@ export async function loadAllFromPostgres(store: typeof StoreInstance): Promise<
     })),
     codigosVerificacao: codVerRows.map((cv) => ({
       ...cv,
+      tentativas: cv.tentativas ?? 0,
       tipo: cv.tipo as 'email' | 'telefone' | 'reset_senha',
     })),
     codigosPreRegisto: codPreRows.map((cp) => ({
@@ -1006,6 +1061,9 @@ export async function ensureTablesExist(): Promise<void> {
     `CREATE TABLE IF NOT EXISTS notificacoes (id SERIAL PRIMARY KEY, utilizador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, titulo TEXT NOT NULL, mensagem TEXT NOT NULL, lida BOOLEAN NOT NULL DEFAULT FALSE, tipo TEXT NOT NULL DEFAULT 'sistema', criado_em TEXT NOT NULL);`,
     `CREATE TABLE IF NOT EXISTS pedidos_promocao (id SERIAL PRIMARY KEY, vendedor_id INTEGER REFERENCES perfis_vendedor(id) ON DELETE CASCADE NOT NULL, mensagem_solicitacao TEXT, status TEXT NOT NULL DEFAULT 'pendente', observacoes_admin TEXT, criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL);`,
     `CREATE TABLE IF NOT EXISTS codigos_verificacao (id SERIAL PRIMARY KEY, utilizador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, codigo TEXT NOT NULL, tipo TEXT NOT NULL, expira_em DOUBLE PRECISION NOT NULL, usado BOOLEAN NOT NULL DEFAULT FALSE);`,
+    `ALTER TABLE codigos_verificacao ADD COLUMN IF NOT EXISTS tentativas INTEGER NOT NULL DEFAULT 0;`,
+    `CREATE TABLE IF NOT EXISTS rate_limit_eventos (id SERIAL PRIMARY KEY, chave TEXT NOT NULL, criado_em BIGINT NOT NULL);`,
+    `CREATE INDEX IF NOT EXISTS rate_limit_eventos_chave_criado_em_idx ON rate_limit_eventos (chave, criado_em);`,
     `CREATE TABLE IF NOT EXISTS codigos_pre_registo (id SERIAL PRIMARY KEY, tipo TEXT NOT NULL, destino TEXT NOT NULL, codigo_hash TEXT NOT NULL, expira_em DOUBLE PRECISION NOT NULL, tentativas INTEGER NOT NULL DEFAULT 0, verificado BOOLEAN NOT NULL DEFAULT FALSE, usado BOOLEAN NOT NULL DEFAULT FALSE);`,
     `CREATE TABLE IF NOT EXISTS propostas_imovel (id SERIAL PRIMARY KEY, imovel_id INTEGER REFERENCES imoveis(id) ON DELETE CASCADE NOT NULL, comprador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, mensagem TEXT NOT NULL, valor_proposto DOUBLE PRECISION, status TEXT NOT NULL DEFAULT 'pendente', criado_em TEXT NOT NULL, atualizado_em TEXT NOT NULL);`,
     `CREATE TABLE IF NOT EXISTS conversas_chat (id SERIAL PRIMARY KEY, comprador_id INTEGER REFERENCES utilizadores(id) ON DELETE CASCADE NOT NULL, vendedor_id INTEGER REFERENCES perfis_vendedor(id) ON DELETE CASCADE NOT NULL, categoria TEXT NOT NULL DEFAULT 'produto', anuncio_id INTEGER NOT NULL, titulo_anuncio TEXT NOT NULL, preco_resumo TEXT, modalidade_resumo TEXT, imagem_anuncio_url TEXT, ultima_mensagem TEXT, ultima_mensagem_em TEXT NOT NULL, nao_lidas_comprador INTEGER NOT NULL DEFAULT 0, nao_lidas_vendedor INTEGER NOT NULL DEFAULT 0, criado_em TEXT NOT NULL);`,
@@ -1657,6 +1715,7 @@ export async function dbCreateCodigoVerificacao(
         tipo: data.tipo,
         expira_em: data.expira_em,
         usado: data.usado,
+        tentativas: data.tentativas ?? 0,
       })
       .returning();
     return {

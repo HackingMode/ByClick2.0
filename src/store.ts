@@ -310,6 +310,7 @@ export interface CodigoVerificacao {
   tipo: 'email' | 'telefone' | 'reset_senha';
   expira_em: number;
   usado: boolean;
+  tentativas: number;
 }
 
 export interface CodigoPreRegisto {

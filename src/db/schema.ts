@@ -1,6 +1,7 @@
 import { relations } from 'drizzle-orm';
 import {
   boolean,
+  bigint,
   doublePrecision,
   integer,
   jsonb,
@@ -375,6 +376,13 @@ export const codigosVerificacao = pgTable('codigos_verificacao', {
   tipo: text('tipo').notNull(),
   expira_em: doublePrecision('expira_em').notNull(),
   usado: boolean('usado').notNull().default(false),
+  tentativas: integer('tentativas').notNull().default(0),
+});
+
+export const rateLimitEventos = pgTable('rate_limit_eventos', {
+  id: serial('id').primaryKey(),
+  chave: text('chave').notNull(),
+  criado_em: bigint('criado_em', { mode: 'number' }).notNull(),
 });
 
 export const codigosPreRegisto = pgTable('codigos_pre_registo', {
