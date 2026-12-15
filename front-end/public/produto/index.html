@@ -633,6 +633,20 @@
                 <span class="font-body text-body-sm text-light-on-surface-variant">Pelas estradas (200 m – 2,5 km)</span>
               </div>
 
+              <!-- Destination Arrival Banner -->
+              <div id="produto-arrival-banner" data-testid="produto-arrival-banner" role="status" aria-live="polite" class="hidden items-center justify-between gap-3 rounded border border-success bg-success-container text-on-success-container px-3 py-2.5">
+                <div class="flex items-center gap-2.5 min-w-0">
+                  <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">where_to_vote</span>
+                  <div class="min-w-0">
+                    <p class="font-headline text-title-md leading-tight">Chegou ao seu destino!!</p>
+                    <p id="produto-arrival-detail" class="font-body text-body-sm opacity-90 truncate"></p>
+                  </div>
+                </div>
+                <button type="button" id="btn-dismiss-produto-arrival" aria-label="Fechar aviso de chegada" class="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-light-surface/50 shrink-0 transition-colors">
+                  <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
+                </button>
+              </div>
+
               <!-- Company Map Container -->
               <div id="storeMapWrapper" class="hidden relative rounded-md border border-light-outline-variant overflow-hidden flex-1 min-h-[260px] bg-light-surface-container">
                 <div id="storeMap" class="w-full h-full min-h-[260px] z-10"></div>
@@ -746,6 +760,6 @@
   <script src="../vendor/leaflet/leaflet.js"></script>
   <script src="../js/api.js"></script>
   <script src="../js/toast.js"></script>
-  <script src="../js/produto.js?v=20261214a"></script>
+  <script src="../js/produto.js?v=20261215a"></script>
 </body>
 </html>

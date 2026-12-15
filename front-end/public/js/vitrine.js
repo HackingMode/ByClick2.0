@@ -1316,12 +1316,6 @@
         .addTo(mainOffersLayer)
         .bindPopup(popupHtml);
 
-      marker.on('click', () => {
-        if (userCoords && routeInRange) {
-          desenharLinhaDistancia(lat, lon, routeTitle);
-        }
-      });
-
       marker.on('popupopen', () => {
         setTimeout(() => {
           document.querySelectorAll('.vitrine-popup-route-btn').forEach((btn) => {
@@ -1330,8 +1324,8 @@
               const tLon = Number(btn.getAttribute('data-route-lon'));
               const tName = btn.getAttribute('data-route-name') || 'Loja';
               if (!userCoords) {
-                if (typeof obterLocalizacaoComprador === 'function') {
-                  await obterLocalizacaoComprador(true);
+                if (typeof ativarLocalizacaoTempoReal === 'function') {
+                  await ativarLocalizacaoTempoReal(true);
                 }
                 if (!userCoords) {
                   if (typeof mostrarToast === 'function') {
@@ -1358,7 +1352,7 @@
     const caption = document.getElementById('map-status-caption');
     if (caption && routeNavState.status !== 'arrived') {
       if (routeNavState.status === 'cancelled' && routeNavState.cancelledTarget) {
-        caption.textContent = `Rota cancelada para ${routeNavState.cancelledTarget.name}. Clique em "Ativar rota" quando quiser voltar a traçar.`;
+        caption.textContent = `Rota desativada para ${routeNavState.cancelledTarget.name}. Clique em "Ativar rota" quando quiser voltar a traçar.`;
       } else if (userCoords) {
         caption.textContent = `${plotCount} ponto(s) físicos no mapa a partir de ${userCoords.label} (raio de ${formatRadiusLabel(effectiveRadiusMeters)}).`;
       } else {
@@ -1462,7 +1456,7 @@
     }
     const caption = document.getElementById('map-status-caption');
     if (caption) {
-      caption.textContent = `Rota cancelada para ${target.name}. Clique em "Ativar rota" para traçar novamente.`;
+      caption.textContent = `Rota desativada para ${target.name}. Clique em "Ativar rota" para traçar novamente.`;
     }
     sincronizarBarraControleRota();
   }
@@ -1551,7 +1545,7 @@
       controlsBar.classList.remove('hidden');
       controlsBar.classList.add('flex');
       if (iconEl) iconEl.textContent = 'pause_circle';
-      if (titleEl) titleEl.textContent = `Rota cancelada — ${routeNavState.cancelledTarget.name}`;
+      if (titleEl) titleEl.textContent = `Rota desativada — ${routeNavState.cancelledTarget.name}`;
       if (summaryEl) summaryEl.textContent = 'Rota removida do mapa. Pode ativar novamente quando quiser.';
       btnReactivate?.classList.remove('hidden');
       btnRestart?.classList.add('hidden');
@@ -1776,13 +1770,11 @@
     marker.openPopup();
     document.getElementById('vitrine-map-section')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
 
-    if (userCoords) {
-      desenharLinhaDistancia(latLng.lat, latLng.lng, targetName, true);
-    } else {
-      const caption = document.getElementById('map-status-caption');
-      if (caption) {
-        caption.textContent = `Ative a sua localização para traçar rota até ${targetName} (apenas lojas entre 200 m e 2,5 km).`;
-      }
+    const caption = document.getElementById('map-status-caption');
+    if (caption && routeNavState.status === 'idle') {
+      caption.textContent = userCoords
+        ? `${targetName} selecionada no mapa. Clique em "Traçar rota até a loja" no marcador quando quiser iniciar a rota.`
+        : `Ative a sua localização para traçar rota até ${targetName} (apenas lojas entre 200 m e 2,5 km).`;
     }
   }
 
