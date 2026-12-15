@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', function() {
   const resetForm = document.getElementById('resetForm');
-  const identificadorSalvo = localStorage.getItem('reset_identificador');
+  const identificadorSalvo = new URLSearchParams(window.location.search).get('identificador') || sessionStorage.getItem('reset_identificador');
 
   // Se nao tiver o identificador salvo, redirecionar de volta
   if (!identificadorSalvo) {
@@ -25,8 +25,8 @@ document.addEventListener('DOMContentLoaded', function() {
 
     let temErros = false;
 
-    if (!codigo || codigo.length < 4) {
-      document.getElementById('codigoError').textContent = 'Código inválido.';
+    if (!/^\d{6}$/.test(codigo)) {
+      document.getElementById('codigoError').textContent = 'Introduza o código completo de 6 dígitos.';
       temErros = true;
     }
 
@@ -71,7 +71,7 @@ document.addEventListener('DOMContentLoaded', function() {
         mostrarToast('Palavra-passe alterada com sucesso!', 'success');
         
         // Limpar storage
-        localStorage.removeItem('reset_identificador');
+        sessionStorage.removeItem('reset_identificador');
 
         // Redirecionar para o login
         setTimeout(() => {

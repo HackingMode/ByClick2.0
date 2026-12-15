@@ -242,6 +242,22 @@
     }
 
     const formStep1 = document.getElementById('form-step-1');
+    let recoveryIdentifier = sessionStorage.getItem('reset_identificador') || '';
+    let recoveryCode = '';
+    let resendTimer = null;
+    const resendButton = document.querySelector('#form-step-2 button[type="button"]');
+    const otpBoxes = [...document.querySelectorAll('.otp-box')];
+    const readOtp = () => otpBoxes.map(box => box.value).join('');
+    async function sendRecoveryCode(identifier) {
+      await apiCall('POST', '/auth/recuperar-senha', { identificador: identifier });
+      recoveryIdentifier = identifier; sessionStorage.setItem('reset_identificador', identifier);
+    }
+    function startResendCooldown() {
+      let left = 60; if (resendTimer) clearInterval(resendTimer);
+      resendButton.disabled = true; resendButton.textContent = `Reenviar código (${left}s)`;
+      resendTimer = setInterval(() => { left -= 1; resendButton.textContent = left ? `Reenviar código (${left}s)` : 'Reenviar código'; if (!left) { clearInterval(resendTimer); resendButton.disabled = false; } }, 1000);
+    }
+    resendButton?.addEventListener('click', async () => { try { await sendRecoveryCode(recoveryIdentifier); startResendCooldown(); if (typeof showToast === 'function') showToast('Se a conta existir, foi enviado um código de recuperação.', 'success'); } catch (error) { if (typeof showToast === 'function') showToast(error.message || 'Não foi possível reenviar o código.', 'error'); } });
     if (formStep1) {
       formStep1.addEventListener('submit', async (e) => {
         e.preventDefault();
@@ -249,7 +265,8 @@
         if (val) {
           document.getElementById('sent-target').textContent = val;
           try {
-            await apiCall('POST', '/auth/recuperar-senha', { identificador: val });
+            await sendRecoveryCode(val);
+          startResendCooldown();
           } catch (_) {}
           goToStep(2);
         }
@@ -260,6 +277,8 @@
     if (formStep2) {
       formStep2.addEventListener('submit', (e) => {
         e.preventDefault();
+        recoveryCode = readOtp();
+        if (!/^\d{6}$/.test(recoveryCode)) { if (typeof showToast === 'function') showToast('Introduza o código completo de 6 dígitos.', 'error'); return; }
         goToStep(3);
       });
     }
@@ -275,12 +294,12 @@
           return;
         }
         try {
-          await apiCall('POST', '/auth/redefinir-senha', { nova_senha: novaSenha });
+          await apiCall('POST', '/auth/redefinir-senha', { identificador: recoveryIdentifier, codigo: recoveryCode, nova_senha: novaSenha, confirmar_senha: confSenha });
           document.getElementById('reset-success').classList.remove('hidden');
+          sessionStorage.removeItem('reset_identificador');
           if (typeof showToast === 'function') showToast('Senha redefinida com sucesso!', 'success');
         } catch (err) {
           if (typeof showToast === 'function') showToast(err?.message || 'Erro ao redefinir senha.', 'error');
-          document.getElementById('reset-success').classList.remove('hidden');
         }
       });
     }

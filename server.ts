@@ -8,7 +8,7 @@ import jwt from 'jsonwebtoken';
 import nodemailer from 'nodemailer';
 import {
   enviarCodigoSmsTwilio,
-  isTwilioCredenciaisDefinidas,
+  isTwilioConfigurado,
   TwilioServiceError,
 } from './src/services/twilioService.js';
 import {
@@ -126,8 +126,10 @@ import {
 } from './src/db/persistence.js';
 import { requireAuth, type FirebaseAuthRequest } from './src/middleware/auth.js';
 import { getOrCreateUser } from './src/db/users.js';
+import { compararOtpHash, decidirRateLimit, hashOtp, verificarOtpComTentativas } from './src/utils/authOtp.js';
 
 const app = express();
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
 const PORT = Number(process.env.PORT) || 3000;
 
 const corsOptions: cors.CorsOptionsDelegate = (req, callback) => {
@@ -459,30 +461,24 @@ function donoByLoja(vendedorId: number) {
   return loja ? store.utilizadores.find((u) => u.id === loja.utilizador_id) : undefined;
 }
 
+function smsObrigatorio(): boolean {
+  carregarEnv();
+  return isTwilioConfigurado() || Boolean(process.env.SMS_API_URL?.trim() && process.env.SMS_API_KEY?.trim());
+}
+
 function gerarOtp(): string {
   return String(crypto.randomInt(100000, 999999));
 }
 
-function hashOtp(codigo: string): string {
-  return crypto.createHash('sha256').update(String(codigo).trim()).digest('hex');
-}
-
-function compararOtpHash(codigoInformado: string, hashArmazenado: string): boolean {
-  const hashInformado = hashOtp(codigoInformado);
-  const a = Buffer.from(hashInformado, 'hex');
-  const b = Buffer.from(hashArmazenado, 'hex');
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-async function enviarEmailOtpReal(destinatario: string, codigo: string): Promise<void> {
+async function enviarEmailOtpReal(destinatario: string, codigo: string, recuperacao = false): Promise<void> {
   carregarEnv();
   const resendApiKey = process.env.RESEND_API_KEY?.trim();
   if (resendApiKey) {
     const from = process.env.EMAIL_FROM?.trim() || process.env.SMTP_FROM?.trim();
     if (!from) throw new Error('EMAIL_FROM ou SMTP_FROM é necessário para enviar e-mails pelo Resend.');
-    const subject = 'ByClick — Código de verificação';
-    const text = `O seu código de verificação ByClick é: ${codigo}\n\nEste código é válido por 15 minutos. Não o partilhe com ninguém.`;
-    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;"><h2 style="color:#A13303;margin:0 0 12px;">Verificação de segurança ByClick</h2><p style="color:#141B29;font-size:14px;line-height:1.5;">Use o código de 6 dígitos abaixo para confirmar o seu endereço de e-mail:</p><div style="margin:20px 0;padding:16px;background:#F8F9FB;border-radius:8px;text-align:center;font-size:28px;font-weight:700;letter-spacing:6px;color:#141B29;">${codigo}</div><p style="color:#4B5565;font-size:12px;">Este código expira em 15 minutos.</p></div>`;
+    const subject = recuperacao ? 'ByClick — Recuperação da palavra-passe' : 'ByClick — Código de verificação';
+    const text = `O seu código ${recuperacao ? 'de recuperação da palavra-passe' : 'de verificação'} ByClick é: ${codigo}\n\nEste código é válido por ${recuperacao ? '30' : '15'} minutos. Não o partilhe com ninguém.`;
+    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;"><h2 style="color:#A13303;margin:0 0 12px;">${recuperacao ? 'Recuperação da palavra-passe' : 'Verificação de segurança'} ByClick</h2><p style="color:#141B29;font-size:14px;line-height:1.5;">${recuperacao ? 'Use o código abaixo para definir uma nova palavra-passe:' : 'Use o código de 6 dígitos abaixo para confirmar o seu endereço de e-mail:'}</p><div style="margin:20px 0;padding:16px;background:#F8F9FB;border-radius:8px;text-align:center;font-size:28px;font-weight:700;letter-spacing:6px;color:#141B29;">${codigo}</div><p style="color:#4B5565;font-size:12px;">Este código expira em ${recuperacao ? '30' : '15'} minutos.</p></div>`;
     const response = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
@@ -516,21 +512,25 @@ async function enviarEmailOtpReal(destinatario: string, codigo: string): Promise
   await transporter.sendMail({
     from,
     to: destinatario,
-    subject: 'ByClick — Código de verificação',
-    text: `O seu código de verificação ByClick é: ${codigo}\n\nEste código é válido por 15 minutos. Não o partilhe com ninguém.`,
+    subject: recuperacao ? 'ByClick — Recuperação da palavra-passe' : 'ByClick — Código de verificação',
+    text: `O seu código ${recuperacao ? 'de recuperação da palavra-passe' : 'de verificação'} ByClick é: ${codigo}\n\nEste código é válido por ${recuperacao ? '30' : '15'} minutos. Não o partilhe com ninguém.`,
     html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;">
-      <h2 style="color:#A13303;margin:0 0 12px;">Verificação de segurança ByClick</h2>
-      <p style="color:#141B29;font-size:14px;line-height:1.5;">Use o código de 6 dígitos abaixo para confirmar o seu endereço de e-mail:</p>
+      <h2 style="color:#A13303;margin:0 0 12px;">${recuperacao ? 'Recuperação da palavra-passe' : 'Verificação de segurança'} ByClick</h2>
+      <p style="color:#141B29;font-size:14px;line-height:1.5;">${recuperacao ? 'Use o código abaixo para definir uma nova palavra-passe:' : 'Use o código de 6 dígitos abaixo para confirmar o seu endereço de e-mail:'}</p>
       <div style="margin:20px 0;padding:16px;background:#F8F9FB;border-radius:8px;text-align:center;font-size:28px;font-weight:700;letter-spacing:6px;color:#141B29;">${codigo}</div>
-      <p style="color:#4B5565;font-size:12px;">Este código expira em 15 minutos.</p>
+      <p style="color:#4B5565;font-size:12px;">Este código expira em ${recuperacao ? '30' : '15'} minutos.</p>
     </div>`,
   });
+}
+
+async function enviarEmailRecuperacaoSenha(destinatario: string, codigo: string): Promise<void> {
+  return enviarEmailOtpReal(destinatario, codigo, true);
 }
 
 async function enviarSmsOtpReal(telefoneNormalizado: string, codigo: string): Promise<void> {
   carregarEnv();
 
-  if (isTwilioCredenciaisDefinidas()) {
+  if (isTwilioConfigurado()) {
     await enviarCodigoSmsTwilio(telefoneNormalizado, codigo);
     return;
   }
@@ -538,7 +538,7 @@ async function enviarSmsOtpReal(telefoneNormalizado: string, codigo: string): Pr
   const smsApiUrl = process.env.SMS_API_URL?.trim();
   const smsApiKey = process.env.SMS_API_KEY?.trim();
 
-  if (smsApiUrl) {
+  if (smsApiUrl && smsApiKey) {
     const destinoE164 = `+${telefoneNormalizado}`;
     const mensagem = `ByClick: O seu código de verificação é ${codigo}. Válido por 15 minutos.`;
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -638,6 +638,33 @@ async function validarParCodigosPreRegisto(
   }
 
   return { ok: true, smsEntry, emailEntry };
+}
+
+async function validarEmailPreRegisto(emailNormalizado: string, codigoEmail = '', verificarCodigo = false) {
+  const entry = [...store.codigosPreRegisto].reverse().find(c => c.tipo === 'email' && c.destino === emailNormalizado && !c.usado);
+  if (!entry || entry.expira_em <= Date.now()) return { ok: false as const, status: 400, detail: 'Solicite um novo código de verificação para o seu e-mail.' };
+  if (entry.tentativas >= 5) return { ok: false as const, status: 429, detail: 'Demasiadas tentativas no código de e-mail. Solicite um novo código.' };
+  if (verificarCodigo) {
+    if (!/^\d{6}$/.test(codigoEmail) || !compararOtpHash(codigoEmail, entry.codigo_hash)) {
+      entry.tentativas += 1;
+      await dbUpdateCodigoPreRegisto(entry.id, { tentativas: entry.tentativas });
+      return { ok: false as const, status: 400, detail: 'O código de e-mail digitado não corresponde ao código enviado.' };
+    }
+    return { ok: true as const, entry };
+  }
+  if (!entry.verificado) return { ok: false as const, status: 400, detail: 'Confirme o seu e-mail com o código de 6 dígitos antes de criar a conta.' };
+  return { ok: true as const, entry };
+}
+
+const rateBuckets = new Map<string, number[]>();
+function rateLimitWait(key: string, limit: number, windowMs: number, minimumMs = 0): number {
+  const now = Date.now();
+  const decision = decidirRateLimit(rateBuckets.get(key) || [], now, limit, windowMs, minimumMs);
+  const active = decision.timestamps;
+  if (decision.waitSeconds) { rateBuckets.set(key, active); return decision.waitSeconds; }
+  active.push(now); rateBuckets.set(key, active);
+  if (rateBuckets.size > 10000) for (const [k, times] of rateBuckets) if (!times.length || now - times[times.length - 1] > 3600000) rateBuckets.delete(k);
+  return 0;
 }
 
 // ─────────────────────────── HEALTH ───────────────────────────
@@ -855,6 +882,10 @@ const registerCompradorHandler = async (req: Request, res: Response) => {
   }
 
   const email = String(d.email).trim().toLowerCase();
+  const validacaoEmail = await validarEmailPreRegisto(email, String(d.codigo_email || '').trim());
+  if (!validacaoEmail.ok) return res.status(validacaoEmail.status).json({ detail: validacaoEmail.detail, campo: 'email' });
+  const validacaoSmsComprador = smsObrigatorio() ? await validarParCodigosPreRegisto(telNorm, String(d.codigo_sms || '').trim(), email, String(d.codigo_email || '').trim()) : null;
+  if (validacaoSmsComprador && !validacaoSmsComprador.ok) return res.status(validacaoSmsComprador.status).json({ detail: validacaoSmsComprador.detail, campo: validacaoSmsComprador.campo });
   const uniqueErr = validateUniqueUser(email, d.nome_utilizador, telNorm);
   if (uniqueErr) return res.status(400).json({ detail: uniqueErr });
 
@@ -879,6 +910,12 @@ const registerCompradorHandler = async (req: Request, res: Response) => {
       store.genId('utilizador')
     );
     store.utilizadores.push(user);
+    validacaoEmail.entry.usado = true;
+    await dbUpdateCodigoPreRegisto(validacaoEmail.entry.id, { usado: true });
+    if (validacaoSmsComprador) {
+      validacaoSmsComprador.smsEntry.usado = true; validacaoSmsComprador.emailEntry.usado = true;
+      await Promise.all([dbUpdateCodigoPreRegisto(validacaoSmsComprador.smsEntry.id, { usado: true }), dbUpdateCodigoPreRegisto(validacaoSmsComprador.emailEntry.id, { usado: true })]);
+    }
 
     if (d.provincia || d.municipio) {
       const end = await dbCreateEndereco(
@@ -961,25 +998,12 @@ const registerVendedorHandler = async (req: Request, res: Response) => {
     return res.status(400).json({ detail: 'Este nome de loja ja existe' });
   }
 
-  const verificarCodigosOtp =
-    (d.codigo_sms !== undefined && d.codigo_sms !== null) ||
-    (d.codigo_email !== undefined && d.codigo_email !== null);
-
-  const validacaoCodigos = verificarCodigosOtp
-    ? await validarParCodigosPreRegisto(
-        telNorm,
-        String(d.codigo_sms || '').trim(),
-        email,
-        String(d.codigo_email || '').trim()
-      )
+  const validacaoEmail = await validarEmailPreRegisto(email, String(d.codigo_email || '').trim());
+  if (!validacaoEmail.ok) return res.status(validacaoEmail.status).json({ detail: validacaoEmail.detail, campo: 'email' });
+  const validacaoCodigos = smsObrigatorio()
+    ? await validarParCodigosPreRegisto(telNorm, String(d.codigo_sms || '').trim(), email, String(d.codigo_email || '').trim())
     : null;
-
-  if (validacaoCodigos && !validacaoCodigos.ok) {
-    return res.status(validacaoCodigos.status).json({
-      detail: validacaoCodigos.detail,
-      campo: validacaoCodigos.campo,
-    });
-  }
+  if (validacaoCodigos && !validacaoCodigos.ok) return res.status(validacaoCodigos.status).json({ detail: validacaoCodigos.detail, campo: validacaoCodigos.campo });
 
   const tipoLojaBruto = String(d.tipo_loja || 'ambos').toLowerCase();
   const tipoLojaNorm =
@@ -1013,6 +1037,8 @@ const registerVendedorHandler = async (req: Request, res: Response) => {
     );
     store.utilizadores.push(user);
 
+    validacaoEmail.entry.usado = true;
+    await dbUpdateCodigoPreRegisto(validacaoEmail.entry.id, { usado: true });
     if (validacaoCodigos) {
       validacaoCodigos.smsEntry.usado = true;
       validacaoCodigos.emailEntry.usado = true;
@@ -1139,6 +1165,13 @@ app.post('/api/v1/auth/registar-empresa', async (req, res) => {
   const uniqueErr = validateUniqueUser(email, candidato, telNorm);
   if (uniqueErr) return res.status(400).json({ detail: uniqueErr });
 
+  const validacaoEmail = await validarEmailPreRegisto(email, String(d.codigo_email || '').trim());
+  if (!validacaoEmail.ok) return res.status(validacaoEmail.status).json({ detail: validacaoEmail.detail, campo: 'email' });
+  const validacaoSmsEmpresa = smsObrigatorio()
+    ? await validarParCodigosPreRegisto(telNorm, String(d.codigo_sms || '').trim(), email, String(d.codigo_email || '').trim())
+    : null;
+  if (validacaoSmsEmpresa && !validacaoSmsEmpresa.ok) return res.status(validacaoSmsEmpresa.status).json({ detail: validacaoSmsEmpresa.detail, campo: validacaoSmsEmpresa.campo });
+
   if (store.perfisVendedor.some((v) => v.nome_loja.toLowerCase() === String(d.nome_empresa).toLowerCase())) {
     return res.status(400).json({ detail: 'Este nome de loja ja existe' });
   }
@@ -1156,12 +1189,19 @@ app.post('/api/v1/auth/registar-empresa', async (req, res) => {
         tipo_utilizador: 'vendedor',
         ativo: true,
         email_verificado: true,
-        telefone_verificado: false,
+        telefone_verificado: Boolean(validacaoSmsEmpresa),
         criado_em: now,
       },
       store.genId('utilizador')
     );
     store.utilizadores.push(user);
+    validacaoEmail.entry.usado = true;
+    await dbUpdateCodigoPreRegisto(validacaoEmail.entry.id, { usado: true });
+    if (validacaoSmsEmpresa?.ok) {
+      validacaoSmsEmpresa.smsEntry.usado = true;
+      validacaoSmsEmpresa.emailEntry.usado = true;
+      await Promise.all([dbUpdateCodigoPreRegisto(validacaoSmsEmpresa.smsEntry.id, { usado: true }), dbUpdateCodigoPreRegisto(validacaoSmsEmpresa.emailEntry.id, { usado: true })]);
+    }
 
     const end = await dbCreateEndereco(
       {
@@ -1319,6 +1359,7 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
   if (!canal) {
     return res.status(422).json({ detail: 'Tipo de verificação inválido (use sms ou email).' });
   }
+  if (canal === 'sms' && !smsObrigatorio()) return res.status(400).json({ detail: 'A verificação por SMS é opcional e não está activa neste momento.' });
 
   let destinoNormalizado = '';
   if (canal === 'email') {
@@ -1333,6 +1374,14 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
     } catch {
       return res.status(422).json({ detail: 'Número de telefone inválido.' });
     }
+  }
+
+  const ipWait = rateLimitWait(`reg-ip:${req.ip}`, 20, 60 * 60 * 1000);
+  const destWait = rateLimitWait(`reg-dest:${canal}:${destinoNormalizado}`, 3, 10 * 60 * 1000, 60 * 1000);
+  const waitSeconds = Math.max(ipWait, destWait);
+  if (waitSeconds) {
+    res.setHeader('Retry-After', String(waitSeconds));
+    return res.status(429).json({ detail: `Muitas tentativas. Tente novamente dentro de ${waitSeconds} segundos.` });
   }
 
   const codigo = gerarOtp();
@@ -1352,12 +1401,12 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
     const msg = err instanceof Error ? err.message : '';
     if (msg === 'SMTP_NAO_CONFIGURADO') {
       return res.status(503).json({
-        detail: 'Serviço de envio de e-mail (SMTP) não configurado no servidor. Configure SMTP_HOST, SMTP_USER e SMTP_PASS no .env.',
+        detail: 'Serviço de envio de e-mail não configurado no servidor. Defina RESEND_API_KEY e EMAIL_FROM (ou SMTP_HOST, SMTP_USER e SMTP_PASS).',
       });
     }
     if (msg === 'SMS_NAO_CONFIGURADO') {
       return res.status(503).json({
-        detail: 'Serviço de envio de SMS não configurado no servidor. Configure TWILIO_ACCOUNT_SID e TWILIO_AUTH_TOKEN no .env.',
+        detail: 'Serviço de envio de SMS não configurado no servidor. A verificação por SMS é opcional; configure TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN e TWILIO_FROM ou SMS_API_URL e SMS_API_KEY para a activar.',
       });
     }
     console.error(`Erro ao enviar código ${canal} para ${destinoNormalizado}:`, err);
@@ -1396,27 +1445,27 @@ app.post('/api/v1/auth/enviar-codigo-registo', async (req, res) => {
   });
 });
 
+app.get('/api/v1/auth/config-verificacao', (_req, res) => res.json({ sms_obrigatorio: smsObrigatorio(), email_obrigatorio: true }));
+
 app.post('/api/v1/auth/verificar-codigo-registo', async (req, res) => {
   const { telefone, codigo_sms, email, codigo_email } = req.body || {};
-
-  let telNorm = '';
-  try {
-    telNorm = normalizarTelefoneAngola(String(telefone || ''));
-  } catch {
-    return res.status(422).json({ campo: 'sms', detail: 'Número de telefone inválido.' });
-  }
 
   const emailNorm = String(email || '').trim().toLowerCase();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailNorm)) {
     return res.status(422).json({ campo: 'email', detail: 'Endereço de e-mail inválido.' });
   }
 
-  const validacao = await validarParCodigosPreRegisto(
-    telNorm,
-    String(codigo_sms || '').trim(),
-    emailNorm,
-    String(codigo_email || '').trim()
-  );
+  let validacao;
+  if (smsObrigatorio()) {
+    let telNorm = '';
+    try { telNorm = normalizarTelefoneAngola(String(telefone || '')); }
+    catch { return res.status(422).json({ campo: 'sms', detail: 'Número de telefone inválido.' }); }
+    validacao = await validarParCodigosPreRegisto(telNorm, String(codigo_sms || '').trim(), emailNorm, String(codigo_email || '').trim());
+  } else {
+    const emailResult = await validarEmailPreRegisto(emailNorm, String(codigo_email || '').trim(), true);
+    if (!emailResult.ok) return res.status(emailResult.status).json({ campo: 'email', detail: emailResult.detail });
+    validacao = { ok: true as const, emailEntry: emailResult.entry, smsEntry: null };
+  }
 
   if (!validacao.ok) {
     return res.status(validacao.status).json({
@@ -1425,16 +1474,14 @@ app.post('/api/v1/auth/verificar-codigo-registo', async (req, res) => {
     });
   }
 
-  validacao.smsEntry.verificado = true;
   validacao.emailEntry.verificado = true;
-  await Promise.all([
-    dbUpdateCodigoPreRegisto(validacao.smsEntry.id, { verificado: true }),
-    dbUpdateCodigoPreRegisto(validacao.emailEntry.id, { verificado: true }),
-  ]);
+  const updates = [dbUpdateCodigoPreRegisto(validacao.emailEntry.id, { verificado: true })];
+  if (validacao.smsEntry) { validacao.smsEntry.verificado = true; updates.push(dbUpdateCodigoPreRegisto(validacao.smsEntry.id, { verificado: true })); }
+  await Promise.all(updates);
 
   return res.json({
     validado: true,
-    mensagem: 'Códigos de telefone e e-mail confirmados com sucesso.',
+    mensagem: validacao.smsEntry ? 'Códigos de telefone e e-mail confirmados com sucesso.' : 'E-mail confirmado com sucesso.',
   });
 });
 
@@ -1467,32 +1514,32 @@ app.get('/api/v1/auth/me', authMiddleware, (req: AuthRequest, res) => {
   return res.json(serializeUser(req.user!));
 });
 
+const resetAttempts = new Map<number, number>();
+const recoveryGeneric = { mensagem: 'Se a conta existir, foi enviado um código de recuperação.' };
 app.post('/api/v1/auth/recuperar-senha', async (req, res) => {
   const { identificador } = req.body || {};
-  if (identificador) {
-    const ident = String(identificador).trim().toLowerCase();
-    const user = store.utilizadores.find((u) => u.email.toLowerCase() === ident || u.numero_telefone === ident);
-    if (user) {
-      for (const c of store.codigosVerificacao) {
-        if (c.utilizador_id === user.id && c.tipo === 'reset_senha' && !c.usado) {
-          c.usado = true;
-          await dbUpdateCodigoVerificacao(c.id, { usado: true });
-        }
+  const started = Date.now();
+  const ipWait = rateLimitWait(`reset-ip:${req.ip}`, 20, 60 * 60 * 1000);
+  if (ipWait) { res.setHeader('Retry-After', String(ipWait)); return res.status(429).json({ detail: `Muitas tentativas. Tente novamente dentro de ${ipWait} segundos.` }); }
+  const ident = String(identificador || '').trim().toLowerCase();
+  const destWait = ident ? rateLimitWait(`reset-dest:${ident}`, 3, 10 * 60 * 1000, 60 * 1000) : 0;
+  if (!destWait) {
+    try {
+      const user = store.utilizadores.find((u) => u.email.toLowerCase() === ident || u.numero_telefone === ident);
+      if (user) {
+        for (const c of store.codigosVerificacao) if (c.utilizador_id === user.id && c.tipo === 'reset_senha' && !c.usado) { c.usado = true; await dbUpdateCodigoVerificacao(c.id, { usado: true }); }
+        const codigo = gerarOtp();
+        const novoCodigo = await dbCreateCodigoVerificacao({ utilizador_id: user.id, codigo: hashOtp(codigo), tipo: 'reset_senha', expira_em: Date.now() + 30 * 60 * 1000, usado: false }, store.genId('codigo'));
+        store.codigosVerificacao.push(novoCodigo);
+        resetAttempts.set(novoCodigo.id, 0);
+        try { await enviarEmailRecuperacaoSenha(user.email, codigo); }
+        catch (err) { novoCodigo.usado = true; await dbUpdateCodigoVerificacao(novoCodigo.id, { usado: true }); console.error('Falha no envio do email de recuperação de senha.'); }
       }
-      const novoCodigo = await dbCreateCodigoVerificacao(
-        {
-          utilizador_id: user.id,
-          codigo: gerarOtp(),
-          tipo: 'reset_senha',
-          expira_em: Date.now() + 30 * 60 * 1000,
-          usado: false,
-        },
-        store.genId('codigo')
-      );
-      store.codigosVerificacao.push(novoCodigo);
-    }
+    } catch { console.error('Falha ao processar pedido de recuperação de senha.'); }
   }
-  res.json({ mensagem: 'Se a conta existir, foi enviado um código de recuperação.' });
+  const remaining = 300 - (Date.now() - started);
+  if (remaining > 0) await new Promise(resolve => setTimeout(resolve, remaining));
+  return res.json(recoveryGeneric);
 });
 
 app.post('/api/v1/auth/redefinir-senha', async (req, res) => {
@@ -1509,16 +1556,21 @@ app.post('/api/v1/auth/redefinir-senha', async (req, res) => {
   if (!isAccountActive(user)) {
     return res.status(403).json(buildAccountBlockedPayload(user.email));
   }
-
-  const entry = store.codigosVerificacao.find(
+  const entry = [...store.codigosVerificacao].reverse().find(
     (c) =>
       c.utilizador_id === user.id &&
-      c.codigo === String(codigo) &&
       c.tipo === 'reset_senha' &&
       !c.usado &&
       c.expira_em > Date.now()
   );
   if (!entry) return res.status(400).json({ detail: 'Código inválido ou expirado' });
+
+  const resultadoOtp = verificarOtpComTentativas(String(codigo || ''), entry.codigo, resetAttempts.get(entry.id) || 0);
+  if (!resultadoOtp.valido) {
+    resetAttempts.set(entry.id, resultadoOtp.tentativas);
+    if (resultadoOtp.bloqueado) { entry.usado = true; await dbUpdateCodigoVerificacao(entry.id, { usado: true }); }
+    return res.status(400).json({ detail: 'Código inválido ou expirado' });
+  }
 
   user.senha_hash = bcrypt.hashSync(nova_senha, 8);
   entry.usado = true;

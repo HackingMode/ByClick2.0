@@ -191,6 +191,8 @@ async function registarComprador(dados) {
       numero_telefone: normalizarTelefone(dados.numero_telefone),
       senha: dados.senha,
       confirmar_senha: dados.confirmar_senha,
+      codigo_email: dados.codigo_email || null,
+      codigo_sms: dados.codigo_sms || null,
       data_nascimento: dados.data_nascimento || null,
       genero: dados.genero?.toLowerCase() || null,
       provincia: dados.provincia || null,
@@ -305,6 +307,8 @@ async function registarEmpresa(dados) {
       nome_utilizador: dados.nome_utilizador || null,
       tipo_loja: dados.tipo_loja || 'ambos'
     };
+    if (dados.codigo_email) payload.codigo_email = dados.codigo_email;
+    if (dados.codigo_sms) payload.codigo_sms = dados.codigo_sms;
 
     if (dados.whatsapp) {
       payload.whatsapp = normalizarTelefone(dados.whatsapp);

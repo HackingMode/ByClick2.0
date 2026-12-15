@@ -1,4 +1,43 @@
 // Imagens usadas no painel lateral quando ha troca de tipo de cadastro.
+let configuracaoVerificacao = { sms_obrigatorio: false, email_obrigatorio: true };
+const cooldownsCodigo = new Map();
+async function enviarCodigoCadastro(tipo, destino, button) {
+  if (!destino) { mostrarToast(tipo === 'email' ? 'Introduza o seu e-mail.' : 'Introduza o seu telefone.', 'error'); return; }
+  if ((cooldownsCodigo.get(`${tipo}:${destino}`) || 0) > Date.now()) return;
+  try {
+    const resp = await fetch(`${API_BASE_URL}/auth/enviar-codigo-registo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tipo, destino }) });
+    const data = await resp.json().catch(() => ({}));
+    if (!resp.ok) throw new Error(data.detail || 'Não foi possível enviar o código.');
+    mostrarToast(data.mensagem || 'Código enviado com sucesso.', 'success');
+    const until = Date.now() + 60000; cooldownsCodigo.set(`${tipo}:${destino}`, until);
+    if (button) { button.disabled = true; let timer = setInterval(() => { const left = Math.max(0, Math.ceil((until - Date.now()) / 1000)); button.textContent = left ? `Reenviar código (${left}s)` : 'Reenviar código'; if (!left) { button.disabled = false; clearInterval(timer); } }, 250); }
+  } catch (error) { mostrarToast(error.message || 'Erro ao enviar o código.', 'error'); }
+}
+async function carregarConfigVerificacaoCadastro() {
+  try { const response = await fetch(`${API_BASE_URL}/auth/config-verificacao`); if (response.ok) configuracaoVerificacao = await response.json(); } catch (_) {}
+  const vendedor = window.location.pathname.includes('cadastro_vendedor');
+  const comprador = window.location.pathname.includes('cadastro_comprador');
+  if (!vendedor && !comprador) return;
+  const emailId = vendedor ? 'vendEmail' : 'compEmail';
+  const email = document.getElementById(emailId);
+  if (!email) return;
+  const box = document.createElement('div'); box.className = 'mt-3 flex flex-col gap-2';
+  box.innerHTML = `<div class="flex flex-wrap gap-2"><button type="button" class="btn-enviar-email-codigo rounded border px-3 py-2 text-sm">Enviar código por e-mail</button><input id="${vendedor ? 'vendEmailCodigo' : 'compEmailCodigo'}" inputmode="numeric" maxlength="6" placeholder="Código de 6 dígitos" class="rounded border px-3 py-2"></div><p class="text-sm text-light-on-surface-variant email-code-status">Confirme o seu e-mail antes de concluir o registo.</p><button type="button" class="btn-confirmar-email-codigo rounded border px-3 py-2 text-sm">Confirmar e-mail</button>`;
+  email.closest('.input-group')?.append(box);
+  const codeInput = box.querySelector('input'); const send = box.querySelector('.btn-enviar-email-codigo');
+  send.addEventListener('click', () => enviarCodigoCadastro('email', email.value.trim(), send));
+  box.querySelector('.btn-confirmar-email-codigo').addEventListener('click', async () => {
+    try { const smsCode = document.getElementById(vendedor ? 'vendSmsCodigo' : 'compSmsCodigo'); const phone = document.getElementById(vendedor ? 'vendTelefone' : 'compTelefone'); const response = await fetch(`${API_BASE_URL}/auth/verificar-codigo-registo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), codigo_email: codeInput.value.trim(), ...(configuracaoVerificacao.sms_obrigatorio ? { telefone: phone?.value, codigo_sms: smsCode?.value } : {}) }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.detail || 'Código inválido.'); box.querySelector('.email-code-status').textContent = data.mensagem || 'E-mail confirmado com sucesso.'; mostrarToast(data.mensagem || 'Verificação concluída com sucesso.', 'success'); }
+    catch (error) { mostrarToast(error.message || 'Não foi possível confirmar o e-mail.', 'error'); }
+  });
+  if (configuracaoVerificacao.sms_obrigatorio) {
+    const tel = document.getElementById(vendedor ? 'vendTelefone' : 'compTelefone');
+    const sms = document.createElement('div'); sms.className = 'mt-2 flex flex-wrap gap-2';
+    sms.innerHTML = `<button type="button" class="btn-enviar-sms-codigo rounded border px-3 py-2 text-sm">Enviar código por SMS</button><input id="${vendedor ? 'vendSmsCodigo' : 'compSmsCodigo'}" inputmode="numeric" maxlength="6" placeholder="Código SMS" class="rounded border px-3 py-2">`;
+    box.append(sms); sms.querySelector('button').addEventListener('click', () => enviarCodigoCadastro('sms', tel?.value.trim(), sms.querySelector('button')));
+  }
+}
+document.addEventListener('DOMContentLoaded', carregarConfigVerificacaoCadastro);
 const images = {
   comprador:
     'https://images.unsplash.com/photo-1512436991641-6745cdb1723f?q=80&w=1200&auto=format&fit=crop',
@@ -69,8 +108,7 @@ async function verificarCodigosPreRegistoVendedor() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        telefone,
-        codigo_sms: codigoSms,
+        ...(configuracaoVerificacao.sms_obrigatorio ? { telefone, codigo_sms: codigoSms } : {}),
         email,
         codigo_email: codigoEmail
       })
@@ -99,7 +137,6 @@ async function nextStep(current, next) {
   }
 
   const temVerificacaoOtp = Boolean(
-    document.getElementById('vendSmsCodigo') &&
     document.getElementById('vendEmailCodigo')
   );
 
@@ -932,7 +969,7 @@ function getBase64FromImage(imageId) {
 }
 
 function coletarDadosComprador() {
-  return {
+  const dados = {
     nome_completo: valorPorId('compNomeCompleto'),
     nome_utilizador: valorPorId('compNomeUtilizador'),
     email: valorPorId('compEmail'),
@@ -945,8 +982,11 @@ function coletarDadosComprador() {
     endereco_completo: valorPorId('compRua') || null,
     senha: valorPorId('compSenha'),
     confirmar_senha: valorPorId('compConfirmarSenha'),
+    codigo_email: valorPorId('compEmailCodigo') || null,
     foto_perfil: getBase64FromImage('previewImage')
   };
+  if (document.getElementById('compSmsCodigo')) dados.codigo_sms = valorPorId('compSmsCodigo') || null;
+  return dados;
 }
 
 function coletarDadosVendedor() {
@@ -977,6 +1017,7 @@ function coletarDadosVendedor() {
     senha: valorPorId('vendSenha'),
     confirmar_senha: valorPorId('vendConfirmarSenha')
   };
+  dados.codigo_email = valorPorId('vendEmailCodigo') || null;
 
   if (document.getElementById('vendSmsCodigo')) {
     dados.codigo_sms = valorPorId('vendSmsCodigo') || null;

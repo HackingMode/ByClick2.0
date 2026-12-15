@@ -58,7 +58,7 @@ document.addEventListener('DOMContentLoaded', function() {
         mostrarToast(data.mensagem || 'Código enviado!', 'success');
         
         // Guardar identificador para a proxima pagina
-        localStorage.setItem('reset_identificador', identificador);
+        sessionStorage.setItem('reset_identificador', identificador);
 
         // Redirecionar para inserir o código
         setTimeout(() => {
