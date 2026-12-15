@@ -9,8 +9,6 @@
   const FAVORITOS_KEY = 'byclick_favoritos';
   const COORDS_STORAGE_KEY = 'byclick_user_coords';
   const MAX_ROUTE_RANGE_METERS = 2500;
-  const ARRIVAL_THRESHOLD_METERS = 20;
-  const ARRIVAL_MESSAGE = 'Chegou ao seu destino!!';
 
   let currentStore = null;
   let selectedBranch = null;
@@ -22,9 +20,6 @@
   let routePolyline = null;
   let routeCasingPolyline = null;
   let currentRouteMode = 'driving';
-  let routeStatus = 'idle'; // 'idle' | 'active' | 'cancelled' | 'arrived'
-  let routeArrivedName = null;
-  let routeWatchId = null;
   let routeRequestSeq = 0;
 
   function escHtml(v) {
@@ -235,48 +230,35 @@
       if (typeof mostrarToast === 'function') {
         mostrarToast('Geolocalização não suportada neste navegador.', 'warning');
       }
-      return Promise.resolve(null);
+      return;
     }
-    return new Promise((resolve) => {
-      navigator.geolocation.getCurrentPosition(
-        async (pos) => {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          let label = 'Sua localização';
-          try {
-            const rev = await apiCall('GET', `/localidades/reverse?lat=${lat}&lon=${lon}`);
-            label = [rev?.municipio, rev?.provincia].filter(Boolean).join(', ') || label;
-          } catch (_) {}
-          buyerCoords = { lat, lon, label };
-          localStorage.setItem(COORDS_STORAGE_KEY, JSON.stringify(buyerCoords));
-          atualizarBotaoGeoHeader();
-          if (currentStore) {
-            renderHeaderBanner(currentStore);
-            atualizarMarcadorCompradorLoja(routeStatus !== 'active');
-            const target = getActiveTargetCoords();
-            if (routeStatus === 'active' && target.lat !== null && target.lon !== null) {
-              const dist = haversineMeters(buyerCoords.lat, buyerCoords.lon, target.lat, target.lon);
-              if (dist !== null && dist <= ARRIVAL_THRESHOLD_METERS) {
-                concluirChegadaLoja(target.label || currentStore.nome);
-              } else {
-                desenharRotaLoja(target.lat, target.lon, currentRouteMode);
-              }
-            }
-          }
-          if (typeof mostrarToast === 'function') {
-            mostrarToast(`Localização atualizada: ${label}`, 'success');
-          }
-          resolve(buyerCoords);
-        },
-        () => {
-          if (typeof mostrarToast === 'function') {
-            mostrarToast('Não foi possível obter a localização GPS.', 'warning');
-          }
-          resolve(null);
-        },
-        { enableHighAccuracy: true, timeout: 8000 }
-      );
-    });
+    navigator.geolocation.getCurrentPosition(
+      async (pos) => {
+        const lat = pos.coords.latitude;
+        const lon = pos.coords.longitude;
+        let label = 'Sua localização';
+        try {
+          const rev = await apiCall('GET', `/localidades/reverse?lat=${lat}&lon=${lon}`);
+          label = [rev?.municipio, rev?.provincia].filter(Boolean).join(', ') || label;
+        } catch (_) {}
+        buyerCoords = { lat, lon, label };
+        localStorage.setItem(COORDS_STORAGE_KEY, JSON.stringify(buyerCoords));
+        atualizarBotaoGeoHeader();
+        if (currentStore) {
+          renderHeaderBanner(currentStore);
+          renderLocationSection(currentStore);
+        }
+        if (typeof mostrarToast === 'function') {
+          mostrarToast(`Localização atualizada: ${label}`, 'success');
+        }
+      },
+      () => {
+        if (typeof mostrarToast === 'function') {
+          mostrarToast('Não foi possível obter a localização GPS.', 'warning');
+        }
+      },
+      { enableHighAccuracy: true, timeout: 8000 }
+    );
   }
 
   function getActiveTargetCoords() {
@@ -642,7 +624,6 @@
           const chosen = filiais.find((b) => String(b.id) === branchSelect.value);
           if (chosen) {
             selectedBranch = chosen;
-            resetarRotaLoja();
             renderHeaderBanner(loja);
             renderLocationSection(loja);
           }
@@ -653,14 +634,12 @@
     }
 
     if (!hasCoords) {
-      stopRouteWatch();
       if (storeMap) {
         storeMap.remove();
         storeMap = null;
       }
       routeActions?.classList.add('hidden');
       mapWrap?.classList.add('hidden');
-      document.getElementById('trace-store-map-btn')?.classList.add('hidden');
       privacyBtn?.classList.remove('hidden');
       privacyWrap?.classList.remove('hidden');
       privacyWrap?.classList.add('flex');
@@ -673,11 +652,6 @@
     privacyWrap?.classList.remove('flex');
     routeActions?.classList.remove('hidden');
     mapWrap?.classList.remove('hidden');
-    const mapBtn = document.getElementById('trace-store-map-btn');
-    if (mapBtn) {
-      mapBtn.classList.remove('hidden');
-      mapBtn.classList.add('inline-flex');
-    }
 
     const distToTarget =
       buyerCoords && target.lat !== null && target.lon !== null
@@ -687,8 +661,6 @@
       const distSuffix = distToTarget !== null ? ` • ${formatDistanceShort(distToTarget)}` : '';
       mapPillText.textContent = `${selectedBranch?.nome || loja.nome}${distSuffix}`;
     }
-
-    syncStoreRouteButtonsUI();
 
     setTimeout(() => {
       if (typeof L === 'undefined') return;
@@ -713,53 +685,10 @@
         .addTo(storeMap)
         .bindPopup(`<b>${escHtml(selectedBranch?.nome || loja.nome)}</b><br>${escHtml(target.label || '')}`);
 
-      const mapEl = document.getElementById('storeMap');
-      if (mapEl) {
-        mapEl.setAttribute('data-route-points', '0');
-        mapEl.setAttribute('data-route-status', routeStatus);
-      }
-
       if (buyerCoords) {
-        atualizarMarcadorCompradorLoja(routeStatus !== 'active');
-      }
-
-      if (routeStatus === 'active' && buyerCoords) {
         desenharRotaLoja(target.lat, target.lon, currentRouteMode);
       }
     }, 120);
-  }
-
-  function atualizarMarcadorCompradorLoja(fitIfClose = false) {
-    if (!storeMap || typeof L === 'undefined') return;
-    if (buyerMarker) {
-      storeMap.removeLayer(buyerMarker);
-      buyerMarker = null;
-    }
-    if (!buyerCoords) return;
-
-    const buyerIcon = L.divIcon({
-      className: '',
-      html: '<div class="byclick-pin-buyer" title="A sua localização"></div>',
-      iconSize: [20, 20],
-      iconAnchor: [10, 10],
-    });
-    buyerMarker = L.marker([buyerCoords.lat, buyerCoords.lon], { icon: buyerIcon })
-      .addTo(storeMap)
-      .bindPopup(`<b>Você</b><br>${escHtml(buyerCoords.label || 'Sua localização')}`);
-
-    if (fitIfClose) {
-      const target = getActiveTargetCoords();
-      if (target.lat !== null && target.lon !== null) {
-        const dist = haversineMeters(buyerCoords.lat, buyerCoords.lon, target.lat, target.lon);
-        if (dist !== null && dist <= MAX_ROUTE_RANGE_METERS) {
-          const bounds = L.latLngBounds([
-            [buyerCoords.lat, buyerCoords.lon],
-            [target.lat, target.lon],
-          ]);
-          storeMap.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
-        }
-      }
-    }
   }
 
   function clearRouteLayers() {
@@ -772,169 +701,10 @@
       storeMap.removeLayer(routePolyline);
       routePolyline = null;
     }
-  }
-
-  function stopRouteWatch() {
-    if (routeWatchId !== null && navigator.geolocation?.clearWatch) {
-      navigator.geolocation.clearWatch(routeWatchId);
-      routeWatchId = null;
+    if (buyerMarker) {
+      storeMap.removeLayer(buyerMarker);
+      buyerMarker = null;
     }
-  }
-
-  function startRouteWatch() {
-    if (!navigator.geolocation?.watchPosition || routeWatchId !== null) return;
-    routeWatchId = navigator.geolocation.watchPosition(
-      (pos) => {
-        if (routeStatus !== 'active') return;
-        const lat = Number(pos.coords.latitude.toFixed(6));
-        const lon = Number(pos.coords.longitude.toFixed(6));
-        const prev = buyerCoords;
-        buyerCoords = {
-          lat,
-          lon,
-          label: prev?.label || 'Sua localização',
-        };
-        localStorage.setItem(COORDS_STORAGE_KEY, JSON.stringify(buyerCoords));
-        atualizarBotaoGeoHeader();
-        if (currentStore) renderHeaderBanner(currentStore);
-        atualizarMarcadorCompradorLoja(false);
-
-        const target = getActiveTargetCoords();
-        if (target.lat === null || target.lon === null) return;
-        const meters = haversineMeters(lat, lon, target.lat, target.lon);
-        if (meters !== null && meters <= ARRIVAL_THRESHOLD_METERS) {
-          concluirChegadaLoja(target.label || currentStore?.nome || 'Loja');
-          return;
-        }
-        const moved = prev ? haversineMeters(prev.lat, prev.lon, lat, lon) : 999;
-        if (moved !== null && moved >= 15) {
-          desenharRotaLoja(target.lat, target.lon, currentRouteMode);
-        }
-      },
-      () => {},
-      { enableHighAccuracy: true, maximumAge: 3000, timeout: 10000 }
-    );
-  }
-
-  function syncStoreRouteButtonsUI() {
-    const isActive = routeStatus === 'active';
-    const isArrived = routeStatus === 'arrived';
-
-    const mainBtn = document.getElementById('trace-store-route');
-    if (mainBtn) {
-      const iconEl = mainBtn.querySelector('.material-symbols-outlined');
-      const labelEl = mainBtn.querySelector('span:last-child');
-      if (iconEl) iconEl.textContent = isActive ? 'close' : 'near_me';
-      if (labelEl) labelEl.textContent = isActive ? 'Desativar rota' : 'Traçar rota até à loja';
-      mainBtn.classList.toggle('bg-light-error', isActive);
-      mainBtn.classList.toggle('text-light-on-error', isActive);
-      mainBtn.classList.toggle('bg-light-primary', !isActive);
-      mainBtn.classList.toggle('text-light-on-primary', !isActive);
-      mainBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    }
-
-    const mapBtn = document.getElementById('trace-store-map-btn');
-    if (mapBtn) {
-      const iconEl = mapBtn.querySelector('.material-symbols-outlined');
-      const labelEl = mapBtn.querySelector('span:last-child');
-      if (iconEl) {
-        iconEl.textContent = isActive ? 'close' : 'directions';
-        iconEl.classList.toggle('text-light-error', isActive);
-        iconEl.classList.toggle('text-light-primary', !isActive);
-      }
-      if (labelEl) labelEl.textContent = isActive ? 'Desativar rota' : 'Traçar rota';
-      mapBtn.classList.toggle('border-light-error', isActive);
-      mapBtn.classList.toggle('text-light-error', isActive);
-      mapBtn.classList.toggle('border-light-outline-variant', !isActive);
-      mapBtn.classList.toggle('text-light-on-surface', !isActive);
-      mapBtn.setAttribute('aria-pressed', isActive ? 'true' : 'false');
-    }
-
-    const arrivalBanner = document.getElementById('store-arrival-banner');
-    const arrivalDetail = document.getElementById('store-arrival-detail');
-    if (arrivalBanner) {
-      arrivalBanner.classList.toggle('hidden', !isArrived);
-      arrivalBanner.classList.toggle('flex', isArrived);
-      if (isArrived && arrivalDetail) {
-        arrivalDetail.textContent = routeArrivedName
-          ? `Destino alcançado: ${routeArrivedName}. A rota foi encerrada.`
-          : 'A rota foi encerrada.';
-      }
-    }
-  }
-
-  function resetarRotaLoja() {
-    routeRequestSeq++;
-    stopRouteWatch();
-    clearRouteLayers();
-    routeStatus = 'idle';
-    routeArrivedName = null;
-    const mapEl = document.getElementById('storeMap');
-    if (mapEl) {
-      mapEl.setAttribute('data-route-points', '0');
-      mapEl.setAttribute('data-route-status', 'idle');
-    }
-    const summaryEl = document.getElementById('store-route-summary');
-    if (summaryEl) {
-      summaryEl.textContent = '';
-      summaryEl.classList.add('hidden');
-    }
-    syncStoreRouteButtonsUI();
-  }
-
-  function desativarRotaLoja() {
-    routeRequestSeq++;
-    stopRouteWatch();
-    clearRouteLayers();
-    routeStatus = 'cancelled';
-    routeArrivedName = null;
-    const mapEl = document.getElementById('storeMap');
-    if (mapEl) {
-      mapEl.setAttribute('data-route-points', '0');
-      mapEl.setAttribute('data-route-status', 'cancelled');
-    }
-    const summaryEl = document.getElementById('store-route-summary');
-    if (summaryEl) {
-      summaryEl.textContent = '';
-      summaryEl.classList.add('hidden');
-    }
-    syncStoreRouteButtonsUI();
-  }
-
-  function concluirChegadaLoja(storeName) {
-    routeRequestSeq++;
-    stopRouteWatch();
-    clearRouteLayers();
-    routeStatus = 'arrived';
-    routeArrivedName = storeName || currentStore?.nome || 'Loja';
-    const mapEl = document.getElementById('storeMap');
-    if (mapEl) {
-      mapEl.setAttribute('data-route-points', '0');
-      mapEl.setAttribute('data-route-status', 'arrived');
-    }
-    const summaryEl = document.getElementById('store-route-summary');
-    if (summaryEl) {
-      summaryEl.textContent = '';
-      summaryEl.classList.add('hidden');
-    }
-    syncStoreRouteButtonsUI();
-    if (typeof mostrarToast === 'function') {
-      mostrarToast(ARRIVAL_MESSAGE, 'success', 5000);
-    }
-  }
-
-  async function toggleRotaLoja() {
-    if (routeStatus === 'active') {
-      desativarRotaLoja();
-      return;
-    }
-    const target = getActiveTargetCoords();
-    if (target.lat === null || target.lon === null) return;
-    if (!buyerCoords) {
-      const detected = await ativarGeolocalizacao();
-      if (!detected) return;
-    }
-    await desenharRotaLoja(target.lat, target.lon, currentRouteMode);
   }
 
   function syncRouteModeButtons() {
@@ -955,7 +725,6 @@
   async function desenharRotaLoja(sLat, sLon, mode = 'driving') {
     if (!storeMap) return;
     const summaryEl = document.getElementById('store-route-summary');
-    const mapEl = document.getElementById('storeMap');
 
     if (!buyerCoords) {
       if (summaryEl) {
@@ -966,23 +735,19 @@
     }
 
     const meters = haversineMeters(buyerCoords.lat, buyerCoords.lon, sLat, sLon);
-    atualizarMarcadorCompradorLoja(false);
+    clearRouteLayers();
 
-    if (meters !== null && meters <= ARRIVAL_THRESHOLD_METERS) {
-      const target = getActiveTargetCoords();
-      concluirChegadaLoja(target.label || currentStore?.nome || 'Loja');
-      return;
-    }
+    const buyerIcon = L.divIcon({
+      className: '',
+      html: '<div class="byclick-pin-buyer" title="A sua localização"></div>',
+      iconSize: [20, 20],
+      iconAnchor: [10, 10],
+    });
+    buyerMarker = L.marker([buyerCoords.lat, buyerCoords.lon], { icon: buyerIcon })
+      .addTo(storeMap)
+      .bindPopup(`<b>Você</b><br>${escHtml(buyerCoords.label || 'Sua localização')}`);
 
     if (meters !== null && meters > MAX_ROUTE_RANGE_METERS) {
-      stopRouteWatch();
-      clearRouteLayers();
-      routeStatus = 'idle';
-      if (mapEl) {
-        mapEl.setAttribute('data-route-points', '0');
-        mapEl.setAttribute('data-route-status', 'idle');
-      }
-      syncStoreRouteButtonsUI();
       if (summaryEl) {
         summaryEl.textContent = `Esta loja está a ${formatDistanceShort(meters)} — fora do raio de rota direta (200 m a 2,5 km). Combine envio pelo chat ou WhatsApp.`;
         summaryEl.classList.remove('hidden');
@@ -992,23 +757,13 @@
       return;
     }
 
-    routeStatus = 'active';
-    routeArrivedName = null;
-    syncStoreRouteButtonsUI();
-    startRouteWatch();
-    if (mapEl) {
-      mapEl.setAttribute('data-route-status', 'active');
-    }
-
     const reqId = ++routeRequestSeq;
     try {
       const resp = await apiCall(
         'GET',
-        `/rotas?fromLat=${encodeURIComponent(buyerCoords.lat)}&fromLon=${encodeURIComponent(buyerCoords.lon)}&toLat=${encodeURIComponent(sLat)}&toLon=${encodeURIComponent(sLon)}&mode=${encodeURIComponent(mode)}&radiusMeters=${MAX_ROUTE_RANGE_METERS}`
+        `/rotas?fromLat=${encodeURIComponent(buyerCoords.lat)}&fromLon=${encodeURIComponent(buyerCoords.lon)}&toLat=${encodeURIComponent(sLat)}&toLon=${encodeURIComponent(sLon)}&mode=${encodeURIComponent(mode)}`
       );
-      if (reqId !== routeRequestSeq || !storeMap || routeStatus !== 'active') return;
-
-      clearRouteLayers();
+      if (reqId !== routeRequestSeq || !storeMap) return;
 
       const coords =
         Array.isArray(resp?.coordinates) && resp.coordinates.length >= 2
@@ -1032,12 +787,6 @@
         lineJoin: 'round',
       }).addTo(storeMap);
 
-      if (mapEl) {
-        mapEl.setAttribute('data-route-points', String(coords.length));
-        mapEl.setAttribute('data-route-mode', mode);
-        mapEl.setAttribute('data-route-status', 'active');
-      }
-
       storeMap.fitBounds(routePolyline.getBounds(), { padding: [36, 36] });
 
       if (summaryEl) {
@@ -1050,14 +799,11 @@
         summaryEl.classList.remove('hidden');
       }
     } catch (_) {
-      if (reqId !== routeRequestSeq || !storeMap || routeStatus !== 'active') return;
-      clearRouteLayers();
-      const fallbackCoords = [[buyerCoords.lat, buyerCoords.lon], [sLat, sLon]];
-      routePolyline = L.polyline(fallbackCoords, { color: '#A13303', weight: 4, dashArray: '6 6' }).addTo(storeMap);
-      if (mapEl) {
-        mapEl.setAttribute('data-route-points', String(fallbackCoords.length));
-        mapEl.setAttribute('data-route-status', 'active');
-      }
+      if (reqId !== routeRequestSeq || !storeMap) return;
+      routePolyline = L.polyline(
+        [[buyerCoords.lat, buyerCoords.lon], [sLat, sLon]],
+        { color: '#A13303', weight: 4, dashArray: '6 6' }
+      ).addTo(storeMap);
       storeMap.fitBounds(routePolyline.getBounds(), { padding: [36, 36] });
     }
   }
@@ -1130,24 +876,26 @@
     document.getElementById('btn-route-driving')?.addEventListener('click', () => {
       currentRouteMode = 'driving';
       syncRouteModeButtons();
-      if (routeStatus === 'active') {
-        const target = getActiveTargetCoords();
-        if (target.lat !== null && target.lon !== null) desenharRotaLoja(target.lat, target.lon, 'driving');
-      }
+      const target = getActiveTargetCoords();
+      if (target.lat !== null && target.lon !== null) desenharRotaLoja(target.lat, target.lon, 'driving');
     });
 
     document.getElementById('btn-route-walking')?.addEventListener('click', () => {
       currentRouteMode = 'walking';
       syncRouteModeButtons();
-      if (routeStatus === 'active') {
-        const target = getActiveTargetCoords();
-        if (target.lat !== null && target.lon !== null) desenharRotaLoja(target.lat, target.lon, 'walking');
-      }
+      const target = getActiveTargetCoords();
+      if (target.lat !== null && target.lon !== null) desenharRotaLoja(target.lat, target.lon, 'walking');
     });
 
-    document.getElementById('trace-store-route')?.addEventListener('click', toggleRotaLoja);
-    document.getElementById('trace-store-map-btn')?.addEventListener('click', toggleRotaLoja);
-    document.getElementById('btn-dismiss-store-arrival')?.addEventListener('click', resetarRotaLoja);
+    document.getElementById('trace-store-route')?.addEventListener('click', () => {
+      const target = getActiveTargetCoords();
+      if (target.lat === null || target.lon === null) return;
+      if (!buyerCoords) {
+        ativarGeolocalizacao();
+        return;
+      }
+      desenharRotaLoja(target.lat, target.lon, currentRouteMode);
+    });
 
     document.getElementById('store-chat-form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -1187,8 +935,6 @@
   }
 
   document.addEventListener('DOMContentLoaded', async () => {
-    routeStatus = 'idle';
-    routeArrivedName = null;
     initMobileMenu();
     atualizarBadgeFavoritos();
     atualizarBotaoGeoHeader();
@@ -1203,16 +949,5 @@
     }
 
     await carregarLoja(id);
-  });
-
-  window.addEventListener('pageshow', (event) => {
-    if (event.persisted) {
-      resetarRotaLoja();
-    }
-  });
-
-  window.addEventListener('beforeunload', () => {
-    stopRouteWatch();
-    routeStatus = 'idle';
   });
 })();

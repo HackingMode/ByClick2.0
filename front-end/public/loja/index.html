@@ -291,19 +291,6 @@
                   </div>
                 </div>
                 <p id="store-route-summary" class="hidden font-mono text-label-sm text-light-on-surface bg-light-surface-container-low border border-light-outline-variant rounded px-3 py-2"></p>
-                <!-- Destination Arrival Banner -->
-                <div id="store-arrival-banner" data-testid="store-arrival-banner" role="status" aria-live="polite" class="hidden items-center justify-between gap-3 rounded border border-success bg-success-container text-on-success-container px-3 py-2.5">
-                  <div class="flex items-center gap-2.5 min-w-0">
-                    <span class="material-symbols-outlined text-title-lg shrink-0" aria-hidden="true">where_to_vote</span>
-                    <div class="min-w-0">
-                      <p class="font-headline text-title-md leading-tight">Chegou ao seu destino!!</p>
-                      <p id="store-arrival-detail" class="font-body text-body-sm opacity-90 truncate"></p>
-                    </div>
-                  </div>
-                  <button type="button" id="btn-dismiss-store-arrival" aria-label="Fechar aviso de chegada" class="inline-flex items-center justify-center w-8 h-8 rounded-full hover:bg-light-surface/50 shrink-0 transition-colors">
-                    <span class="material-symbols-outlined text-body-lg" aria-hidden="true">close</span>
-                  </button>
-                </div>
               </div>
 
               <!-- Individual Privacy CTA -->
@@ -316,14 +303,10 @@
             <!-- Interactive Map (Enterprise stores) -->
             <div id="storeMapWrapper" class="hidden lg:col-span-7 relative rounded-md border border-light-outline-variant overflow-hidden h-[240px] bg-light-surface-container">
               <div id="storeMap" class="w-full h-full z-0"></div>
-              <div id="store-map-pill" class="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-md border border-light-outline-variant bg-light-surface/95 px-3 py-1.5 shadow flex items-center gap-1.5 max-w-[55%]">
-                <span class="material-symbols-outlined text-title-md text-light-primary shrink-0" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">storefront</span>
-                <span id="store-map-pill-text" class="font-label text-label-sm text-light-on-surface truncate">Loja ByClick</span>
+              <div id="store-map-pill" class="pointer-events-none absolute bottom-3 left-3 z-[400] rounded-md border border-light-outline-variant bg-light-surface/95 px-3 py-1.5 shadow flex items-center gap-1.5">
+                <span class="material-symbols-outlined text-title-md text-light-primary" style="font-variation-settings: 'FILL' 1;" aria-hidden="true">storefront</span>
+                <span id="store-map-pill-text" class="font-label text-label-sm text-light-on-surface whitespace-nowrap">Loja ByClick</span>
               </div>
-              <button type="button" id="trace-store-map-btn" class="hidden absolute bottom-3 right-3 z-[400] items-center gap-1.5 px-3 py-1.5 rounded-full border border-light-outline-variant bg-light-surface/95 text-light-on-surface font-label text-label-sm hover:border-light-primary shadow transition-colors">
-                <span class="material-symbols-outlined text-body-md text-light-primary" aria-hidden="true">directions</span>
-                <span>Traçar rota</span>
-              </button>
             </div>
 
             <!-- Privacy Zone Notice (Individual sellers) -->
@@ -434,6 +417,6 @@
   <script src="../vendor/leaflet/leaflet.js"></script>
   <script src="../js/api.js?v=20261215a"></script>
   <script src="../js/toast.js"></script>
-  <script src="../js/loja.js?v=20261215a"></script>
+  <script src="../js/loja.js?v=20261214a"></script>
 </body>
 </html>
