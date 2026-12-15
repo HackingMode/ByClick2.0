@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { S3Client, PutObjectCommand } from '@aws-sdk/client-s3';
 import { ANGOLA_PROVINCIAS } from './data/angolaDivisao.js';
 import { ensureAdminInMemoryStore } from './db/adminSeed.js';
 
@@ -444,43 +445,61 @@ export function calcularDistanciaKm(
   return R * c;
 }
 
-export function saveBase64Image(base64Str: string, subDir: string, prefix: string): string {
-  if (!base64Str || !base64Str.startsWith('data:image/')) {
-    return base64Str;
+function getR2Config() {
+  const { R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_URL } = process.env;
+  if (!R2_ACCOUNT_ID || !R2_ACCESS_KEY_ID || !R2_SECRET_ACCESS_KEY || !R2_BUCKET || !R2_PUBLIC_URL) return null;
+  return { accountId: R2_ACCOUNT_ID, accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY, bucket: R2_BUCKET, publicUrl: R2_PUBLIC_URL.replace(/\/$/, '') };
+}
+
+function safeUploadKey(subDir: string, prefix: string, ext: string): string {
+  const safeSubDir = subDir.replace(/[^a-zA-Z0-9/_-]/g, '').replace(/^\/+|\/+$/g, '');
+  return `${safeSubDir ? `${safeSubDir}/` : ''}${prefix.replace(/[^a-zA-Z0-9_-]/g, '')}_${Date.now()}_${crypto.randomUUID()}.${ext}`;
+}
+
+async function saveUpload(data: Buffer, subDir: string, prefix: string, ext: string, contentType: string, fallbackBase64: string): Promise<string> {
+  const r2 = getR2Config();
+  const key = safeUploadKey(subDir, prefix, ext);
+  if (r2) {
+    try {
+      const client = new S3Client({
+        region: 'auto',
+        endpoint: `https://${r2.accountId}.r2.cloudflarestorage.com`,
+        credentials: { accessKeyId: r2.accessKeyId, secretAccessKey: r2.secretAccessKey },
+      });
+      await client.send(new PutObjectCommand({ Bucket: r2.bucket, Key: key, Body: data, ContentType: contentType }));
+      return `${r2.publicUrl}/${key}`;
+    } catch (error) {
+      throw new Error(`Falha ao enviar ficheiro para o Cloudflare R2: ${error instanceof Error ? error.message : 'erro desconhecido'}`);
+    }
   }
   try {
-    const matches = base64Str.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
-    if (!matches) return base64Str;
-    const ext = matches[1] === 'jpeg' ? 'jpg' : matches[1].replace(/[^a-zA-Z0-9]/g, '') || 'png';
-    const data = Buffer.from(matches[2], 'base64');
     const safeSubDir = subDir.replace(/[^a-zA-Z0-9/_-]/g, '');
     const targetDir = path.resolve(process.cwd(), 'imagens', safeSubDir);
     fs.mkdirSync(targetDir, { recursive: true });
-    const filename = `${prefix}_${Date.now()}.${ext}`;
-    fs.writeFileSync(path.join(targetDir, filename), data);
-    return `/imagens/${safeSubDir}/${filename}`;
+    fs.writeFileSync(path.join(targetDir, key.split('/').pop()!), data);
+    return `/imagens/${safeSubDir}/${key.split('/').pop()}`;
   } catch {
-    return base64Str;
+    return fallbackBase64;
   }
 }
 
-export function saveBase64Pdf(base64Str: string, subDir: string, prefix: string): string {
+export async function saveBase64Image(base64Str: string, subDir: string, prefix: string): Promise<string> {
+  if (!base64Str || !base64Str.startsWith('data:image/')) {
+    return base64Str;
+  }
+  const matches = base64Str.match(/^data:image\/([a-zA-Z0-9+]+);base64,(.+)$/);
+  if (!matches) return base64Str;
+  const ext = matches[1] === 'jpeg' ? 'jpg' : matches[1].replace(/[^a-zA-Z0-9]/g, '') || 'png';
+  return saveUpload(Buffer.from(matches[2], 'base64'), subDir, prefix, ext, `image/${matches[1]}`, base64Str);
+}
+
+export async function saveBase64Pdf(base64Str: string, subDir: string, prefix: string): Promise<string> {
   if (!base64Str || !base64Str.startsWith('data:application/pdf')) {
     return base64Str;
   }
-  try {
-    const matches = base64Str.match(/^data:application\/pdf[^;]*;base64,(.+)$/);
-    if (!matches) return base64Str;
-    const data = Buffer.from(matches[1], 'base64');
-    const safeSubDir = subDir.replace(/[^a-zA-Z0-9/_-]/g, '');
-    const targetDir = path.resolve(process.cwd(), 'imagens', safeSubDir);
-    fs.mkdirSync(targetDir, { recursive: true });
-    const filename = `${prefix}_${Date.now()}.pdf`;
-    fs.writeFileSync(path.join(targetDir, filename), data);
-    return `/imagens/${safeSubDir}/${filename}`;
-  } catch {
-    return base64Str;
-  }
+  const matches = base64Str.match(/^data:application\/pdf[^;]*;base64,(.+)$/);
+  if (!matches) return base64Str;
+  return saveUpload(Buffer.from(matches[1], 'base64'), subDir, prefix, 'pdf', 'application/pdf', base64Str);
 }
 
 
@@ -1685,4 +1704,13 @@ class Store {
 }
 
 export const store = new Store();
-export const JWT_SECRET = process.env.SECRET_KEY || crypto.randomBytes(32).toString('hex');
+const configuredSecret = process.env.SECRET_KEY;
+if (process.env.NODE_ENV === 'production' && (!configuredSecret || configuredSecret.length < 16)) {
+  throw new Error('SECRET_KEY é obrigatória em produção e deve ter pelo menos 16 caracteres.');
+}
+if (process.env.NODE_ENV !== 'production' && (!configuredSecret || configuredSecret.length < 16)) {
+  console.warn('SECRET_KEY ausente ou curta; a aplicação está a usar uma chave aleatória apenas para desenvolvimento.');
+}
+export const JWT_SECRET = configuredSecret && configuredSecret.length >= 16
+  ? configuredSecret
+  : crypto.randomBytes(32).toString('hex');

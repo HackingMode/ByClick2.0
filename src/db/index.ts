@@ -17,6 +17,7 @@ function getSqlCredentials() {
 }
 
 export function hasSqlConfig(): boolean {
+  if (process.env.DATABASE_URL?.trim()) return true;
   const creds = getSqlCredentials();
   return Boolean(
     creds.host &&
@@ -29,12 +30,19 @@ export function hasSqlConfig(): boolean {
 export const createPool = () => {
   if (!global._postgresPool) {
     const creds = getSqlCredentials();
+    const databaseUrl = process.env.DATABASE_URL?.trim();
+    const sslRequired = process.env.SQL_SSL === 'true' ||
+      process.env.NODE_ENV === 'production' ||
+      /(?:^|[?&])sslmode=require(?:&|$)/i.test(databaseUrl || '');
     global._postgresPool = new Pool({
-      host: creds.host,
-      port: creds.port,
-      user: creds.user,
-      password: creds.password,
-      database: creds.database,
+      ...(databaseUrl ? { connectionString: databaseUrl } : {
+        host: creds.host,
+        port: creds.port,
+        user: creds.user,
+        password: creds.password,
+        database: creds.database,
+      }),
+      ...(sslRequired ? { ssl: { rejectUnauthorized: false } } : {}),
       max: 10,
       connectionTimeoutMillis: 15000,
     });

@@ -130,7 +130,16 @@ import { getOrCreateUser } from './src/db/users.js';
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-app.use(cors());
+const corsOptions: cors.CorsOptionsDelegate = (req, callback) => {
+  if (process.env.NODE_ENV !== 'production') return callback(null, { origin: true });
+  const origin = req.headers.origin;
+  if (!origin) return callback(null, { origin: false });
+  let sameOrigin = false;
+  try { sameOrigin = new URL(origin).host === req.headers.host; } catch { /* origem inválida */ }
+  const allowedOrigins = (process.env.CORS_ORIGINS || '').split(',').map((value) => value.trim()).filter(Boolean);
+  callback(null, { origin: sameOrigin || allowedOrigins.includes(origin) });
+};
+app.use(cors(corsOptions));
 app.use(express.json({ limit: '15mb' }));
 app.use(express.urlencoded({ extended: true, limit: '15mb' }));
 
@@ -467,6 +476,21 @@ function compararOtpHash(codigoInformado: string, hashArmazenado: string): boole
 
 async function enviarEmailOtpReal(destinatario: string, codigo: string): Promise<void> {
   carregarEnv();
+  const resendApiKey = process.env.RESEND_API_KEY?.trim();
+  if (resendApiKey) {
+    const from = process.env.EMAIL_FROM?.trim() || process.env.SMTP_FROM?.trim();
+    if (!from) throw new Error('EMAIL_FROM ou SMTP_FROM é necessário para enviar e-mails pelo Resend.');
+    const subject = 'ByClick — Código de verificação';
+    const text = `O seu código de verificação ByClick é: ${codigo}\n\nEste código é válido por 15 minutos. Não o partilhe com ninguém.`;
+    const html = `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;border:1px solid #e5e7eb;border-radius:8px;"><h2 style="color:#A13303;margin:0 0 12px;">Verificação de segurança ByClick</h2><p style="color:#141B29;font-size:14px;line-height:1.5;">Use o código de 6 dígitos abaixo para confirmar o seu endereço de e-mail:</p><div style="margin:20px 0;padding:16px;background:#F8F9FB;border-radius:8px;text-align:center;font-size:28px;font-weight:700;letter-spacing:6px;color:#141B29;">${codigo}</div><p style="color:#4B5565;font-size:12px;">Este código expira em 15 minutos.</p></div>`;
+    const response = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${resendApiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ from, to: destinatario, subject, html, text }),
+    });
+    if (!response.ok) throw new Error(`Falha ao enviar e-mail pelo Resend (HTTP ${response.status}).`);
+    return;
+  }
   const host = process.env.SMTP_HOST?.trim();
   const user = process.env.SMTP_USER?.trim();
   const pass = process.env.SMTP_PASS?.trim();
@@ -620,6 +644,10 @@ async function validarParCodigosPreRegisto(
 
 app.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
+});
+
+app.get('/healthz', (_req, res) => {
+  res.status(200).json({ status: 'ok' });
 });
 
 app.get('/api/v1/health', (_req, res) => {
@@ -841,7 +869,7 @@ const registerCompradorHandler = async (req: Request, res: Response) => {
         senha_hash: bcrypt.hashSync(d.senha, 8),
         data_nascimento: d.data_nascimento || null,
         genero: d.genero || null,
-        foto_perfil_url: d.foto_perfil ? saveBase64Image(d.foto_perfil, 'comprador/perfis', 'perfil') : null,
+        foto_perfil_url: d.foto_perfil ? await saveBase64Image(d.foto_perfil, 'comprador/perfis', 'perfil') : null,
         tipo_utilizador: 'comprador',
         ativo: true,
         email_verificado: true,
@@ -974,7 +1002,7 @@ const registerVendedorHandler = async (req: Request, res: Response) => {
         senha_hash: bcrypt.hashSync(d.senha, 8),
         data_nascimento: d.data_nascimento || null,
         genero: d.genero || null,
-        foto_perfil_url: d.foto_perfil ? saveBase64Image(d.foto_perfil, 'vendedor/perfis', 'perfil') : null,
+        foto_perfil_url: d.foto_perfil ? await saveBase64Image(d.foto_perfil, 'vendedor/perfis', 'perfil') : null,
         tipo_utilizador: 'vendedor',
         ativo: true,
         email_verificado: true,
@@ -1012,7 +1040,7 @@ const registerVendedorHandler = async (req: Request, res: Response) => {
       store.enderecos.push(end);
     }
 
-    const fotoRostoUrl = d.foto_rosto ? saveBase64Image(d.foto_rosto, 'vendedor/rosto', 'rosto') : null;
+    const fotoRostoUrl = d.foto_rosto ? await saveBase64Image(d.foto_rosto, 'vendedor/rosto', 'rosto') : null;
 
     const perfil = await dbCreatePerfilVendedor(
       {
@@ -1124,7 +1152,7 @@ app.post('/api/v1/auth/registar-empresa', async (req, res) => {
         email,
         numero_telefone: telNorm,
         senha_hash: bcrypt.hashSync(d.senha, 8),
-        foto_perfil_url: d.foto_perfil ? saveBase64Image(d.foto_perfil, 'empresa/perfis', 'perfil') : null,
+        foto_perfil_url: d.foto_perfil ? await saveBase64Image(d.foto_perfil, 'empresa/perfis', 'perfil') : null,
         tipo_utilizador: 'vendedor',
         ativo: true,
         email_verificado: true,
@@ -1152,7 +1180,7 @@ app.post('/api/v1/auth/registar-empresa', async (req, res) => {
     store.enderecos.push(end);
 
     const certidaoUrl = d.certidao_comercial
-      ? saveBase64Pdf(d.certidao_comercial, 'empresa/certidoes', 'certidao')
+      ? await saveBase64Pdf(d.certidao_comercial, 'empresa/certidoes', 'certidao')
       : null;
 
     const perfil = await dbCreatePerfilVendedor(
@@ -2116,7 +2144,7 @@ app.post('/api/v1/produtos', authMiddleware, async (req: AuthRequest, res) => {
         total_avaliacoes: 0,
         criado_em: new Date().toISOString(),
         imagens: d.imagem
-          ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 }]
+          ? [{ id: store.genId('imagem'), url: await saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 }]
           : [],
         lojas_stock: lojasStock,
         ...condicoes,
@@ -2218,7 +2246,7 @@ app.put('/api/v1/produtos/:id', authMiddleware, async (req: AuthRequest, res) =>
   }
   if (d.imagem) {
     produto.imagens = [
-      { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 },
+      { id: store.genId('imagem'), url: await saveBase64Image(d.imagem, `produtos/${loja.id}`, 'capa'), principal: true, ordem: 0 },
     ];
   }
   await dbUpdateProduto(produto.id, {
@@ -2333,7 +2361,7 @@ app.post('/api/v1/servicos', authMiddleware, async (req: AuthRequest, res) => {
         total_avaliacoes: 0,
         criado_em: new Date().toISOString(),
         imagens: d.imagem
-          ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `servicos/${loja.id}`, 'capa'), principal: true }]
+          ? [{ id: store.genId('imagem'), url: await saveBase64Image(d.imagem, `servicos/${loja.id}`, 'capa'), principal: true }]
           : [],
         funcionarios_ids: funcionariosIds && funcionariosIds.length > 0 ? funcionariosIds : null,
       },
@@ -2384,7 +2412,7 @@ app.put('/api/v1/servicos/:id', authMiddleware, async (req: AuthRequest, res) =>
   }
   if (d.imagem) {
     servico.imagens = [
-      { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `servicos/${loja.id}`, 'capa'), principal: true },
+      { id: store.genId('imagem'), url: await saveBase64Image(d.imagem, `servicos/${loja.id}`, 'capa'), principal: true },
     ];
   }
   await dbUpdateServico(servico.id, {
@@ -2939,7 +2967,7 @@ app.put('/api/v1/vendedor/meu-perfil', authMiddleware, async (req: AuthRequest, 
   if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
   if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
   if (d.foto_perfil) {
-    req.user!.foto_perfil_url = saveBase64Image(d.foto_perfil, `vendedor/${req.user!.id}`, 'perfil');
+    req.user!.foto_perfil_url = await saveBase64Image(d.foto_perfil, `vendedor/${req.user!.id}`, 'perfil');
   }
   await dbUpdateUtilizador(req.user!.id, {
     nome_completo: req.user!.nome_completo,
@@ -3066,9 +3094,9 @@ app.post('/api/v1/empresas', authMiddleware, async (req: AuthRequest, res) => {
     }
     await ensureOrGetIndividualProfile(req.user!);
 
-    const logoUrl = d.logo_loja ? saveBase64Image(d.logo_loja, `empresa/${req.user!.id}`, 'logo') : null;
+    const logoUrl = d.logo_loja ? await saveBase64Image(d.logo_loja, `empresa/${req.user!.id}`, 'logo') : null;
     const certidaoUrl = d.certidao_comercial
-      ? saveBase64Pdf(d.certidao_comercial, `empresa/${req.user!.id}`, 'certidao')
+      ? await saveBase64Pdf(d.certidao_comercial, `empresa/${req.user!.id}`, 'certidao')
       : null;
 
     const latVal = d.latitude !== undefined && d.latitude !== null && d.latitude !== '' ? Number(d.latitude) : null;
@@ -3181,7 +3209,7 @@ app.post('/api/v1/empresas/:empresaId/lojas', authMiddleware, async (req: AuthRe
       telefone: d.telefone || ctx.empresa.telefone_comercial || null,
       whatsapp: d.whatsapp || ctx.empresa.whatsapp || null,
       horario_funcionamento: d.horario_funcionamento || 'Seg-Sáb 08:00 - 18:00',
-      imagem_url: d.imagem ? saveBase64Image(d.imagem, `empresa/${ctx.empresa.id}/lojas`, 'loja') : null,
+      imagem_url: d.imagem ? await saveBase64Image(d.imagem, `empresa/${ctx.empresa.id}/lojas`, 'loja') : null,
       ativo: d.ativo !== false,
       principal: Boolean(d.principal) || store.lojasEmpresa.filter((l) => l.empresa_id === ctx.empresa.id).length === 0,
       criado_em: new Date().toISOString(),
@@ -3212,7 +3240,7 @@ app.put('/api/v1/empresas/:empresaId/lojas/:lojaId', authMiddleware, async (req:
   if (d.horario_funcionamento !== undefined) loja.horario_funcionamento = d.horario_funcionamento;
   if (d.ativo !== undefined) loja.ativo = Boolean(d.ativo);
   if (d.imagem) {
-    loja.imagem_url = saveBase64Image(d.imagem, `empresa/${ctx.empresa.id}/lojas`, 'loja');
+    loja.imagem_url = await saveBase64Image(d.imagem, `empresa/${ctx.empresa.id}/lojas`, 'loja');
   }
   await dbUpdateLojaEmpresa(loja.id, {
     nome: loja.nome,
@@ -3391,7 +3419,7 @@ app.put('/api/v1/empresa/meu-perfil', authMiddleware, async (req: AuthRequest, r
   if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
   if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
   if (d.foto_perfil) {
-    req.user!.foto_perfil_url = saveBase64Image(d.foto_perfil, `empresa/${req.user!.id}`, 'perfil');
+    req.user!.foto_perfil_url = await saveBase64Image(d.foto_perfil, `empresa/${req.user!.id}`, 'perfil');
   }
   await dbUpdateUtilizador(req.user!.id, {
     nome_completo: req.user!.nome_completo,
@@ -3405,7 +3433,7 @@ app.put('/api/v1/empresa/meu-perfil', authMiddleware, async (req: AuthRequest, r
   if (d.whatsapp !== undefined) ctx.empresa.whatsapp = d.whatsapp;
   if (d.iban !== undefined) ctx.empresa.iban = d.iban;
   if (d.logo_loja) {
-    ctx.empresa.logo_loja_url = saveBase64Image(d.logo_loja, `empresa/${ctx.empresa.id}`, 'logo');
+    ctx.empresa.logo_loja_url = await saveBase64Image(d.logo_loja, `empresa/${ctx.empresa.id}`, 'logo');
   }
   await dbUpdatePerfilVendedor(ctx.empresa.id, {
     nome_loja: ctx.empresa.nome_loja,
@@ -3482,7 +3510,7 @@ app.put('/api/v1/comprador/meu-perfil', authMiddleware, async (req: AuthRequest,
   if (d.nome_completo !== undefined) user.nome_completo = d.nome_completo;
   if (d.numero_telefone !== undefined) user.numero_telefone = d.numero_telefone;
   if (d.foto_perfil !== undefined) {
-    user.foto_perfil_url = saveBase64Image(d.foto_perfil, `comprador/${user.id}`, 'perfil');
+    user.foto_perfil_url = await saveBase64Image(d.foto_perfil, `comprador/${user.id}`, 'perfil');
   }
   await dbUpdateUtilizador(user.id, {
     nome_completo: user.nome_completo,
@@ -3781,7 +3809,7 @@ app.post('/api/v1/pedidos/:pedidoId/comprovativo', authMiddleware, async (req: A
   if (!pedido.pagamento) {
     return res.status(400).json({ detail: 'O pedido não possui um pagamento registado.' });
   }
-  const url = saveBase64Image(req.body?.imagem_base64 || '', `pagamentos/${pedido.id}`, 'comprovativo');
+  const url = await saveBase64Image(req.body?.imagem_base64 || '', `pagamentos/${pedido.id}`, 'comprovativo');
   pedido.pagamento.comprovativo_url = url;
   await dbUpdatePedido(pedido.id, { pagamento: pedido.pagamento });
   return res.json({ mensagem: 'Comprovativo recebido com sucesso', url });
@@ -3796,7 +3824,7 @@ app.post('/api/v1/pedidos/servicos/:pedidoId/comprovativo', authMiddleware, asyn
   if (!pedido.pagamento) {
     return res.status(400).json({ detail: 'O pedido não possui um pagamento registado.' });
   }
-  const url = saveBase64Image(req.body?.imagem_base64 || '', `pagamentos/serv_${pedido.id}`, 'comprovativo');
+  const url = await saveBase64Image(req.body?.imagem_base64 || '', `pagamentos/serv_${pedido.id}`, 'comprovativo');
   pedido.pagamento.comprovativo_url = url;
   await dbUpdatePedidoServico(pedido.id, { pagamento: pedido.pagamento });
   return res.json({ mensagem: 'Comprovativo recebido com sucesso', url });
@@ -4570,7 +4598,7 @@ app.put('/api/v1/admin/meu-perfil', authMiddleware, async (req: AuthRequest, res
   if (d.nome_completo) req.user!.nome_completo = d.nome_completo;
   if (d.numero_telefone) req.user!.numero_telefone = d.numero_telefone;
   if (d.foto_perfil) {
-    req.user!.foto_perfil_url = saveBase64Image(d.foto_perfil, `admin/${req.user!.id}`, 'perfil');
+    req.user!.foto_perfil_url = await saveBase64Image(d.foto_perfil, `admin/${req.user!.id}`, 'perfil');
   }
   await dbUpdateUtilizador(req.user!.id, {
     nome_completo: req.user!.nome_completo,
@@ -4671,7 +4699,7 @@ app.post('/api/v1/imoveis', authMiddleware, async (req: AuthRequest, res) => {
         criado_em: now,
         atualizado_em: now,
         imagens: d.imagem
-          ? [{ id: store.genId('imagem'), url: saveBase64Image(d.imagem, `imoveis/${loja.id}`, 'capa'), principal: true }]
+          ? [{ id: store.genId('imagem'), url: await saveBase64Image(d.imagem, `imoveis/${loja.id}`, 'capa'), principal: true }]
           : [],
         proprietario_tipo: ownership.proprietario_tipo,
         autorizacao_terceiro_info: ownership.autorizacao_terceiro_info,
@@ -4726,7 +4754,7 @@ app.put('/api/v1/imoveis/:id', authMiddleware, async (req: AuthRequest, res) => 
   }
   if (d.imagem) {
     imovel.imagens = [
-      { id: store.genId('imagem'), url: saveBase64Image(d.imagem, `imoveis/${loja.id}`, 'capa'), principal: true },
+      { id: store.genId('imagem'), url: await saveBase64Image(d.imagem, `imoveis/${loja.id}`, 'capa'), principal: true },
     ];
   }
   imovel.atualizado_em = new Date().toISOString();

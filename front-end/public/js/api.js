@@ -7,10 +7,16 @@
 const isStandaloneStatic =
   window.location.protocol === 'file:' ||
   ['5500', '5501'].includes(window.location.port);
-const DEFAULT_API_ORIGIN = isStandaloneStatic
-  ? `http://${window.location.hostname || '127.0.0.1'}:3000`
-  : window.location.origin;
-const API_BASE_URL = window.BYCLICK_API_BASE_URL || `${DEFAULT_API_ORIGIN}/api/v1`;
+const hostname = (window.location.hostname || '').toLowerCase();
+const isLocalOrPrivateHost = hostname === 'localhost' || hostname.endsWith('.localhost') ||
+  hostname === '127.0.0.1' || hostname === '::1' ||
+  /^10\./.test(hostname) || /^192\.168\./.test(hostname) ||
+  /^172\.(1[6-9]|2\d|3[01])\./.test(hostname) || /^169\.254\./.test(hostname);
+const isProductionHost = !isLocalOrPrivateHost && window.location.protocol !== 'file:';
+const DEFAULT_API_BASE_URL = isProductionHost
+  ? '/api/v1'
+  : `${isStandaloneStatic ? `http://${window.location.hostname || '127.0.0.1'}:3000` : window.location.origin}/api/v1`;
+const API_BASE_URL = window.BYCLICK_API_BASE_URL || DEFAULT_API_BASE_URL;
 
 function avatarByClick(nome) {
   const initials = String(nome || 'Utilizador').trim().split(/\s+/).slice(0, 2).map(p => Array.from(p)[0] || '').join('').replace(/[^\p{L}\p{N}]/gu, '').toUpperCase() || 'U';
