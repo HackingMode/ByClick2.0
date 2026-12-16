@@ -1,6 +1,141 @@
 // Imagens usadas no painel lateral quando ha troca de tipo de cadastro.
 let configuracaoVerificacao = { sms_obrigatorio: false, email_obrigatorio: true };
 const cooldownsCodigo = new Map();
+// Verificacoes confirmadas no servidor: chave `${tipo}:${destino}` -> instante de expiracao.
+const verificacoesConfirmadas = new Map();
+const CODIGO_EMAIL_IDS = ['vendEmailCodigo', 'compEmailCodigo'];
+const CODIGO_SMS_IDS = ['vendSmsCodigo', 'compSmsCodigo'];
+const EMAIL_IDS = ['vendEmail', 'compEmail'];
+const TELEFONE_IDS = ['vendTelefone', 'compTelefone'];
+const PASSOS_QUE_EXIGEM_EMAIL = ['vstep2', 'vstep3', 'vstep4', 'cstep2', 'cstep3'];
+
+function registarVerificacaoConfirmada(tipo, destino, validadeMs = 30 * 60 * 1000) {
+  const chave = `${tipo}:${String(destino || '').trim().toLowerCase()}`;
+  verificacoesConfirmadas.set(chave, Date.now() + validadeMs);
+}
+
+function verificacaoConfirmada(tipo, destino) {
+  const chave = `${tipo}:${String(destino || '').trim().toLowerCase()}`;
+  const expira = verificacoesConfirmadas.get(chave) || 0;
+  if (expira <= Date.now()) { verificacoesConfirmadas.delete(chave); return false; }
+  return true;
+}
+
+function codigoEmailPreenchido() {
+  const input = CODIGO_EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+  return Boolean(input && /^\d{6}$/.test(input.value.trim()));
+}
+
+function emailVerificadoNoFormulario() {
+  const email = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+  return Boolean(email && verificacaoConfirmada('email', email.value));
+}
+
+function passosExigemEmailVerificado() {
+  return EMAIL_IDS.some(id => document.getElementById(id));
+}
+
+function emailVerificadoCompleto() {
+  if (!emailVerificadoNoFormulario()) return false;
+  if (!configuracaoVerificacao.sms_obrigatorio) return true;
+  const telefone = TELEFONE_IDS.map(id => document.getElementById(id)).find(el => el);
+  return Boolean(telefone && verificacaoConfirmada('sms', telefone.value));
+}
+
+function atualizarEstadoVerificacao() {
+  const estado = document.querySelector('.email-code-status');
+  if (estado && emailVerificadoNoFormulario()) {
+    estado.textContent = 'E-mail confirmado com sucesso.';
+    estado.dataset.verificado = 'true';
+  }
+  const botao = document.querySelector('.btn-confirmar-email-codigo');
+  if (botao && emailVerificadoNoFormulario()) {
+    botao.disabled = true;
+    botao.textContent = 'E-mail confirmado';
+  }
+}
+
+function dadosCodigosRegisto() {
+  const smsCode = CODIGO_SMS_IDS.map(id => document.getElementById(id)).find(el => el);
+  const phone = TELEFONE_IDS.map(id => document.getElementById(id)).find(el => el);
+  const email = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+  const emailCode = CODIGO_EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+  return {
+    email: email ? email.value.trim() : '',
+    codigo_email: emailCode ? emailCode.value.trim() : '',
+    ...(configuracaoVerificacao.sms_obrigatorio ? { telefone: phone ? phone.value : undefined, codigo_sms: smsCode ? smsCode.value.trim() : undefined } : {})
+  };
+}
+
+// Confirma o codigo junto do servidor; devolve null em caso de sucesso ou a mensagem de erro.
+async function confirmarCodigosRegisto() {
+  const dados = dadosCodigosRegisto();
+  try {
+    const response = await fetch(`${API_BASE_URL}/auth/verificar-codigo-registo`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(dados)
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+      if (data.campo === 'sms') {
+        registarVerificacaoConfirmada('email', dados.email);
+        return null;
+      }
+      return data.detail || 'Código inválido.';
+    }
+    registarVerificacaoConfirmada('email', dados.email);
+    if (dados.telefone) registarVerificacaoConfirmada('sms', dados.telefone);
+    const estado = document.querySelector('.email-code-status');
+    if (estado) {
+      estado.textContent = data.mensagem || 'E-mail confirmado com sucesso.';
+      estado.dataset.verificado = 'true';
+    }
+    const botao = document.querySelector('.btn-confirmar-email-codigo');
+    if (botao) { botao.disabled = true; botao.textContent = 'E-mail confirmado'; }
+    if (typeof mostrarToast === 'function') mostrarToast(data.mensagem || 'E-mail confirmado com sucesso.', 'success');
+    return null;
+  } catch (_) {
+    return 'Não foi possível confirmar o código. Tente novamente.';
+  }
+}
+
+// Verifica automaticamente quando os 6 digitos ficam completos (digitados ou colados).
+function ativarVerificacaoAutomatica() {
+  const emailCode = CODIGO_EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+  if (!emailCode || emailCode.dataset.verificacaoAutomatica === 'true') return;
+  emailCode.dataset.verificacaoAutomatica = 'true';
+  emailCode.setAttribute('autocomplete', 'one-time-code');
+  let emCurso = false;
+  const tentar = async () => {
+    const codigo = emailCode.value.replace(/\D/g, '');
+    if (codigo !== emailCode.value) emailCode.value = codigo;
+    if (codigo.length !== 6 || emCurso) return;
+    if (emailVerificadoNoFormulario()) return;
+    const email = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+    if (!email || !email.value.trim()) return;
+    emCurso = true;
+    const estado = document.querySelector('.email-code-status');
+    if (estado) estado.textContent = 'A verificar o código...';
+    const erro = await confirmarCodigosRegisto();
+    emCurso = false;
+    if (erro) {
+      if (estado) estado.textContent = erro;
+      if (typeof mostrarErroInput === 'function') mostrarErroInput(emailCode, erro);
+    }
+  };
+  emailCode.addEventListener('input', tentar);
+  emailCode.addEventListener('paste', () => setTimeout(tentar, 0));
+  emailCode.addEventListener('change', tentar);
+  emailCode.addEventListener('blur', tentar);
+  const email = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+  if (email) email.addEventListener('input', () => {
+    const botao = document.querySelector('.btn-confirmar-email-codigo');
+    if (botao && !emailVerificadoNoFormulario()) { botao.disabled = false; botao.textContent = 'Confirmar e-mail'; }
+    const estado = document.querySelector('.email-code-status');
+    if (estado) { estado.textContent = 'Confirme o seu e-mail antes de concluir o registo.'; delete estado.dataset.verificado; }
+  });
+}
 async function enviarCodigoCadastro(tipo, destino, button) {
   if (!destino) { mostrarToast(tipo === 'email' ? 'Introduza o seu e-mail.' : 'Introduza o seu telefone.', 'error'); return; }
   if ((cooldownsCodigo.get(`${tipo}:${destino}`) || 0) > Date.now()) return;
@@ -27,15 +162,24 @@ async function carregarConfigVerificacaoCadastro() {
   const codeInput = box.querySelector('input'); const send = box.querySelector('.btn-enviar-email-codigo');
   send.addEventListener('click', () => enviarCodigoCadastro('email', email.value.trim(), send));
   box.querySelector('.btn-confirmar-email-codigo').addEventListener('click', async () => {
-    try { const smsCode = document.getElementById(vendedor ? 'vendSmsCodigo' : 'compSmsCodigo'); const phone = document.getElementById(vendedor ? 'vendTelefone' : 'compTelefone'); const response = await fetch(`${API_BASE_URL}/auth/verificar-codigo-registo`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.value.trim(), codigo_email: codeInput.value.trim(), ...(configuracaoVerificacao.sms_obrigatorio ? { telefone: phone?.value, codigo_sms: smsCode?.value } : {}) }) }); const data = await response.json().catch(() => ({})); if (!response.ok) throw new Error(data.detail || 'Código inválido.'); box.querySelector('.email-code-status').textContent = data.mensagem || 'E-mail confirmado com sucesso.'; mostrarToast(data.mensagem || 'Verificação concluída com sucesso.', 'success'); }
-    catch (error) { mostrarToast(error.message || 'Não foi possível confirmar o e-mail.', 'error'); }
+    const erro = await confirmarCodigosRegisto();
+    if (erro && typeof mostrarToast === 'function') mostrarToast(erro, 'error');
   });
   if (configuracaoVerificacao.sms_obrigatorio) {
     const tel = document.getElementById(vendedor ? 'vendTelefone' : 'compTelefone');
     const sms = document.createElement('div'); sms.className = 'mt-2 flex flex-wrap gap-2';
     sms.innerHTML = `<button type="button" class="btn-enviar-sms-codigo rounded border px-3 py-2 text-sm">Enviar código por SMS</button><input id="${vendedor ? 'vendSmsCodigo' : 'compSmsCodigo'}" inputmode="numeric" maxlength="6" placeholder="Código SMS" class="rounded border px-3 py-2">`;
     box.append(sms); sms.querySelector('button').addEventListener('click', () => enviarCodigoCadastro('sms', tel?.value.trim(), sms.querySelector('button')));
+    const smsInput = sms.querySelector('input');
+    const tentarSms = async () => {
+      if (!/^\d{6}$/.test(smsInput.value.trim()) || verificacaoConfirmada('sms', tel?.value)) return;
+      const erro = await confirmarCodigosRegisto();
+      if (erro && typeof mostrarErroInput === 'function') mostrarErroInput(smsInput, erro);
+    };
+    smsInput.addEventListener('input', tentarSms);
+    smsInput.addEventListener('paste', () => setTimeout(tentarSms, 0));
   }
+  ativarVerificacaoAutomatica();
 }
 document.addEventListener('DOMContentLoaded', carregarConfigVerificacaoCadastro);
 const images = {
@@ -115,15 +259,18 @@ async function verificarCodigosPreRegistoVendedor() {
     });
     const data = await resp.json().catch(() => ({}));
     if (!resp.ok) {
+      if (data.campo === 'sms') registarVerificacaoConfirmada('email', email);
       return {
         ok: false,
         campo: data.campo || null,
         detail: data.detail || 'Os códigos informados não correspondem aos códigos enviados.'
       };
     }
+    registarVerificacaoConfirmada('email', email);
+    if (configuracaoVerificacao.sms_obrigatorio && telefone) registarVerificacaoConfirmada('sms', telefone);
+    atualizarEstadoVerificacao();
     return { ok: true };
-  } catch (error) {
-    return {
+  } catch (error) {    return {
       ok: false,
       campo: null,
       detail: 'Erro ao validar os códigos de verificação com o servidor.'
@@ -140,8 +287,8 @@ async function nextStep(current, next) {
     document.getElementById('vendEmailCodigo')
   );
 
-  if (current === 'vstep3' && temVerificacaoOtp) {
-    const btn = document.getElementById('btnVstep3Seguinte');
+  if ((current === 'vstep2' || current === 'vstep3') && temVerificacaoOtp) {
+    const btn = current === 'vstep3' ? document.getElementById('btnVstep3Seguinte') : null;
     const htmlOriginal = btn ? btn.innerHTML : '';
     if (btn) {
       btn.disabled = true;
@@ -159,7 +306,7 @@ async function nextStep(current, next) {
       if (verificacao.campo === 'sms') {
         const smsInput = document.getElementById('vendSmsCodigo');
         if (smsInput) mostrarErroInput(smsInput, verificacao.detail);
-      } else if (verificacao.campo === 'email') {
+      } else {
         const emailInput = document.getElementById('vendEmailCodigo');
         if (emailInput) mostrarErroInput(emailInput, verificacao.detail);
       }
@@ -168,6 +315,16 @@ async function nextStep(current, next) {
       }
       return;
     }
+  }
+
+  if (PASSOS_QUE_EXIGEM_EMAIL.includes(next) && passosExigemEmailVerificado() && !emailVerificadoCompleto()) {
+    const emailInput = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
+    const mensagem = emailVerificadoNoFormulario()
+      ? 'Confirme o código SMS antes de continuar.'
+      : 'Confirme o seu e-mail com o código de 6 dígitos antes de continuar.';
+    if (emailInput) mostrarErroInput(emailInput, mensagem);
+    if (typeof mostrarToast === 'function') mostrarToast(mensagem, 'error');
+    return;
   }
 
   const currentStep = document.getElementById(current);
@@ -249,6 +406,8 @@ function validarEtapa(stepId) {
       input.classList.contains('optional') ||
       input.id === 'vendNif' ||
       input.id === 'representativeNif' ||
+      CODIGO_EMAIL_IDS.includes(input.id) ||
+      CODIGO_SMS_IDS.includes(input.id) ||
       input.id.toLowerCase().includes('website');
     if (!isOptional && input.value.trim() === '') {
       mostrarErroInput(input, 'Este campo é obrigatório');

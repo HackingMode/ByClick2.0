@@ -630,15 +630,18 @@ async function validarParCodigosPreRegisto(
       detail: 'Demasiadas tentativas no código de e-mail. Solicite um novo código.',
     };
   }
-  if (!/^\d{6}$/.test(codigoEmail) || !compararOtpHash(codigoEmail, emailEntry.codigo_hash)) {
-    emailEntry.tentativas += 1;
-    await dbUpdateCodigoPreRegisto(emailEntry.id, { tentativas: emailEntry.tentativas });
-    return {
-      ok: false,
-      status: 400,
-      campo: 'email',
-      detail: 'O código de e-mail digitado não corresponde ao código enviado.',
-    };
+  // E-mail já confirmado numa chamada anterior: o código deixa de ser exigido.
+  if (!(emailEntry.verificado && !codigoEmail)) {
+    if (!/^\d{6}$/.test(codigoEmail) || !compararOtpHash(codigoEmail, emailEntry.codigo_hash)) {
+      emailEntry.tentativas += 1;
+      await dbUpdateCodigoPreRegisto(emailEntry.id, { tentativas: emailEntry.tentativas });
+      return {
+        ok: false,
+        status: 400,
+        campo: 'email',
+        detail: 'O código de e-mail digitado não corresponde ao código enviado.',
+      };
+    }
   }
 
   return { ok: true, smsEntry, emailEntry };
