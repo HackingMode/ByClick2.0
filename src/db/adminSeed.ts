@@ -12,6 +12,53 @@ export const PRIMARY_ADMIN_CONFIG = {
   senha_plana: 'byclick2026',
 } as const;
 
+export function parseExtraAdminEmails(value: string | undefined): string[] {
+  if (!value) return [];
+  return [...new Set(value.split(',').map((email) => email.trim().toLowerCase()).filter(Boolean))];
+}
+
+/** Promote only existing users; this helper is also used by the in-memory store. */
+export function promoteExtraAdminsInMemoryStore(
+  targetStore: typeof StoreType,
+  emails = parseExtraAdminEmails(process.env.EXTRA_ADMIN_EMAILS),
+): { promoted: number; missing: number } {
+  let promoted = 0;
+  let missing = 0;
+  for (const email of emails) {
+    const user = targetStore.utilizadores.find((u) => u.email.toLowerCase() === email);
+    if (!user) { missing++; continue; }
+    if (user.tipo_utilizador !== 'admin' || !user.ativo || !user.email_verificado) {
+      user.tipo_utilizador = 'admin';
+      user.ativo = true;
+      user.email_verificado = true;
+      promoted++;
+    }
+  }
+  return { promoted, missing };
+}
+
+export async function promoteExtraAdminsInPostgres(): Promise<{ promoted: number; missing: number; skipped: boolean }> {
+  if (!hasSqlConfig()) return { promoted: 0, missing: 0, skipped: true };
+  const emails = parseExtraAdminEmails(process.env.EXTRA_ADMIN_EMAILS);
+  let promoted = 0;
+  let missing = 0;
+  for (const email of emails) {
+    const [row] = await db.select().from(utilizadores).where(sql`lower(${utilizadores.email}) = ${email}`);
+    if (!row) {
+      console.warn('EXTRA_ADMIN_EMAILS: utilizador não encontrado.');
+      missing++;
+      continue;
+    }
+    if (row.tipo_utilizador !== 'admin' || !row.ativo || !row.email_verificado) {
+      await db.update(utilizadores).set({
+        tipo_utilizador: 'admin', ativo: true, email_verificado: true,
+      }).where(eq(utilizadores.id, row.id));
+      promoted++;
+    }
+  }
+  return { promoted, missing, skipped: false };
+}
+
 export function ensureAdminInMemoryStore(targetStore: typeof StoreType): Utilizador {
   const targetEmail = PRIMARY_ADMIN_CONFIG.email.toLowerCase();
   const existing = targetStore.utilizadores.find(

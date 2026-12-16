@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db, hasSqlConfig, createPool } from './index.js';
-import { ensureAdminInPostgres } from './adminSeed.js';
+import { ensureAdminInPostgres, promoteExtraAdminsInPostgres } from './adminSeed.js';
 import { decidirRateLimit } from '../utils/authOtp.js';
 import {
   avaliacoes,
@@ -270,6 +270,7 @@ async function seedIfEmpty(store: typeof StoreInstance): Promise<void> {
   const existingUsers = await db.select().from(utilizadores);
   if (existingUsers.length > 0) {
     await ensureAdminInPostgres();
+    await promoteExtraAdminsInPostgres();
     await seedChatIfEmptyInExistingDb();
     return;
   }

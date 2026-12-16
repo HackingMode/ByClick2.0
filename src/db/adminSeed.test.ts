@@ -2,7 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import bcrypt from 'bcryptjs';
 import { store } from '../store.js';
-import { PRIMARY_ADMIN_CONFIG, ensureAdminInMemoryStore } from './adminSeed.js';
+import { PRIMARY_ADMIN_CONFIG, ensureAdminInMemoryStore, parseExtraAdminEmails, promoteExtraAdminsInMemoryStore } from './adminSeed.js';
+
+test('parseExtraAdminEmails normalizes comma-separated values', () => {
+  assert.deepEqual(parseExtraAdminEmails(' Alice@Example.com, , BOB@example.com  ,alice@example.COM '), ['alice@example.com', 'bob@example.com']);
+  assert.deepEqual(parseExtraAdminEmails('  , , '), []);
+  assert.deepEqual(parseExtraAdminEmails(undefined), []);
+});
+
+test('extra admin promotion changes only flags for existing users', () => {
+  const targetStore = { utilizadores: [{
+    email: 'person@example.com', tipo_utilizador: 'comprador', ativo: false,
+    email_verificado: false, senha_hash: 'unchanged',
+  }] } as typeof store;
+  const beforeCount = targetStore.utilizadores.length;
+  const result = promoteExtraAdminsInMemoryStore(targetStore, ['person@example.com', 'missing@example.com']);
+  assert.deepEqual(result, { promoted: 1, missing: 1 });
+  assert.equal(targetStore.utilizadores.length, beforeCount);
+  assert.equal(targetStore.utilizadores[0].senha_hash, 'unchanged');
+  assert.equal(targetStore.utilizadores[0].tipo_utilizador, 'admin');
+  assert.equal(targetStore.utilizadores[0].ativo, true);
+  assert.equal(targetStore.utilizadores[0].email_verificado, true);
+});
 
 test('store includes primary admin account with requested email and password', () => {
   const admin = store.utilizadores.find(

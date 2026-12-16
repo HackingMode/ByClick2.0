@@ -1,7 +1,7 @@
 import '../env.js';
 import 'dotenv/config';
 import { createPool, hasSqlConfig } from './index.js';
-import { ensureAdminInPostgres, PRIMARY_ADMIN_CONFIG } from './adminSeed.js';
+import { ensureAdminInPostgres, promoteExtraAdminsInPostgres, PRIMARY_ADMIN_CONFIG } from './adminSeed.js';
 
 async function main() {
   if (!hasSqlConfig()) {
@@ -14,6 +14,8 @@ async function main() {
     console.log(
       `Admin ${PRIMARY_ADMIN_CONFIG.email} sincronizado com sucesso na base de dados (${status}).`
     );
+    const extraStatus = await promoteExtraAdminsInPostgres();
+    console.log(`Administradores adicionais: ${JSON.stringify(extraStatus)}.`);
   } finally {
     await createPool().end();
   }
