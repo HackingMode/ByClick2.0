@@ -21,18 +21,9 @@ function verificacaoConfirmada(tipo, destino) {
   return true;
 }
 
-function codigoEmailPreenchido() {
-  const input = CODIGO_EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
-  return Boolean(input && /^\d{6}$/.test(input.value.trim()));
-}
-
 function emailVerificadoNoFormulario() {
   const email = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
   return Boolean(email && verificacaoConfirmada('email', email.value));
-}
-
-function passosExigemEmailVerificado() {
-  return EMAIL_IDS.some(id => document.getElementById(id));
 }
 
 function emailVerificadoCompleto() {
@@ -317,7 +308,7 @@ async function nextStep(current, next) {
     }
   }
 
-  if (PASSOS_QUE_EXIGEM_EMAIL.includes(next) && passosExigemEmailVerificado() && !emailVerificadoCompleto()) {
+  if (PASSOS_QUE_EXIGEM_EMAIL.includes(next) && EMAIL_IDS.some(id => document.getElementById(id)) && !emailVerificadoCompleto()) {
     const emailInput = EMAIL_IDS.map(id => document.getElementById(id)).find(el => el);
     const mensagem = emailVerificadoNoFormulario()
       ? 'Confirme o código SMS antes de continuar.'
